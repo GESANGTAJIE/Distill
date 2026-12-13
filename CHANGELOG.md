@@ -13,9 +13,10 @@
 - 本地 SQLite 历史：先存后处理（永不丢话）、录音保留 7 天、搜索与导出。
 - 菜单栏（状态、整理模式、自动发送开关、最近记录）、HUD、提示音与系统通知。
 - 命令行：`polish`、`transcribe`、`record`、`bench`、`history`、`config`、`version`、`doctor`、`setup`。
-- install.sh 一键安装。
+- install.sh 一键安装、`distill setup` 安装向导与 `distill doctor` 环境自检；README 中文上手指南与 Mac 真机验证清单。
 - Harness：台账、计划、进度日志、闸门 `scripts/check.sh`、架构测试、CI。
 
 ### 备注
 - 全部本地运行，无联网遥测。
 - 菜单栏、快捷键、粘贴等 macOS 行为待用户在真机上验证。
+- 已知限制见 README「已知限制（v0.1）」。

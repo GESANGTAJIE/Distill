@@ -127,7 +127,7 @@
       "title": "Harness：CLAUDE.md、分工代理、台账、计划、闸门、架构测试、CI、会话定位脚本",
       "area": "harness",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "done",
       "plan": "docs/plans/0001-v0.1-initial-build.md",
       "notes": ""
     },
@@ -137,7 +137,7 @@
       "title": "README 中文上手指南 + Mac 真机验证清单",
       "area": "docs",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "done",
       "plan": "docs/plans/0001-v0.1-initial-build.md",
       "notes": ""
     },
@@ -210,6 +210,26 @@
       "status": "planned",
       "plan": null,
       "notes": ""
+    },
+    {
+      "id": "F-108",
+      "type": "feature",
+      "title": "菜单栏「重新加载配置」时热更新快捷键与大模型连接（目前需重启）",
+      "area": "ui",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": "v0.1 评审接受的已知限制"
+    },
+    {
+      "id": "B-001",
+      "type": "bug",
+      "title": "模型下载没有大小/哈希校验：镜像返回错误页面时 VAD 文件可能静默损坏",
+      "area": "stt",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": "v0.1 评审 R6，因会牵动现有下载测试推迟"
     }
   ]
 }
