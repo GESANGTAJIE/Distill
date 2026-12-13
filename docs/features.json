@@ -123,8 +123,8 @@
     },
     {
       "id": "F-013",
-      "type": "chore",
-      "title": "Harness：CLAUDE.md、分工代理、台账、计划、闸门、架构测试、CI、会话启动钩子",
+      "type": "feature",
+      "title": "Harness：CLAUDE.md、分工代理、台账、计划、闸门、架构测试、CI、会话定位脚本",
       "area": "harness",
       "priority": "P0",
       "status": "in_progress",

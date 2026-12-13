@@ -45,6 +45,13 @@ class MacOutput:
         clipboard.set_text(text, transient=False)
 
     def deliver(self, text: str, *, target: AppInfo | None, auto_send: bool, send_key: str) -> DeliveryStatus:
+        # 在工作线程里调用 Cocoa，需要自己的 autorelease pool
+        with apps.autorelease_pool():
+            return self._deliver(text, target=target, auto_send=auto_send, send_key=send_key)
+
+    def _deliver(
+        self, text: str, *, target: AppInfo | None, auto_send: bool, send_key: str
+    ) -> DeliveryStatus:
         try:
             # 1. 目标窗口已切换：只复制，不粘贴到别的地方
             if target is not None:

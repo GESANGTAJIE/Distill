@@ -54,7 +54,7 @@ git clone -b claude/pensive-pasteur-m7p7tg https://github.com/GESANGTAJIE/Distil
 ./scripts/install.sh
 ```
 
-国内网络（PyPI 慢）加 `--cn`：`./scripts/install.sh --cn`。预期：依次出现 5 个步骤，下载约 160 MB 的语音模型（带进度条），自动探测并选好你的本地大模型，最后打印「安装完成」和下一步提示。可以重复运行。语音模型下载失败时见下方常见问题「下载失败」。
+国内网络（PyPI 慢）加 `--cn`：`./scripts/install.sh --cn`。（镜像只用于这次下载，装完会恢复 `uv.lock`，不影响之后 `git pull` 更新。）预期：依次出现 5 个步骤，下载约 160 MB 的语音模型（带进度条），自动探测并选好你的本地大模型，最后打印「安装完成」和下一步提示。可以重复运行。语音模型下载失败时见下方常见问题「下载失败」。
 
 **3. 先测「大脑」（整理）——不需要任何权限。**
 
@@ -140,7 +140,7 @@ uv run distill history --export ~/Desktop/distill.md   # 导出（.json 或 .md�
 
 ## 配置
 
-配置文件：`~/Library/Application Support/Distill/config.toml`（`uv run distill config --path` 打印路径，`uv run distill config --edit` 打开编辑；改完在菜单栏点「重新加载配置」或重启）。文件里每一项都有中文注释。关键项：
+配置文件：`~/Library/Application Support/Distill/config.toml`（`uv run distill config --path` 打印路径，`uv run distill config --edit` 打开编辑；改完在菜单栏点「重新加载配置」即可，但 `[hotkey]` 和 `[llm]` 的改动要退出 Distill 再重新 `uv run distill` 才生效）。文件里每一项都有中文注释。关键项：
 
 | 配置项 | 说明 |
 |---|---|
@@ -175,7 +175,7 @@ mode = "clean"
 | 粘贴 + 发送 | 约 0.3 s |
 | **合计** | **约 5–6 s**；换 3B / 4B 模型约 2–3 s |
 
-首次请求要加载模型，会多 2–5 s（启动和开始录音时会预热）。这只是估算，用 `uv run distill bench --models a,b` 在你的机器上实测 7B 与 3B / 4B 的速度和质量，再决定默认模型，用 `uv run distill config --edit` 把 `[llm] model` 改成你选的。嫌慢就切到「原话直出」或「仅润色」。
+首次请求要加载模型，会多 2–5 s（启动和开始录音时会预热）。这只是估算，用 `uv run distill bench --models a,b` 在你的机器上实测 7B 与 3B / 4B 的速度和质量，再决定默认模型，用 `uv run distill config --edit` 把 `[llm] model` 改成你选的，然后重启 Distill。嫌慢就切到「原话直出」或「仅润色」。
 
 ### 附录：把你的模型接进来
 
@@ -230,6 +230,8 @@ mlx_lm.server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8080
 
 **下载失败（语音模型在 GitHub）。** 设置镜像前缀后重试，例如 `DISTILL_GITHUB_PROXY=https://ghfast.top/ uv run distill setup`，或 `uv run distill setup --github-proxy https://ghfast.top/`（镜像站会变，换一个可用的即可）。也可以按终端里打印的地址手动下载，解压到提示的目录。
 
+**uv 下载 Python 很慢或失败。** Distill 用 Python 3.12，本机没有时 uv 会从 GitHub 下载。可以先 `brew install python@3.12`，再重跑 `./scripts/install.sh`（uv 会直接用它）。
+
 **数据在哪。** 全部在 `~/Library/Application Support/Distill/`：`config.toml`、`history.db`、`audio/`、`models/`、`logs/distill.log`。设置环境变量 `DISTILL_HOME` 可以换位置。
 
 **卸载。** 删除克隆下来的 `Distill` 目录和 `~/Library/Application Support/Distill/`，并在系统设置的辅助功能 / 输入监控里去掉终端的授权（如果不再需要）。
@@ -245,6 +247,13 @@ mlx_lm.server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8080
 - `src/distill/`：核心逻辑（`llm/` `stt/` `audio/` 与流水线、配置、历史）；`src/distill/macos/`：只能在 Mac 上运行的系统层
 - `scripts/check.sh`：唯一的质量闸门（`--full` 另加集成测试）；`scripts/install.sh`：一键安装
 - 开发：`uv sync && scripts/check.sh`。项目按「分工代理」协作：Opus 设计与评审，Sonnet 实现，Haiku 做机械任务（见 `.claude/agents/`）。
+
+## 已知限制（v0.1）
+
+- 菜单栏「重新加载配置」不会重建快捷键和大模型连接：改 `[hotkey]`、`[llm]` 后要重启 Distill。
+- 处理中按 Esc：任务立即作废、不会粘贴；但本地大模型可能还要一两秒才停下（还没吐出第一个字时无法立刻打断）。
+- 权限挂在终端上（辅助功能、输入监控、麦克风），换终端 App 要重新授权；v0.2 打包成 App 后解决。
+- 「终端不自动回车」按 App 识别：VS Code、Cursor 等编辑器的内置终端会被当作编辑器，照常自动回车。需要时单独设置，例如 `[apps."com.microsoft.VSCode"]` 下写 `auto_send = false`。
 
 ## 路线图
 

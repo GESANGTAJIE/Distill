@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -736,3 +737,27 @@ def test_threaded_cancel_during_processing_never_delivers():
     finally:
         release.set()
         ctl.stop()
+
+
+def test_is_busy_does_not_wait_for_lock(env):
+    ctl = env.ctl
+    acquired = threading.Event()
+    release = threading.Event()
+
+    def hold_lock():
+        with ctl._lock:
+            acquired.set()
+            release.wait(timeout=5)
+
+    t = threading.Thread(target=hold_lock, daemon=True)
+    t.start()
+    try:
+        assert acquired.wait(timeout=5)
+        start = time.perf_counter()
+        busy = ctl.is_busy()
+        elapsed = time.perf_counter() - start
+        assert busy is False
+        assert elapsed < 0.5
+    finally:
+        release.set()
+        t.join()

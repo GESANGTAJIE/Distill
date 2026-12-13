@@ -59,7 +59,23 @@ fi
 say "✅ $(uv --version)"
 
 step "3/5 安装依赖（uv sync）"
-uv sync
+if [ "$CN" = "1" ]; then
+  # 镜像只用于这次下载：uv 换索引后会把镜像地址写进 uv.lock。装完恢复原文件并取消镜像变量，
+  # 避免后面的 uv run 再改写 uv.lock（否则之后 git pull 会冲突）。
+  LOCK_BAK="$(mktemp)"
+  cp uv.lock "$LOCK_BAK"
+  rc=0
+  uv sync || rc=$?
+  cp "$LOCK_BAK" uv.lock
+  rm -f "$LOCK_BAK"
+  unset UV_DEFAULT_INDEX
+  if [ "$rc" -ne 0 ]; then
+    say "❌ 依赖安装失败（退出码 $rc）"
+    exit "$rc"
+  fi
+else
+  uv sync
+fi
 
 step "4/5 下载语音模型并配置本地大模型（distill setup）"
 if ! uv run distill setup --yes; then

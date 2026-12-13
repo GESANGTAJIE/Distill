@@ -179,8 +179,10 @@ class Controller:
             self._queue.put((event, t))
 
     def is_busy(self) -> bool:
-        with self._lock:
-            return self._phase != Phase.IDLE
+        # 无锁读取：快捷键回调（CGEventTap 线程）在按 Esc 时调用它，绝不能等锁。
+        # _dispatch 持锁打开/关闭麦克风可能要几百毫秒，等锁会让全系统键盘卡住。
+        # CPython 读单个属性是原子的；读到稍旧的状态只影响这一次 Esc 是否被吞掉。
+        return self._phase is not Phase.IDLE
 
     def snapshot(self) -> UiState:
         with self._lock:

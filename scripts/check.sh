@@ -44,10 +44,11 @@ note() { SUMMARY="${SUMMARY}$1
 
 run_step "ruff check" uv run ruff check src tests scripts
 run_step "compileall" uv run python -m compileall -q src scripts
+run_step "shell 语法" bash -c 'for f in scripts/*.sh scripts/harness/*.sh; do bash -n "$f" || exit 1; done'
 run_step "pytest (非集成)" uv run pytest -q
 
 if [ "$FULL" -eq 1 ]; then
-  MODELS_DIR="${DISTILL_HOME:-$HOME/.distill}/models"
+  MODELS_DIR="$(uv run python -c 'from distill.paths import models_dir; print(models_dir())' 2>/dev/null || echo '(未知)')"
   if [ ! -d "$MODELS_DIR" ]; then
     echo ""
     echo "⚠️  未找到模型目录 $MODELS_DIR；集成测试大多会被跳过。"

@@ -15,6 +15,7 @@ STATUSES = {"planned", "in_progress", "done", "needs_mac_verify", "verified", "b
 REQUIRED_KEYS = {"id", "type", "title", "area", "priority", "status", "plan", "notes"}
 PLAN_SECTIONS = ["## 背景与目标", "## 设计", "## 任务与归属", "## 验收标准", "## 测试计划", "## 评审"]
 AGENT_MODELS = {"implementer": "sonnet", "chore": "haiku", "reviewer": "opus", "researcher": "sonnet"}
+PREFIX_TYPES = {"F": "feature", "B": "bug", "C": "chore"}
 
 
 def test_features_json_schema():
@@ -31,6 +32,8 @@ def test_features_json_schema():
             errors.append(f"{iid}: 缺少字段 {sorted(missing)}")
         if not re.fullmatch(r"[FBC]-\d{3}", str(iid)):
             errors.append(f"{iid}: id 格式应为 ^[FBC]-\\d{{3}}$")
+        elif it.get("type") != PREFIX_TYPES[iid[0]]:
+            errors.append(f"{iid}: id 前缀 {iid[0]} 要求 type={PREFIX_TYPES[iid[0]]}，实际 {it.get('type')!r}")
         if iid in seen:
             errors.append(f"{iid}: id 重复")
         seen.add(iid)
