@@ -1,0 +1,431 @@
+# Distill 架构设计 v0.1
+
+> 顶层设计文档。实现必须遵守本文 + `docs/prompt.md` + `src/distill/interfaces.py`。
+> 偏离设计时，在交付报告里写明原因，不要静默修改契约。
+
+## 0. 目标
+
+按一个键说话 → 本地语音识别 → 本地 7B/8B 千问按**金字塔原理**整理 → 自动粘贴到当前输入框并**按回车发送** → 本地保存历史。
+
+- 平台：macOS（M1 / 16 GB）。核心逻辑跨平台，便于在 Linux 云端测试。
+- 全部本地：录音、识别、整理、历史都不出本机。
+- v0.1 形态：Python 菜单栏程序（终端启动）。最终形态：Mac App（见 §15）。
+
+非目标（v0.1 不做）：选中文字后"说话改写"、翻译模式、自动学习词典、设置窗口、开机自启、Windows/Linux 图形界面。
+
+## 1. 关键决策
+
+| # | 决策 | 理由 |
+|---|---|---|
+| D1 | v0.1 用 Python，macOS 层薄而隔离 | 云端无法编译/运行 Swift GUI；Python 核心可在云端测试；明早可直接跑；之后可 py2app 打包或移植 Swift |
+| D2 | 语音识别默认 SenseVoice-Small（sherpa-onnx，int8） | 中文/中英混说准确且极快（10 秒音频约 0.1–0.3 秒），自带标点与数字规整；模型托管在 GitHub Releases（国内相对可达）；mlx-whisper 作为可选引擎 |
+| D3 | 大模型走本地 HTTP：Ollama 原生 API，或任意 OpenAI 兼容接口 | 用户的千问/Llama 可能在 Ollama、LM Studio、GGUF 或 MLX 里；HTTP 一种协议全覆盖；不在进程内加载 5 GB 模型 |
+| D4 | 系统提示 + few-shot 固定不变且排在最前 | 命中 KV 前缀缓存：M1 上 7B 处理 700 token 提示约需 6 秒，缓存后约等于 0 |
+| D5 | 送达方式：剪贴板 + ⌘V + 回车，事后恢复剪贴板 | 适用于几乎所有 App（含 Electron、微信、浏览器）；中文输入法下无组字冲突 |
+| D6 | 默认快捷键：右 Option。按住 = 按住说话；轻点 = 免提（再按一次结束）；Esc = 取消 | 不需要改系统设置（Fn 需要把"按下 🌐 键"设为"不执行任何操作"）；外接键盘也有；一个键覆盖两种习惯 |
+| D7 | 安全规则：终端类 App 默认不自动回车；焦点在密码框时不粘贴；目标窗口切换时只复制不粘贴；大模型失败时粘贴原文但不发送 | 自动发送 = 有副作用的动作，必须可预期 |
+| D8 | 永不丢话：识别出文字后**先写历史**再调用大模型和粘贴；录音文件处理前先落盘（可配置） | Typeless 用户的主要槽点之一是"卡死丢字" |
+| D9 | 克制整理：单一要点或短句不分点 | Typeless 用户最大槽点是过度改写成列表 |
+| D10 | 历史用 SQLite（WAL），录音保留 7 天 | 零依赖、可检索、可导出 |
+
+## 2. 总体架构
+
+```
+          ┌──────────────── macOS 层（distill/macos，pyobjc + rumps，只能在 Mac 上运行）───────────────┐
+ 键盘 ──▶ │ HotkeyListener(CGEventTap 线程) ──post()──┐            MacOutput: 剪贴板/⌘V/回车/前台App │
+          │ DistillMenuBar(rumps 主线程) + Hud(NSPanel) ◀─snapshot()─┐         MacFeedback: 声音/通知  │
+          └───────────────────────────────────────────┼────────────┼────────────────────▲───────────┘
+                                                      ▼            │                    │
+                                     ┌──────── Controller（纯 Python 状态机，worker 线程）────────┐
+                                     │ IDLE ⇄ RECORDING ⇄ PROCESSING；任务在 job 线程中执行        │
+                                     └──┬───────────────┬──────────────────────┬────────────────┘
+                                        ▼               ▼                      ▼
+                         Recorder(sounddevice)   Pipeline(process_audio)   HistoryStore(SQLite)
+                                                   │            │
+                                     Transcriber(SenseVoice)  Polisher(LLM) ──HTTP──▶ Ollama / LM Studio / llama.cpp / mlx_lm
+                                                                └ prompts + postprocess + 守卫
+```
+
+线程模型：
+
+| 线程 | 职责 |
+|---|---|
+| 主线程 | NSApplication 运行循环（rumps）；每 100 ms 的 rumps.Timer 读取 `controller.snapshot()` 刷新菜单栏标题与 HUD（所有 AppKit UI 只在主线程操作） |
+| 快捷键线程 | 自己的 CFRunLoop 跑 CGEventTap；回调只做分类 + `controller.post()`，必须极快 |
+| Controller worker | 串行处理事件队列（开始/停止录音等）；队列空闲 0.2 s 时自检最长录音时长 |
+| job 线程 | 每次录音结束起一个：识别 → 整理 → 送达 → 写历史 |
+| PortAudio 回调线程 | 录音数据追加到缓冲区，计算音量 |
+
+## 3. 目录结构与负责人
+
+| 路径 | 负责人 | 说明 |
+|---|---|---|
+| `src/distill/interfaces.py`、`__init__.py`、`docs/design.md`、`docs/prompt.md` | Opus（设计） | 契约，实现方不得改动 |
+| `pyproject.toml`、`.python-version`、`.gitignore`、`uv.lock` | S1 | 依赖见 §12 |
+| `src/distill/{__main__,paths,config,logging_setup,cleanup,history,pipeline,cli,bench}.py` | S1 | |
+| `src/distill/llm/{__init__,client,detect,prompts,postprocess,polisher}.py` | S1 | |
+| `src/distill/data/samples.json` | S1 | 来自 prompt.md §9 |
+| `src/distill/audio/{__init__,utils,recorder}.py` | S2 | |
+| `src/distill/stt/{__init__,models,sensevoice,whisper_mlx}.py` | S2 | |
+| `src/distill/controller.py`、`src/distill/app.py` | S3 | |
+| `src/distill/macos/*` | S3 | |
+| `scripts/verify_pyobjc_symbols.py` | S3 | |
+| `src/distill/{doctor,bootstrap}.py`、`scripts/install.sh`、`README.md` | S4 | 集成阶段 |
+| `tests/test_<模块>.py` | 各模块负责人 | `tests/conftest.py` 归 S1 |
+| `docs/competitive-analysis.md` | 调研 | 已完成 |
+
+## 4. 路径（`paths.py`）
+
+`data_dir()`：环境变量 `DISTILL_HOME` → macOS 为 `~/Library/Application Support/Distill` → 其他系统为 `$XDG_DATA_HOME/distill` 或 `~/.local/share/distill`。
+
+| 函数 | 路径 |
+|---|---|
+| `config_path()` | `data_dir()/config.toml` |
+| `history_db_path()` | `data_dir()/history.db` |
+| `audio_dir()` | `data_dir()/audio/` |
+| `models_dir()` | `data_dir()/models/` |
+| `logs_dir()` | `data_dir()/logs/`（日志文件 `distill.log`，RotatingFileHandler 1 MB × 3） |
+| `ensure_dirs()` | 创建以上目录 |
+
+## 5. 配置（`config.py`）
+
+首次运行时把下面的模板**原样**写入 `config_path()`（`DEFAULT_CONFIG_TOML`）。用 `tomlkit` 读写以保留注释。TOML 键与属性一一对应：`cfg.hotkey.trigger`、`cfg.llm.model`……
+
+```toml
+# Distill 配置文件（修改后在菜单栏点「重新加载配置」或重启 Distill 生效）
+
+[hotkey]
+# 触发键：right_option（右⌥，默认）| right_command | right_control | right_shift | fn | f13 ~ f19
+# 用 fn 时需在「系统设置 → 键盘 → 按下 🌐 键时」选「不执行任何操作」
+trigger = "right_option"
+# 按住超过这个毫秒数再松开 = 按住说话；更短的轻点 = 免提录音（再按一次结束）
+tap_threshold_ms = 350
+
+[audio]
+# 麦克风设备名（包含即可），留空 = 系统默认输入设备
+input_device = ""
+# 单次录音最长秒数，到时自动结束并整理
+max_seconds = 300
+# 短于该秒数的录音直接丢弃
+min_seconds = 0.5
+
+[stt]
+# 语音识别引擎：sensevoice（默认，中文快且准）| whisper（需额外安装 mlx-whisper）
+engine = "sensevoice"
+# 语言：auto | zh | en | ja | ko | yue
+language = "auto"
+num_threads = 4
+whisper_model = "mlx-community/whisper-large-v3-turbo"
+
+[llm]
+enabled = true
+# 后端：ollama | openai（任何 OpenAI 兼容接口：LM Studio / llama.cpp server / mlx_lm.server）
+backend = "ollama"
+base_url = "http://127.0.0.1:11434"
+# 模型名；留空 = 自动挑选已安装的千问模型（distill setup 会写入）
+model = ""
+api_key = ""
+temperature = 0.2
+num_ctx = 8192
+keep_alive = "30m"
+timeout_seconds = 60
+# 少于这么多字的短句不调用大模型，直接规则清理（更快）
+min_chars = 12
+
+[output]
+# 整理模式：pyramid（金字塔整理）| clean（仅润色）| raw（原话直出）
+mode = "pyramid"
+# 粘贴后自动按发送键（终端类 App 默认不自动发送，见文末 [apps]）
+auto_send = true
+# 发送键：enter | cmd_enter
+send_key = "enter"
+# 输出格式：plain（纯文本，默认）| markdown
+format = "plain"
+# ⌘V 之后等待多少毫秒再按发送键
+paste_delay_ms = 250
+restore_clipboard = true
+restore_delay_ms = 1000
+
+[dictionary]
+# 常用专有名词，帮助大模型纠正识别错误
+terms = ["Distill", "Typeless", "Claude", "Ollama", "Qwen"]
+
+[dictionary.replace]
+# 识别结果中的固定替换："错误写法" = "正确写法"
+"克劳德" = "Claude"
+
+[history]
+enabled = true
+# 保留录音文件（方便排查识别问题），超过天数自动清理；0 = 永久保留
+keep_audio = true
+audio_retention_days = 7
+
+[ui]
+hud = true
+sounds = true
+
+# 每个 App 的单独设置（键为 bundle id），可设置 mode / auto_send / send_key。
+# 内置安全规则：终端类 App（Terminal、iTerm2、Warp、Ghostty 等）默认不自动发送。
+# 如需在终端里（例如 Claude Code）也自动回车，取消下面两行的注释：
+# [apps."com.apple.Terminal"]
+# auto_send = true
+#
+# [apps."com.tencent.xinWeChat"]
+# mode = "clean"
+```
+
+API：
+
+- `load_config(path: Path | None = None) -> Config`：文件不存在则写入模板。缺失的键用默认值；类型或取值非法时记 warning 并用默认值，**绝不因配置错误崩溃**。`Config.warnings: list[str]` 收集这些问题（doctor 会显示）。
+- 各节是 dataclass：`HotkeyConfig, AudioConfig, SttConfig, LlmConfig, OutputConfig, DictionaryConfig(terms: list[str], replace: dict[str, str]), HistoryConfig, UiConfig, AppOverride(mode: str | None, auto_send: bool | None, send_key: str | None)`；`Config.apps: dict[str, AppOverride]`；`Config.path: Path`。
+- `Config.effective(bundle_id: str | None) -> Effective`：从全局 `output.mode/auto_send/send_key` 出发；bundle_id ∈ `TERMINAL_BUNDLE_IDS` 时 `auto_send=False`；再叠加 `apps[bundle_id]` 中非 None 的字段（显式覆盖优先于内置规则）。
+- `TERMINAL_BUNDLE_IDS = {"com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "dev.warp.Warp", "com.mitchellh.ghostty", "org.alacritty", "io.alacritty", "net.kovidgoyal.kitty", "com.github.wez.wezterm", "co.zeit.hyper", "org.tabby", "com.raphaelamorim.rio"}`
+- `Config.update(dotted_key: str, value) -> None`：同时更新 dataclass 与 TOML 文档并写回文件（如 `"output.mode"`、`"output.auto_send"`、`"llm.model"`）。
+- `Config.reload() -> None`：原地重新读取文件。
+
+## 6. 交互状态机（`controller.py`，纯 Python，可完整单元测试）
+
+构造：
+
+```python
+Controller(cfg, recorder: Recorder, pipeline: PipelineLike, output: Output, feedback: Feedback, *,
+           history: HistorySink | None = None,
+           save_audio: Callable[[np.ndarray, int], str | None] | None = None,  # 返回保存路径
+           warmup: Callable[[], None] | None = None,                          # 开始录音时在后台调用
+           clock: Callable[[], float] = time.monotonic,
+           sync: bool = False)   # True：post() 直接同步处理、job 同步执行（测试用）
+```
+
+公开方法：`start()/stop()`（worker 线程生命周期）、`post(event, t=None)`（`t` 缺省取 `clock()`；快捷键回调里传事件发生时刻）、`is_busy()`（RECORDING 或 PROCESSING）、`snapshot() -> UiState`、`set_mode(Mode)`、`set_auto_send(bool)`（经 `cfg.update` 持久化）。
+
+`UiState` 定义在 controller.py：`phase: Phase, locked: bool, elapsed: float, level: float, message: str, flash: str | None, flash_kind: str | None ("ok"|"warn"|"error"), last_text: str | None, history_version: int`。`flash` 在设置后 `ok` 显示 1.5 s、`warn` 3 s、`error` 4 s，过期后 snapshot 返回 None。
+
+事件：`trigger_down`、`trigger_up`、`other_key`、`cancel`、`tick`。
+
+| 当前状态 | 事件 | 动作 |
+|---|---|---|
+| IDLE | trigger_down(t) | `target = output.frontmost_app()`；`recorder.start()`（失败 → flash error + 播放 error，保持 IDLE）；phase=RECORDING，locked=False，down_at=t；play("start")；若有 warmup 则后台线程调用 |
+| RECORDING（未锁定） | trigger_up(t) | held = t − down_at；held < tap_threshold → locked=True（免提，继续录）；否则 → `finish()` |
+| RECORDING（已锁定） | trigger_down | `finish()`；ignore_next_up=True |
+| RECORDING（未锁定） | other_key | 视为组合键：`recorder.cancel()`，静默回到 IDLE，ignore_next_up=True |
+| RECORDING | cancel | `recorder.cancel()` → IDLE；flash "已取消"（warn）；play("cancel") |
+| RECORDING | tick | `recorder.elapsed ≥ max_seconds` → `finish()` |
+| PROCESSING | trigger_down | 忽略；flash "上一段还在整理，请稍候"（warn）；ignore_next_up=True |
+| PROCESSING | cancel | 设置 cancel_event；job_id += 1（作废当前任务）；→ IDLE；flash "已取消"；play("cancel") |
+| 任意 | trigger_up 且 ignore_next_up | 清除标志，忽略 |
+| IDLE | other_key / cancel / tick | 忽略 |
+
+`finish()`：`audio, sr = recorder.stop()`；play("stop")；phase=PROCESSING；job_id += 1；新建 cancel_event；起 job 线程执行 `_run_job(job_id, audio, sr, target, cancel_event)`。
+
+`_run_job`（任何异常都不能逃出；结束时若 job_id 仍为当前任务则回到 IDLE）：
+
+1. `eff = cfg.effective(target.bundle_id if target else None)`
+2. 若 `cfg.history.keep_audio` 且有 `save_audio`：先落盘，得到 audio_path（失败只记日志）。
+3. `on_transcript(raw)` 回调：若历史开启，立刻 `history.add(HistoryRecord(status="processing", raw_text=raw, ...))`，记下 record_id（**先保存再整理，永不丢话**）。
+4. `result = pipeline.process_audio(audio, sr, eff.mode, cancel_event, on_transcript)`；捕获 `Cancelled` → 历史标记 cancelled，结束。
+5. 若任务已被作废（job_id 变了）→ 历史标记 cancelled，**不送达**，结束。
+6. `result.final_text == ""` → flash `result.error or "没有识别到内容"`（warn）；若已有 record 则标记 empty；结束。
+7. `status = output.deliver(result.final_text, target=target, auto_send=eff.auto_send and not result.fallback, send_key=eff.send_key)`
+8. 历史：已有 record → `update(...)` 补全所有字段；否则 `add(...)`。history_version += 1。
+9. 反馈：SENT → "✅ 已发送"；PASTED → "✅ 已粘贴"（若是终端安全规则导致未发送，追加"（终端中不自动发送）"）；COPIED → "📋 已复制到剪贴板"（warn）；FAILED → error。`result.fallback` 时 flash warn "整理失败，已粘贴原文（未发送）" + `feedback.notify(...)` + play("error")；否则 play("done")。
+10. 异常兜底：记日志；flash error；play("error")；`feedback.notify("Distill 出错", msg)`；若已拿到识别原文则 `output.copy(raw)` 并提示"原文已复制到剪贴板"。
+
+## 7. 处理流水线（`pipeline.py`）
+
+```python
+class Pipeline:
+    def __init__(self, cfg: Config, transcriber: Transcriber | None, polisher: Polisher | None): ...
+    stt_name: str   # transcriber.name，没有则为 "none"
+    def process_audio(self, audio, sample_rate, mode, cancel=None, on_transcript=None) -> PipelineResult
+    def process_text(self, text, mode, cancel=None) -> PipelineResult
+```
+
+`process_audio`：
+
+1. `audio_seconds < cfg.audio.min_seconds` → 返回 final_text=""、error="录音太短"。
+2. `peak(audio) < 1e-4` → final_text=""、error="没有检测到声音：请检查麦克风权限（系统设置 → 隐私与安全性 → 麦克风）"。
+3. 识别（计时 stt_ms）；结果为空 → error="没有识别到语音内容"。
+4. 调用 `on_transcript(raw)`（异常只记日志）。
+5. 检查 cancel → `raise Cancelled`。
+6. `process_text(raw, ...)`，合并计时。
+
+`process_text`：
+
+1. `cleaned = apply_replacements(rule_clean(text), cfg.dictionary.replace)`
+2. 满足以下任一条件则不调用大模型，final = cleaned：mode == RAW；`not cfg.llm.enabled`；polisher 为 None；`visible_len(cleaned) < cfg.llm.min_chars`
+3. 否则 `out = polisher.polish(cleaned, mode, cancel)`；`Cancelled` 原样抛出；其他异常 → fallback=True、error=f"整理失败：{e}"、final=cleaned
+4. final 再做一次 `apply_replacements`。
+
+`cleanup.py`（保守，宁可少删）：`rule_clean(text)` 去掉开头的口头禅（嗯/呃/额/啊/唔/那个/就是 + 紧随的逗号或空白）、标点之间独立的"嗯/呃/额"、重复标点，strip；`apply_replacements(text, mapping)`；`visible_len(text)` = 非空白字符数。
+
+## 8. 大模型层（`llm/`）
+
+**client.py**：`LLMError(Exception)`（中文消息，可直接展示）；`ChatResult(text, model, prompt_tokens, completion_tokens, elapsed_ms)`。
+
+- `OllamaClient(base_url, model, *, keep_alive="30m", num_ctx=8192, timeout=60.0)`：`POST /api/chat`，`stream: true`，body 含 `model, messages, keep_alive, think: false, options: {temperature, top_p, num_ctx, num_predict}`；逐行解析 NDJSON，累加 `message.content`（忽略 `message.thinking`），`done: true` 结束，读 `prompt_eval_count / eval_count`。遇到 `{"error": ...}` 或 HTTP 错误 → LLMError；HTTP 400 且错误含 `think` → 去掉 `think` 重试一次；404 / "not found" → `LLMError(f"Ollama 里找不到模型 {model}，请用 ollama list 查看，或运行 distill setup")`；连接失败 → `LLMError("连不上 Ollama（{base_url}），请先启动 Ollama")`。`list_models()` = `GET /api/tags`；`ping()`。
+- `OpenAICompatClient(base_url, model, *, api_key="", timeout=60.0)`：`POST {base}/v1/chat/completions`（base_url 已以 `/v1` 结尾时不要重复），`stream: true`，解析 SSE `data:` 行的 `choices[0].delta.content`，`[DONE]` 结束；有 api_key 则加 `Authorization: Bearer`。`list_models()` = `GET /v1/models`。
+- 两者 `chat(messages, *, temperature=0.2, max_tokens=512, cancel=None) -> ChatResult`：每个分块之间检查 `cancel.is_set()` → 关闭连接并 `raise Cancelled`；总耗时超过 timeout → LLMError("大模型超时")。用 `httpx`（connect 超时 3 s）。
+- `make_client(llm_cfg)`。
+
+**detect.py**：`DetectedBackend(backend, base_url, models)`；`detect_backends(timeout=0.6)` 依次探测 `ollama@http://127.0.0.1:11434`（/api/tags）、`openai@http://127.0.0.1:1234`（LM Studio，/v1/models）、`openai@http://127.0.0.1:8080`（llama.cpp / mlx_lm.server）。`pick_model(models)`：排除名字含 embed/embedding/vl/vision/llava/whisper/coder 的；按 qwen3 > qwen2.5 > qwen > llama3 > llama > 其他 排序，同族内优先名字含 7b/8b 的；无可选返回 None。
+
+**prompts.py**：`PYRAMID_SYSTEM`、`CLEAN_SYSTEM`、`FEW_SHOT_PYRAMID`、`FEW_SHOT_CLEAN`（与 prompt.md 逐字一致）；`build_messages(text, mode, *, terms=(), model_name="") -> list[dict]`。
+
+**postprocess.py**：`clean_output(text, fmt="plain")`、`suspicious(source, output)`、`cjk_ratio(text)`、`visible_len`（可从 cleanup 复用），规则见 prompt.md §7–§8。
+
+**polisher.py**：`PolishError(Exception)`；`LLMPolisher(client, cfg)` 实现 `Polisher`：`model_name = client.model`；`polish()` = build_messages → chat（max_tokens 按 prompt.md §6）→ clean_output → suspicious（有问题则 raise PolishError(原因)）；`warmup()`：发送同样的 system + few-shot + `【原文】你好`、max_tokens=1，用来加载模型并填充前缀缓存；120 秒内不重复；**从不抛异常**。
+
+## 9. 语音层（`audio/`、`stt/`）
+
+**audio/utils.py**：`resample(audio, src_rate, dst_rate=16000)`（先做窗函数 sinc 低通再插值，仅用 numpy）；`to_mono_float32(audio)`；`write_wav(path, audio, sample_rate)`（16-bit PCM，标准库 wave）；`read_wav(path) -> (audio, sr)`；`peak(audio)`；`rms(audio)`。
+
+**audio/recorder.py**：`SoundDeviceRecorder(device: str | None = None, max_seconds: float = 300)` 实现 `Recorder`；**在函数内部延迟 import sounddevice**（Linux 云端没有 PortAudio）。按设备默认采样率打开 `InputStream(channels=1, dtype="float32")`，回调中复制数据块并更新平滑后的音量 level（RMS × 8，截断到 1）；`stop()` 关流、拼接、重采样到 16 kHz 返回 `(audio, 16000)`；`cancel()` 关流丢弃；`input_device` 按名字子串匹配。打开失败抛 `RecorderError`（中文）。另提供 `list_input_devices() -> list[dict]`（index, name, default_samplerate, is_default）和 `record_seconds(seconds, device=None) -> (audio, 16000)`。
+
+**stt/models.py**：模型清单 `MODELS`：
+- `"sensevoice"`：sherpa-onnx 官方 SenseVoice（zh/en/ja/ko/yue）int8 模型，来自 `github.com/k2-fsa/sherpa-onnx/releases`（tag `asr-models`；实现时核实确切文件名与大小，优先只含 int8 的包）。解压到 `models/sensevoice/`，必须包含 `model.int8.onnx`、`tokens.txt`；保留 `test_wavs/`（doctor 自测用）；删除 fp32 的 `model.onnx` 以节省磁盘。
+- `"silero_vad"`：`silero_vad.onnx`（同一 release），放在 `models/silero_vad.onnx`。
+
+API：`model_path(name, root) -> Path`、`is_installed(name, root) -> bool`、`download(name, root, progress=None, proxy=None) -> Path`（httpx 流式下载到临时文件再改名；tar 安全解压；`proxy` 或环境变量 `DISTILL_GITHUB_PROXY` 作为 URL 前缀，供国内镜像使用）。
+
+**stt/sensevoice.py**：`SenseVoiceTranscriber(model_dir, *, language="auto", num_threads=4, vad_model=None)`，`name = "sensevoice"`。`load()` 加锁、幂等，创建 `sherpa_onnx.OfflineRecognizer.from_sense_voice(..., use_itn=True)`。`transcribe()`：音频 > 20 s 且有 VAD 模型时按语音段切分、批量识别后拼接（中文段之间不加空格，拉丁字母段之间加空格）；否则整段识别。
+
+**stt/whisper_mlx.py**：`MlxWhisperTranscriber(model, *, language="auto")`，`name = "whisper"`；延迟 import `mlx_whisper`；中文时 `initial_prompt="以下是普通话的句子，使用简体中文和标点。"`。
+
+**stt/__init__.py**：`SttUnavailable(Exception)`；`make_transcriber(stt_cfg, models_root) -> Transcriber`。模型缺失时抛 SttUnavailable("语音模型还没下载，请先运行 distill setup")。
+
+## 10. macOS 层（`macos/`，S3）
+
+所有 pyobjc / rumps 一律在函数或方法内部 import，保证 `import distill.macos.keys` 等纯逻辑模块在 Linux 上可导入、可测试。实现可参考 pynput 的 darwin 实现（成熟的 CGEventTap 用法），但不引入 pynput 依赖。
+
+**keys.py（纯逻辑）**
+
+| 名称 | keycode | 判断按下 |
+|---|---|---|
+| right_option | 61 | flagsChanged 且 `flags & 0x40`（NX_DEVICERALTKEYMASK） |
+| right_command | 54 | `flags & 0x10` |
+| right_control | 62 | `flags & 0x2000` |
+| right_shift | 60 | `flags & 0x04` |
+| fn | 63 | `flags & 0x800000`（kCGEventFlagMaskSecondaryFn） |
+| f13–f19 | 105, 107, 113, 106, 64, 79, 80 | keyDown / keyUp（忽略自动重复） |
+
+常量：Esc=53，Return=36，V=9；事件类型 keyDown=10、keyUp=11、flagsChanged=12；`DISTILL_EVENT_MARKER = 0x44535431`（写入我们自己合成事件的 kCGEventSourceUserData，回调遇到则直接放行）。`TriggerSpec`、`parse_trigger(name)`（非法名抛 ValueError，中文提示）、`trigger_label(name)`（"右⌥"、"右⌘"、"🌐 Fn"、"F13"…）。`KeyTracker(spec).feed(event_type, keycode, flags, autorepeat=False) -> str | None` 返回 `trigger_down` / `trigger_up` / `esc_down` / `esc_up` / `other_key` / None；对触发键去重（重复的 down 不再上报）。
+
+**hotkey.py**：`HotkeyListener(trigger_name, controller)`；`start() -> bool`（起线程：`CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap, kCGEventTapOptionDefault, mask(keyDown|keyUp|flagsChanged), callback, None)` → 加入该线程的 CFRunLoop → `CFRunLoopRun()`；创建失败说明没有权限，返回 False 并设置 `error`）；`stop()`（`CFRunLoopStop`）。回调：收到 `kCGEventTapDisabledByTimeout / ByUserInput` 时立即 `CGEventTapEnable(tap, True)`；带我们标记的事件直接放行；`esc_down` 且 `controller.is_busy()` → `post("cancel")` 并**吞掉**（返回 None），同时吞掉对应的 `esc_up`；其余语义事件 `post(...)` 后原样放行（不吞修饰键事件）。回调 Python 对象要保持引用，防止被回收。回调内任何异常都要捕获，并原样返回事件。
+
+**clipboard.py**：`snapshot() -> list[dict[str, bytes]]`（所有 pasteboardItems 的所有类型数据）；`restore(snap)`；`set_text(text, transient=True) -> int`（声明 `NSPasteboardTypeString` + `"org.nspasteboard.TransientType"`，让剪贴板管理器不记录；返回 changeCount）；`change_count()`；`get_text()`。
+
+**apps.py**：`frontmost_app() -> AppInfo | None`（NSWorkspace）；`focused_is_secure_field() -> bool`（AX：系统级 AXFocusedUIElement 的 AXSubrole == "AXSecureTextField"；任何失败返回 False）。
+
+**paste.py**：`MacOutput(output_cfg)` 实现 `Output`。`deliver()`：
+
+1. 有 target 且当前前台 pid ≠ target.pid → `copy(text)`（不恢复剪贴板）→ COPIED
+2. `focused_is_secure_field()` → `copy(text)` → COPIED
+3. 若 restore_clipboard：`snap = snapshot()`
+4. `cc = set_text(text)`；sleep 30 ms；发送 ⌘V（keycode 9，flags 显式设为仅 Command）
+5. sleep `paste_delay_ms`；auto_send 时发送发送键（enter：Return，flags=0；cmd_enter：Return + Command）→ SENT，否则 PASTED
+6. 若 restore_clipboard：`restore_delay_ms` 后用 `threading.Timer` 恢复，前提是 `change_count() == cc`（期间用户又复制了别的就不恢复）
+7. 任何异常 → 记日志，尽量 `copy(text)` → COPIED；连复制也失败 → FAILED
+
+合成按键：`CGEventSourceCreate(kCGEventSourceStateHIDSystemState)` → `CGEventCreateKeyboardEvent` → `CGEventSetFlags` 显式设置（防止用户仍按着 ⌥ 导致变成 ⌥+Return）→ 设置标记 → `CGEventPost(kCGHIDEventTap, ev)`。
+
+**permissions.py**：`accessibility(prompt=False) -> bool`（AXIsProcessTrustedWithOptions）、`listen_events(request=False) -> bool`（CGPreflightListenEventAccess / CGRequestListenEventAccess）、`post_events(request=False) -> bool`（CGPreflightPostEventAccess / CGRequestPostEventAccess）、`microphone_status() -> str`（AVCaptureDevice：authorized / denied / restricted / not_determined / unknown）、`request_microphone()`、`open_privacy_pane(name)`（accessibility → `x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility`；input_monitoring → `?Privacy_ListenEvent`；microphone → `?Privacy_Microphone`）。任何 API 不可用时返回保守值，不抛异常。
+
+**sounds.py / notify.py**：`MacFeedback(ui_cfg)` 实现 `Feedback`。声音用 `subprocess.Popen(["afplay", "-v", "0.6", "/System/Library/Sounds/<名字>.aiff"])`，不阻塞：start=Tink，stop=Pop，done=Glass，error=Basso，cancel=Funk；`ui.sounds=false` 时静音。通知用 osascript，**通过 argv 传参**防注入：`osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' <title> <message>`。
+
+**hud.py**：`Hud`（只在主线程调用）。无边框、非激活（NonactivatingPanel）、忽略鼠标、`NSStatusWindowLevel`、`canJoinAllSpaces | stationary | fullScreenAuxiliary` 的 NSPanel；深色半透明圆角（layer cornerRadius 12）；宽 460 pt、高 44 pt，位于主屏 visibleFrame 底部居中、距底 90 pt；白色 14 pt 文字居中。`update(state: UiState, trigger_label: str)`：
+
+| 状态 | 文案 |
+|---|---|
+| 录音中（按住） | `🔴 正在聆听 0:07 ▁▃▅▇  松开结束 · Esc 取消` |
+| 录音中（免提） | `🔴 免提录音 0:07 ▁▃▅▇  再按 右⌥ 结束 · Esc 取消` |
+| 整理中 | `💭 正在整理… 3s  Esc 取消` |
+| flash | flash 文本（如 `✅ 已发送`、`⚠️ …`） |
+| 空闲且无 flash | 隐藏 |
+
+音量条：HUD 自己保留最近 8 个 level，用 `▁▂▃▄▅▆▇█` 画出。
+
+**menubar.py**：`DistillMenuBar(cfg, controller, history, *, hotkey_ok: bool, hotkey_error: str | None)`，继承 `rumps.App`（`quit_button=None`，自己加退出项）。标题：空闲 `🎙`，录音 `🔴`，整理 `💭`，flash ok `✅`，warn/error `⚠️`；快捷键不可用时为 `🎙⚠️`。菜单：
+
+1. 状态行（不可点）：`就绪：按住 右⌥ 说话 · 轻点免提 · Esc 取消` / `录音中…` / `整理中…` / `⚠️ 快捷键不可用：需要辅助功能/输入监控权限`
+2. （仅权限缺失时）`打开「辅助功能」设置…`、`打开「输入监控」设置…`
+3. `整理模式` ▸ 金字塔整理 / 仅润色 / 原话直出（勾选当前；点击 → `controller.set_mode`）
+4. `自动发送（回车）`（勾选；点击 → `controller.set_auto_send`）
+5. `最近记录` ▸ 最近 10 条（标题为 final_text 首行截断到 30 字 + 时间；点击 → 复制到剪贴板并 flash "已复制"）。`history_version` 变化时重建
+6. `打开数据文件夹`（`open data_dir`）、`打开配置文件`（`open -t config.toml`）、`重新加载配置`
+7. `退出 Distill`
+
+rumps.Timer(0.1 s)：`snapshot()` → 更新标题、HUD；每 10 次 tick 调用 `controller.post("tick")`。
+
+**app.py**：`run_app(cfg) -> int`：
+
+1. 非 macOS → 打印"distill run 只支持 macOS；可以用 distill polish / transcribe / record 测试核心功能"，返回 2。
+2. 日志；`HistoryStore`；`prune_audio`；`make_transcriber`（SttUnavailable → 打印提示并返回 1）；后台线程 `transcriber.load()`。
+3. `make_client` + `LLMPolisher`；后台线程 `warmup()`；`Pipeline`；`SoundDeviceRecorder`；`MacOutput`；`MacFeedback`。
+4. `save_audio` = 写到 `audio_dir()/YYYYmmdd-HHMMSS.wav` 的闭包；`Controller(...)`；`controller.start()`。
+5. 权限：`accessibility(prompt=True)`、`listen_events(request=True)`；`HotkeyListener.start()`。
+6. `NSApplication.sharedApplication().setActivationPolicy_(1)`（Accessory，不显示 Dock 图标、永不抢焦点）；`NSProcessInfo.beginActivityWithOptions_reason_` 防 App Nap（保留返回的 token）；SIGINT → `rumps.quit_application()`。
+7. 终端打印一段中文使用说明（快捷键、模式、退出方式、日志位置）；启动菜单栏 App（启动后 HUD flash "Distill 已就绪：按住 右⌥ 说话" 3 秒）。
+
+## 11. 历史记录（`history.py`）
+
+SQLite（WAL，`check_same_thread=False` + 锁），表 `records`，列与 `HistoryRecord` 字段一一对应（`id INTEGER PRIMARY KEY AUTOINCREMENT`），并对 created_at 建索引。`HistoryStore(db_path)`：`add / update / get / recent(limit=20) / search(query, limit=50)`（raw_text 或 final_text LIKE）/ `last_id() / export(path, records)`（按后缀 .md / .json）/ `prune_audio(retention_days) -> int`（删除超期的 wav 文件并把 audio_path 置空；0 = 不清理）/ `close()`。
+
+## 12. 依赖与打包（`pyproject.toml`，S1）
+
+- 构建：hatchling，src 布局，包名 `distill-voice`，命令行入口 `distill = "distill.cli:main"`，`requires-python = ">=3.11"`，`.python-version` = `3.12`。
+- 依赖：`numpy>=1.26`、`httpx>=0.27`、`tomlkit>=0.12`、`sounddevice>=0.4.6`、`sherpa-onnx>=1.10`；仅 darwin：`rumps>=0.4.0`、`pyobjc-framework-Quartz>=10`、`pyobjc-framework-Cocoa>=10`、`pyobjc-framework-ApplicationServices>=10`、`pyobjc-framework-AVFoundation>=10`。
+- 可选 `whisper`：`mlx-whisper`（darwin + arm64）。
+- 开发组（uv dependency-groups）：`pytest>=8`、`ruff>=0.6`。
+- 包含 `src/distill/data/*.json`。pytest 标记 `integration`（需要已下载的模型）。ruff：line-length 110，target py311。
+- 提交 `uv.lock`（通用解析，保证 Mac 上装到同样的版本）。
+
+## 13. 命令行（`cli.py`，S1 实现；依赖其他模块的子命令在函数内延迟 import）
+
+全局参数：`--config PATH`、`-v/--verbose`。不带子命令 = `run`。
+
+| 子命令 | 行为 |
+|---|---|
+| `run` | `distill.app.run_app(cfg)` |
+| `setup [--github-proxy URL] [--yes]` | `distill.bootstrap.run_setup(cfg, github_proxy=..., yes=...)`（S4） |
+| `doctor [--quick] [--mic]` | `distill.doctor.run_doctor(cfg, quick=..., mic=...)`（S4） |
+| `polish [TEXT] [--mode M] [--model NAME]` | 只跑整理（TEXT 缺省读 stdin）；打印结果 + 用时 + 模型；不需要任何权限 |
+| `transcribe WAV [--polish] [--mode M]` | 只跑识别（可选再整理） |
+| `record [--seconds 8] [--mode M]` | 录音 N 秒 → 识别 → 整理 → 打印（不粘贴）；音频存到 audio_dir |
+| `bench [--models a,b] [--mode M] [--samples PATH]` | 跑评测样例，逐条打印输出、用时与检查结果，最后打印汇总表 |
+| `history [--limit N] [--search KW] [--full] [--export PATH]` | 查看 / 搜索 / 导出历史 |
+| `config [--path] [--edit]` | 打印配置路径 / 用编辑器打开 |
+| `version` | 版本 |
+
+`bench.py`：按 prompt.md §9 的检查规则判定；`--models` 为每个模型分别构造 client；单条失败不影响其他条。
+
+## 14. 测试策略（云端能测什么）
+
+| 层 | 云端测试方式 |
+|---|---|
+| config / paths / history / cleanup / postprocess / prompts / bench 检查规则 | 纯单元测试 |
+| LLM client | 测试内起 `http.server` 线程，模拟 Ollama NDJSON 流与 OpenAI SSE 流、错误、`think` 400 重试、取消 |
+| pipeline | 假 Transcriber + 假 Polisher：短句不调用模型、fallback、取消、on_transcript 回调 |
+| controller | 假 Recorder/Pipeline/Output/Feedback/History + 假时钟 + `sync=True`：轻点免提、按住说话、组合键取消、Esc 取消、超长自动结束、处理中忽略触发、作废任务不送达、先写历史 |
+| macos/keys | 纯逻辑：各触发键按下/松开判断、去重、Esc、其他键 |
+| macOS 适配层 | 无法运行：`py_compile` + ruff + `scripts/verify_pyobjc_symbols.py`（下载 macOS 版 pyobjc 轮子，核对代码用到的每个 Quartz/AppKit/ApplicationServices/AVFoundation 符号都真实存在）+ 对照 rumps 源码核对 API |
+| STT | 真实下载 SenseVoice + VAD，识别模型自带的 test_wavs（标记 integration） |
+| 整理质量 | 云端无法运行 7B → 明早 `distill bench` 实测 |
+
+## 15. 性能预算（M1 8 核 GPU，16 GB，Qwen2.5-7B Q4_K_M）
+
+| 阶段 | 预计 |
+|---|---|
+| 开始录音（开麦） | < 0.2 s |
+| SenseVoice 识别 15 s 音频 | 0.2–0.4 s |
+| 提示词处理（前缀已缓存，约 60 个新 token） | ~0.5 s |
+| 生成 ~60 token（约 12–15 tok/s） | ~4–5 s |
+| 粘贴 + 发送 | ~0.3 s |
+| **合计（15 s 口述）** | **约 5–6 s**；换 3B/4B 模型约 2–3 s |
+
+首次请求若模型未加载需额外 2–5 s（开始录音时预热可覆盖）。`distill bench --models qwen2.5:7b,qwen2.5:3b` 实测后再定默认模型。
+
+## 16. 路线图
+
+- **v0.1（今晚）**：本文全部内容。
+- **v0.2**：说话改写选中文字（Speak to edit）、翻译模式、按 App 的风格提示、基于历史的词典学习、设置窗口、用 py2app 打包 `Distill.app`（权限归属到 Distill.app 而不是终端）、开机自启。
+- **v1.0（Mac App）**：原生 Swift（SwiftUI 菜单栏 + AVAudioEngine + sherpa-onnx Swift API + MLX Swift / Ollama），沿用本项目的提示词、配置格式与历史库结构；签名公证 DMG；开源发布。
