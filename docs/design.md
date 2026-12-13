@@ -70,9 +70,13 @@
 | `src/distill/controller.py`、`src/distill/app.py` | S3 | |
 | `src/distill/macos/*` | S3 | |
 | `scripts/verify_pyobjc_symbols.py` | S3 | |
-| `src/distill/{doctor,bootstrap}.py`、`scripts/install.sh`、`README.md` | S4 | 集成阶段 |
+| `src/distill/{doctor,bootstrap}.py`、`scripts/install.sh`、`README.md`、`docs/mac-checklist.md` | S4 | 集成阶段 |
 | `tests/test_<模块>.py` | 各模块负责人 | `tests/conftest.py` 归 S1 |
 | `docs/competitive-analysis.md` | 调研 | 已完成 |
+| `CLAUDE.md`、`docs/harness.md`、`docs/plans/0001-*.md`、`.claude/agents/*` | Opus（设计） | Harness 规范与分工定义 |
+| `scripts/check.sh`、`scripts/macos_smoke.py`、`scripts/harness/*`、`.github/workflows/ci.yml`、`tests/test_architecture.py`、`tests/test_harness.py`、`docs/features.json`、`docs/plans/TEMPLATE.md`、`docs/progress.md`、`CHANGELOG.md` | S5 | Harness 机制（见 docs/harness.md） |
+
+> 本表是**机器检查**的：`tests/test_architecture.py` 会展开 `{a,b}` 与 `*`，要求 `src/distill/` 下每个 `.py` 都能在表中找到。新增模块时先改本表。
 
 ## 4. 路径（`paths.py`）
 

@@ -47,7 +47,7 @@ _SPECS: dict[str, TriggerSpec] = {
     "right_shift": TriggerSpec("right_shift", 60, "modifier", FLAG_RIGHT_SHIFT, "右⇧"),
     "fn": TriggerSpec("fn", 63, "modifier", FLAG_FN, "🌐 Fn"),
 }
-for _n, _code in zip(range(13, 20), (105, 107, 113, 106, 64, 79, 80)):
+for _n, _code in zip(range(13, 20), (105, 107, 113, 106, 64, 79, 80), strict=True):
     _SPECS[f"f{_n}"] = TriggerSpec(f"f{_n}", _code, "key", 0, f"F{_n}")
 
 TRIGGER_NAMES = tuple(_SPECS)

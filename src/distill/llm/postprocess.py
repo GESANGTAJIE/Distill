@@ -36,14 +36,14 @@ def clean_output(text: str, fmt: str = "plain") -> str:
         changed = False
         for lab in _LABELS:
             if s.startswith(lab):
-                s = s[len(lab):].lstrip()
+                s = s[len(lab) :].lstrip()
                 changed = True
     first, sep, rest = s.partition("\n")
     if sep and first.rstrip().endswith(("：", ":")) and re.search(r"以下|整理|润色|Here|here", first):
         s = rest.strip()
     for left, right in _QUOTE_PAIRS:
         if len(s) >= 2 and s.startswith(left) and s.endswith(right):
-            s = s[len(left): len(s) - len(right)].strip()
+            s = s[len(left) : len(s) - len(right)].strip()
             break
     if fmt == "plain":
         s = s.replace("**", "").replace("__", "")

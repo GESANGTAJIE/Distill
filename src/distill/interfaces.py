@@ -7,15 +7,16 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
-from typing import TYPE_CHECKING, Callable, Protocol, runtime_checkable
+from enum import StrEnum
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:  # numpy 只在类型标注中使用，避免纯逻辑模块强依赖
     import numpy as np
 
 
-class Mode(str, Enum):
+class Mode(StrEnum):
     """整理模式。"""
 
     PYRAMID = "pyramid"  # 金字塔整理（默认）：多要点时结论先行 + 分点；单要点时只润色
@@ -30,13 +31,13 @@ class Mode(str, Enum):
 _MODE_LABELS = {"pyramid": "金字塔整理", "clean": "仅润色", "raw": "原话直出"}
 
 
-class Phase(str, Enum):
+class Phase(StrEnum):
     IDLE = "idle"
     RECORDING = "recording"
     PROCESSING = "processing"
 
 
-class DeliveryStatus(str, Enum):
+class DeliveryStatus(StrEnum):
     SENT = "sent"  # 已粘贴并按下发送键
     PASTED = "pasted"  # 已粘贴，未发送
     COPIED = "copied"  # 只复制到剪贴板（目标窗口已切换 / 焦点在密码框 / 无法粘贴）

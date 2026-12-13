@@ -68,7 +68,9 @@ def build_messages(
     mode = Mode(mode)
     if mode is Mode.RAW:
         raise ValueError("raw 模式不调用大模型")
-    system, shots = (PYRAMID_SYSTEM, FEW_SHOT_PYRAMID) if mode is Mode.PYRAMID else (CLEAN_SYSTEM, FEW_SHOT_CLEAN)
+    system, shots = (
+        (PYRAMID_SYSTEM, FEW_SHOT_PYRAMID) if mode is Mode.PYRAMID else (CLEAN_SYSTEM, FEW_SHOT_CLEAN)
+    )
     terms = [t for t in terms if t]
     if terms:
         system = system + "\n\n【术语表】" + "、".join(terms)

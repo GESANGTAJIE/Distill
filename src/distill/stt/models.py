@@ -6,9 +6,9 @@ import os
 import shutil
 import tarfile
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 _BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
 

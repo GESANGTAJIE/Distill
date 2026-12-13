@@ -7,8 +7,8 @@ import logging
 import sqlite3
 import threading
 import time
-from datetime import datetime
 from dataclasses import asdict, fields
+from datetime import datetime
 from pathlib import Path
 
 from distill.interfaces import HistoryRecord
@@ -130,7 +130,17 @@ class HistoryStore:
                 lines.append(f"## {r.created_at} · {r.mode} · {r.status}")
                 if r.app_name:
                     lines.append(f"- 应用：{r.app_name}")
-                lines += ["", "**整理后**", "", r.final_text or "（空）", "", "**原文**", "", r.raw_text or "（空）", ""]
+                lines += [
+                    "",
+                    "**整理后**",
+                    "",
+                    r.final_text or "（空）",
+                    "",
+                    "**原文**",
+                    "",
+                    r.raw_text or "（空）",
+                    "",
+                ]
             path.write_text("\n".join(lines), encoding="utf-8")
         else:
             raise ValueError("导出文件后缀必须是 .md 或 .json")

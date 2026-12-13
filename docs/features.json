@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "F-001",
+      "type": "feature",
+      "title": "右⌥ 按住说话 / 轻点免提 / Esc 取消（可配置 Fn、F13–F19 等）",
+      "area": "hotkey",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-002",
+      "type": "feature",
+      "title": "麦克风录音（设备默认采样率 → 16 kHz、设备选择、音量电平）",
+      "area": "audio",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-003",
+      "type": "feature",
+      "title": "SenseVoice-Small 本地识别 + 长音频 VAD 分段 + 模型下载",
+      "area": "stt",
+      "priority": "P0",
+      "status": "done",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-004",
+      "type": "feature",
+      "title": "本地大模型客户端（Ollama 原生 / OpenAI 兼容）+ 后端与模型自动探测 + 预热",
+      "area": "llm",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-005",
+      "type": "feature",
+      "title": "金字塔整理提示词 + 输出后处理与守卫 + 失败退回原文",
+      "area": "llm",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-006",
+      "type": "feature",
+      "title": "粘贴到当前输入框 + 自动按回车发送 + 恢复剪贴板",
+      "area": "output",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-007",
+      "type": "feature",
+      "title": "安全规则：终端类 App 不自动发送、密码框不粘贴、窗口切换后只复制",
+      "area": "output",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-008",
+      "type": "feature",
+      "title": "本地 SQLite 历史：先存后处理（永不丢话）、录音保留 7 天、搜索与导出",
+      "area": "history",
+      "priority": "P0",
+      "status": "done",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-009",
+      "type": "feature",
+      "title": "菜单栏：状态、整理模式切换、自动发送开关、最近记录",
+      "area": "ui",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-010",
+      "type": "feature",
+      "title": "HUD 悬浮提示 + 提示音 + 系统通知",
+      "area": "ui",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-011",
+      "type": "feature",
+      "title": "命令行：polish / transcribe / record / bench / history / config / version",
+      "area": "cli",
+      "priority": "P0",
+      "status": "done",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-012",
+      "type": "feature",
+      "title": "install.sh 一键安装 + setup（下载模型、探测本地大模型）+ doctor 自检",
+      "area": "install",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-013",
+      "type": "chore",
+      "title": "Harness：CLAUDE.md、分工代理、台账、计划、闸门、架构测试、CI、会话启动钩子",
+      "area": "harness",
+      "priority": "P0",
+      "status": "in_progress",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-014",
+      "type": "feature",
+      "title": "README 中文上手指南 + Mac 真机验证清单",
+      "area": "docs",
+      "priority": "P0",
+      "status": "in_progress",
+      "plan": "docs/plans/0001-v0.1-initial-build.md",
+      "notes": ""
+    },
+    {
+      "id": "F-101",
+      "type": "feature",
+      "title": "说话改写选中的文字（Speak to edit）",
+      "area": "output",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": ""
+    },
+    {
+      "id": "F-102",
+      "type": "feature",
+      "title": "翻译模式（说中文出英文等）",
+      "area": "llm",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": ""
+    },
+    {
+      "id": "F-103",
+      "type": "feature",
+      "title": "按 App 区分风格提示（微信口语、邮件正式）",
+      "area": "llm",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": ""
+    },
+    {
+      "id": "F-104",
+      "type": "feature",
+      "title": "基于历史记录的个人词典学习",
+      "area": "stt",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": ""
+    },
+    {
+      "id": "F-105",
+      "type": "feature",
+      "title": "py2app 打包 Distill.app（权限归属到 App）+ 开机自启",
+      "area": "install",
+      "priority": "P1",
+      "status": "planned",
+      "plan": null,
+      "notes": ""
+    },
+    {
+      "id": "F-106",
+      "type": "feature",
+      "title": "设置窗口",
+      "area": "ui",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": ""
+    },
+    {
+      "id": "F-107",
+      "type": "feature",
+      "title": "原生 Swift Mac App（v1.0）",
+      "area": "install",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": ""
+    }
+  ]
+}

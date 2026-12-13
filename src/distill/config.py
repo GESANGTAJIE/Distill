@@ -359,7 +359,7 @@ def _build(doc: dict[str, Any], path: Path) -> Config:
             if isinstance(rep, dict) and all(isinstance(v, str) for v in rep.values()):
                 cfg.dictionary.replace = {str(k): v for k, v in rep.items()}
             else:
-                w.append("配置项 dictionary.replace 非法（需要 \"错误\" = \"正确\"），已使用默认值")
+                w.append('配置项 dictionary.replace 非法（需要 "错误" = "正确"），已使用默认值')
     elif dic is not None:
         w.append("[dictionary] 应该是一个表，已使用默认值")
 

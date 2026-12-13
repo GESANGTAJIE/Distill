@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..audio.utils import resample, to_mono_float32
+from ..audio.utils import peak, resample, to_mono_float32
 
 SAMPLE_RATE = 16000
 VAD_THRESHOLD_SECONDS = 20.0
@@ -111,6 +111,8 @@ class SenseVoiceTranscriber:
         self.load()
         a = resample(to_mono_float32(audio), sample_rate, SAMPLE_RATE)
         if a.size < SAMPLE_RATE // 10:  # < 0.1 s
+            return ""
+        if peak(a) < 1e-3:  # 近乎数字静音：模型会幻觉出语气词，直接丢弃
             return ""
         with self._run_lock:
             if a.size > VAD_THRESHOLD_SECONDS * SAMPLE_RATE and self.vad_model and self.vad_model.is_file():
