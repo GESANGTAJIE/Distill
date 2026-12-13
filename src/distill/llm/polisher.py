@@ -69,7 +69,8 @@ class LLMPolisher:
 
 
 NO_MODEL_MSG = (
-    "没有找到可用的本地模型。请先启动 Ollama 并拉取千问模型（如 ollama pull qwen2.5:7b），然后运行 distill setup"
+    "没有找到可用的本地模型。请先启动 Ollama 并拉取千问模型"
+    "（如 ollama pull qwen2.5:7b），然后运行 distill setup"
 )
 
 
