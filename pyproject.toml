@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "distill-voice"
 dynamic = ["version"]
 description = "本地语音输入 + 金字塔原理整理（Typeless 的平价替代）"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26",

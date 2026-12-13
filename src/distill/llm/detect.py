@@ -67,3 +67,14 @@ def pick_model(models: list[str]) -> str | None:
         return (_family_rank(low), 0 if ("7b" in low or "8b" in low) else 1)
 
     return sorted(ok, key=key)[0]
+
+
+def has_model(models: list[str], name: str) -> bool:
+    """name 是否在 models 里（容忍 Ollama 的 :latest 后缀）。"""
+    if not name:
+        return False
+    if name in models:
+        return True
+    if name.endswith(":latest"):
+        return name[: -len(":latest")] in models
+    return f"{name}:latest" in models
