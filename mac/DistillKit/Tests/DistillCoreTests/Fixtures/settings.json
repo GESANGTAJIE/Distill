@@ -1,0 +1,3883 @@
+{
+  "defaults": {
+    "hotkey": {
+      "trigger": "right_option",
+      "mode": "toggle",
+      "tap_threshold_ms": 350
+    },
+    "audio": {
+      "input_device": "",
+      "max_seconds": 300,
+      "min_seconds": 0.5
+    },
+    "stt": {
+      "language": "auto",
+      "num_threads": 4,
+      "vad_always": true,
+      "drop_bgm": false,
+      "allowed_languages": [
+        "zh",
+        "en",
+        "yue"
+      ],
+      "min_relative_level_db": 0.0,
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0
+    },
+    "llm": {
+      "enabled": true,
+      "backend": "ollama",
+      "base_url": "http://127.0.0.1:11434",
+      "model": "",
+      "api_key": "",
+      "temperature": 0.2,
+      "num_ctx": 8192,
+      "keep_alive": "30m",
+      "timeout_seconds": 60,
+      "min_chars": 12
+    },
+    "output": {
+      "mode": "pyramid",
+      "auto_send": true,
+      "send_key": "enter",
+      "format": "plain",
+      "paste_delay_ms": 250,
+      "restore_clipboard": true,
+      "restore_delay_ms": 1000
+    },
+    "history": {
+      "enabled": true,
+      "keep_audio": true,
+      "audio_retention_days": 7
+    },
+    "ui": {
+      "sounds": true
+    },
+    "dictionary": {
+      "terms": [
+        "Distill",
+        "Typeless",
+        "Claude",
+        "Ollama",
+        "Qwen"
+      ],
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ]
+    },
+    "apps": {}
+  },
+  "terminal_bundle_ids": [
+    "co.zeit.hyper",
+    "com.apple.Terminal",
+    "com.github.wez.wezterm",
+    "com.googlecode.iterm2",
+    "com.mitchellh.ghostty",
+    "com.raphaelamorim.rio",
+    "dev.warp.Warp",
+    "dev.warp.Warp-Stable",
+    "io.alacritty",
+    "net.kovidgoyal.kitty",
+    "org.alacritty",
+    "org.tabby"
+  ],
+  "effective": [
+    {
+      "name": "defaults",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "checks": [
+        {
+          "bundle_id": null,
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.tencent.xinWeChat",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "x.y",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "COM.APPLE.TERMINAL",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.foo_bar.Baz",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "bad.values",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "single.quoted",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "文档.应用",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "unknown.app",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "co.zeit.hyper",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.github.wez.wezterm",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.googlecode.iterm2",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.mitchellh.ghostty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.raphaelamorim.rio",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp-Stable",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "io.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "net.kovidgoyal.kitty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.tabby",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "global overrides",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "raw",
+          "auto_send": false,
+          "send_key": "cmd_enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "checks": [
+        {
+          "bundle_id": null,
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.tencent.xinWeChat",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "x.y",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "COM.APPLE.TERMINAL",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.foo_bar.Baz",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "bad.values",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "single.quoted",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "文档.应用",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "unknown.app",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "co.zeit.hyper",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.github.wez.wezterm",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.googlecode.iterm2",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.mitchellh.ghostty",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "com.raphaelamorim.rio",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp-Stable",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "io.alacritty",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "net.kovidgoyal.kitty",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "org.alacritty",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "org.tabby",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "override beats terminal",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {
+          "com.apple.Terminal": {
+            "auto_send": true
+          },
+          "com.tencent.xinWeChat": {
+            "mode": "clean",
+            "send_key": "cmd_enter"
+          },
+          "com.foo_bar.Baz": {
+            "mode": "raw",
+            "auto_send": false
+          },
+          "bad.values": {},
+          "single.quoted": {
+            "auto_send": false
+          },
+          "文档.应用": {
+            "mode": "pyramid"
+          },
+          "weird \" quote": {
+            "send_key": "enter"
+          }
+        }
+      },
+      "checks": [
+        {
+          "bundle_id": null,
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.tencent.xinWeChat",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "x.y",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "COM.APPLE.TERMINAL",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.foo_bar.Baz",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "bad.values",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "single.quoted",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "文档.应用",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "unknown.app",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "co.zeit.hyper",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.github.wez.wezterm",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.googlecode.iterm2",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.mitchellh.ghostty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.raphaelamorim.rio",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp-Stable",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "io.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "net.kovidgoyal.kitty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.tabby",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "clean mode global",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "clean",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "checks": [
+        {
+          "bundle_id": null,
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.tencent.xinWeChat",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "x.y",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "COM.APPLE.TERMINAL",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.foo_bar.Baz",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "bad.values",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "single.quoted",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "文档.应用",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "unknown.app",
+          "expected": {
+            "mode": "clean",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "co.zeit.hyper",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.github.wez.wezterm",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.googlecode.iterm2",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.mitchellh.ghostty",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.raphaelamorim.rio",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp-Stable",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "io.alacritty",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "net.kovidgoyal.kitty",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.alacritty",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.tabby",
+          "expected": {
+            "mode": "clean",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "terminal explicit false",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {
+          "com.apple.Terminal": {
+            "mode": "raw",
+            "auto_send": false
+          }
+        }
+      },
+      "checks": [
+        {
+          "bundle_id": null,
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.tencent.xinWeChat",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "x.y",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "COM.APPLE.TERMINAL",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.foo_bar.Baz",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "bad.values",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "single.quoted",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "文档.应用",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "unknown.app",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "co.zeit.hyper",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "raw",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.github.wez.wezterm",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.googlecode.iterm2",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.mitchellh.ghostty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.raphaelamorim.rio",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp-Stable",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "io.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "net.kovidgoyal.kitty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.tabby",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "send_key only",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {
+          "x.y": {
+            "send_key": "cmd_enter"
+          },
+          "dev.warp.Warp": {
+            "send_key": "cmd_enter"
+          }
+        }
+      },
+      "checks": [
+        {
+          "bundle_id": null,
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.tencent.xinWeChat",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "x.y",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "COM.APPLE.TERMINAL",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.foo_bar.Baz",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "bad.values",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "single.quoted",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "文档.应用",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "unknown.app",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "co.zeit.hyper",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.github.wez.wezterm",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.googlecode.iterm2",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.mitchellh.ghostty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.raphaelamorim.rio",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "cmd_enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp-Stable",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "io.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "net.kovidgoyal.kitty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.tabby",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "case sensitive ids",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {
+          "COM.APPLE.TERMINAL": {
+            "auto_send": true
+          }
+        }
+      },
+      "checks": [
+        {
+          "bundle_id": null,
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.tencent.xinWeChat",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "x.y",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "COM.APPLE.TERMINAL",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.foo_bar.Baz",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "bad.values",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "single.quoted",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "文档.应用",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "unknown.app",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": true,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "co.zeit.hyper",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.apple.Terminal",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.github.wez.wezterm",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.googlecode.iterm2",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.mitchellh.ghostty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "com.raphaelamorim.rio",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "dev.warp.Warp-Stable",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "io.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "net.kovidgoyal.kitty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.alacritty",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        },
+        {
+          "bundle_id": "org.tabby",
+          "expected": {
+            "mode": "pyramid",
+            "auto_send": false,
+            "send_key": "enter"
+          }
+        }
+      ]
+    }
+  ],
+  "import": [
+    {
+      "name": "default template",
+      "toml": "# Distill 配置文件（修改后在菜单栏点「重新加载配置」或重启 Distill 生效）\n\n[hotkey]\n# 触发键：right_option（右⌥，默认）| right_command | right_control | right_shift | fn | f13 ~ f19\n# 用 fn 时需在「系统设置 → 键盘 → 按下 🌐 键时」选「不执行任何操作」\ntrigger = \"right_option\"\n# 快捷键模式：toggle（默认，按一下开始、再按一下结束）| hold（按住说话，松开结束；轻点 = 免提）\nmode = \"toggle\"\n# 仅 hold 模式有效：按住超过这个毫秒数再松开 = 按住说话；更短的轻点 = 免提录音（再按一次结束）\ntap_threshold_ms = 350\n\n[audio]\n# 麦克风设备名（包含即可），留空 = 系统默认输入设备\ninput_device = \"\"\n# 单次录音最长秒数，到时自动结束并整理\nmax_seconds = 300\n# 短于该秒数的录音直接丢弃\nmin_seconds = 0.5\n\n[stt]\n# 语音识别引擎：sensevoice（默认，中文快且准）| whisper（需额外安装 mlx-whisper）\nengine = \"sensevoice\"\n# 语言：auto | zh | en | ja | ko | yue\nlanguage = \"auto\"\nnum_threads = 4\nwhisper_model = \"mlx-community/whisper-large-v3-turbo\"\n# 只要 VAD 模型存在，所有录音都先切出人声片段再识别（false = 只对超过 20 秒的录音切分）\nvad_always = true\n# 丢弃被识别为背景音乐（BGM）的片段，例如手机在放歌\n# 默认关闭：SenseVoice 也会把背景有音乐的正常说话标为 BGM，开启会丢掉你自己的话\ndrop_bgm = false\n# language = \"auto\" 时，丢弃识别语言不在这个列表里的片段；留空 [] 表示不过滤\nallowed_languages = [\"zh\", \"en\", \"yue\"]\n# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭（默认）\nmin_relative_level_db = 0\n# 内容密度守卫：录音不短于 density_check_min_seconds 秒、但识别出的字数/秒低于该值时，\n# 判定为背景声，不粘贴不发送（原文仍存入历史）\nmin_chars_per_second = 0.2\ndensity_check_min_seconds = 8\n\n[llm]\nenabled = true\n# 后端：ollama | openai（任何 OpenAI 兼容接口：LM Studio / llama.cpp server / mlx_lm.server）\nbackend = \"ollama\"\nbase_url = \"http://127.0.0.1:11434\"\n# 模型名；留空 = 自动挑选已安装的千问模型（distill setup 会写入）\nmodel = \"\"\napi_key = \"\"\ntemperature = 0.2\nnum_ctx = 8192\nkeep_alive = \"30m\"\ntimeout_seconds = 60\n# 少于这么多字的短句不调用大模型，直接规则清理（更快）\nmin_chars = 12\n\n[output]\n# 整理模式：pyramid（金字塔整理）| clean（仅润色）| raw（原话直出）\nmode = \"pyramid\"\n# 粘贴后自动按发送键（终端类 App 默认不自动发送，见文末 [apps]）\nauto_send = true\n# 发送键：enter | cmd_enter\nsend_key = \"enter\"\n# 输出格式：plain（纯文本，默认）| markdown\nformat = \"plain\"\n# ⌘V 之后等待多少毫秒再按发送键\npaste_delay_ms = 250\nrestore_clipboard = true\nrestore_delay_ms = 1000\n\n[dictionary]\n# 常用专有名词，帮助大模型纠正识别错误\nterms = [\"Distill\", \"Typeless\", \"Claude\", \"Ollama\", \"Qwen\"]\n\n[dictionary.replace]\n# 识别结果中的固定替换：\"错误写法\" = \"正确写法\"\n\"克劳德\" = \"Claude\"\n\n[history]\nenabled = true\n# 保留录音文件（方便排查识别问题），超过天数自动清理；0 = 永久保留\nkeep_audio = true\naudio_retention_days = 7\n\n[ui]\nhud = true\nsounds = true\n\n# 每个 App 的单独设置（键为 bundle id），可设置 mode / auto_send / send_key。\n# 内置安全规则：终端类 App（Terminal、iTerm2、Warp、Ghostty 等）默认不自动发送。\n# 如需在终端里（例如 Claude Code）也自动回车，取消下面两行的注释：\n# [apps.\"com.apple.Terminal\"]\n# auto_send = true\n#\n# [apps.\"com.tencent.xinWeChat\"]\n# mode = \"clean\"\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "template rewritten by cfg.update()",
+      "toml": "# Distill 配置文件（修改后在菜单栏点「重新加载配置」或重启 Distill 生效）\n\n[hotkey]\n# 触发键：right_option（右⌥，默认）| right_command | right_control | right_shift | fn | f13 ~ f19\n# 用 fn 时需在「系统设置 → 键盘 → 按下 🌐 键时」选「不执行任何操作」\ntrigger = \"f18\"\n# 快捷键模式：toggle（默认，按一下开始、再按一下结束）| hold（按住说话，松开结束；轻点 = 免提）\nmode = \"hold\"\n# 仅 hold 模式有效：按住超过这个毫秒数再松开 = 按住说话；更短的轻点 = 免提录音（再按一次结束）\ntap_threshold_ms = 350\n\n[audio]\n# 麦克风设备名（包含即可），留空 = 系统默认输入设备\ninput_device = \"外接麦克风 \\\"A\\\"\"\n# 单次录音最长秒数，到时自动结束并整理\nmax_seconds = 300\n# 短于该秒数的录音直接丢弃\nmin_seconds = 0.5\n\n[stt]\n# 语音识别引擎：sensevoice（默认，中文快且准）| whisper（需额外安装 mlx-whisper）\nengine = \"sensevoice\"\n# 语言：auto | zh | en | ja | ko | yue\nlanguage = \"zh\"\nnum_threads = 4\nwhisper_model = \"mlx-community/whisper-large-v3-turbo\"\n# 只要 VAD 模型存在，所有录音都先切出人声片段再识别（false = 只对超过 20 秒的录音切分）\nvad_always = true\n# 丢弃被识别为背景音乐（BGM）的片段，例如手机在放歌\n# 默认关闭：SenseVoice 也会把背景有音乐的正常说话标为 BGM，开启会丢掉你自己的话\ndrop_bgm = false\n# language = \"auto\" 时，丢弃识别语言不在这个列表里的片段；留空 [] 表示不过滤\nallowed_languages = [\"zh\", \"en\", \"yue\"]\n# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭（默认）\nmin_relative_level_db = 0\n# 内容密度守卫：录音不短于 density_check_min_seconds 秒、但识别出的字数/秒低于该值时，\n# 判定为背景声，不粘贴不发送（原文仍存入历史）\nmin_chars_per_second = 0.2\ndensity_check_min_seconds = 8\n\n[llm]\nenabled = true\n# 后端：ollama | openai（任何 OpenAI 兼容接口：LM Studio / llama.cpp server / mlx_lm.server）\nbackend = \"ollama\"\nbase_url = \"http://127.0.0.1:11434\"\n# 模型名；留空 = 自动挑选已安装的千问模型（distill setup 会写入）\nmodel = \"qwen2.5:7b\"\napi_key = \"\"\ntemperature = 0.35\nnum_ctx = 8192\nkeep_alive = \"30m\"\ntimeout_seconds = 60\n# 少于这么多字的短句不调用大模型，直接规则清理（更快）\nmin_chars = 12\n\n[output]\n# 整理模式：pyramid（金字塔整理）| clean（仅润色）| raw（原话直出）\nmode = \"clean\"\n# 粘贴后自动按发送键（终端类 App 默认不自动发送，见文末 [apps]）\nauto_send = false\n# 发送键：enter | cmd_enter\nsend_key = \"enter\"\n# 输出格式：plain（纯文本，默认）| markdown\nformat = \"plain\"\n# ⌘V 之后等待多少毫秒再按发送键\npaste_delay_ms = 250\nrestore_clipboard = true\nrestore_delay_ms = 1000\n\n[dictionary]\n# 常用专有名词，帮助大模型纠正识别错误\nterms = [\"Distill\", \"千问\", \"a\\\\b\"]\n\n[dictionary.replace]\n# 识别结果中的固定替换：\"错误写法\" = \"正确写法\"\n\"克劳德\" = \"Claude\"\n\n[history]\nenabled = true\n# 保留录音文件（方便排查识别问题），超过天数自动清理；0 = 永久保留\nkeep_audio = true\naudio_retention_days = 0\n\n[ui]\nhud = true\nsounds = true\n\n# 每个 App 的单独设置（键为 bundle id），可设置 mode / auto_send / send_key。\n# 内置安全规则：终端类 App（Terminal、iTerm2、Warp、Ghostty 等）默认不自动发送。\n# 如需在终端里（例如 Claude Code）也自动回车，取消下面两行的注释：\n# [apps.\"com.apple.Terminal\"]\n# auto_send = true\n#\n# [apps.\"com.tencent.xinWeChat\"]\n# mode = \"clean\"\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "f18",
+          "mode": "hold",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "外接麦克风 \"A\"",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "zh",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "qwen2.5:7b",
+          "api_key": "",
+          "temperature": 0.35,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "clean",
+          "auto_send": false,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 0
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "千问",
+            "a\\b"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "old template without newer keys",
+      "toml": "# Distill 配置文件（旧版：没有 hotkey.mode、vad_always 等）\n\n[hotkey]\ntrigger = \"right_command\"\n\n[audio]\ninput_device = \"MacBook Pro 麦克风\"\nmax_seconds = 120\n\n[stt]\nengine = \"sensevoice\"\nlanguage = \"zh\"\n\n[llm]\nbackend = \"openai\"\nbase_url = \"http://127.0.0.1:1234\"\nmodel = \"qwen2.5-7b-instruct\"\ntemperature = 0.3\n\n[output]\nmode = \"clean\"\nauto_send = false\n\n[dictionary]\nterms = [\"Distill\"]\n\n[history]\nenabled = false\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_command",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "MacBook Pro 麦克风",
+          "max_seconds": 120,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "zh",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "openai",
+          "base_url": "http://127.0.0.1:1234",
+          "model": "qwen2.5-7b-instruct",
+          "api_key": "",
+          "temperature": 0.3,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "clean",
+          "auto_send": false,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": false,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "wrong types, unknown enums, negatives",
+      "toml": "[hotkey]\ntrigger = \"caps\"\nmode = \"sideways\"\ntap_threshold_ms = \"abc\"\n\n[audio]\nmax_seconds = -5\nmin_seconds = -0.5\n\n[stt]\nlanguage = \"xx\"\nnum_threads = 4.5\nvad_always = \"yes\"\ndrop_bgm = 1\nallowed_languages = \"zh\"\nmin_relative_level_db = -12\nmin_chars_per_second = -1\ndensity_check_min_seconds = true\n\n[llm]\nenabled = \"true\"\nbackend = \"grpc\"\nbase_url = 5\ntemperature = \"hot\"\nnum_ctx = -1\nkeep_alive = 30\nmin_chars = 1.5\n\n[output]\nmode = \"weird\"\nauto_send = 3\nsend_key = \"alt_enter\"\nformat = \"html\"\npaste_delay_ms = -1\nrestore_clipboard = \"no\"\n\n[history]\naudio_retention_days = -7\nkeep_audio = []\n\n[ui]\nsounds = \"loud\"\n\n[dictionary]\nterms = [1, 2]\n\n[dictionary.replace]\n\"a\" = 1\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": -12.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 30
+    },
+    {
+      "name": "quoted app headers",
+      "toml": "[apps.\"com.apple.Terminal\"]\nauto_send = true\n\n[apps.\"com.tencent.xinWeChat\"]\nmode = \"clean\"\nsend_key = \"cmd_enter\"\n\n[apps.\"com.foo_bar.Baz\"] # underscore and capitals must survive\nmode = \"raw\"\nauto_send = false\n\n[apps.\"bad.values\"]\nmode = \"nope\"\nauto_send = \"yes\"\nsend_key = \"tab\"\n\n[apps.'single.quoted']\nauto_send = false\n\n[apps.\"文档.应用\"]\nmode = \"pyramid\"\n\n[apps.\"weird \\\" quote\"]\nsend_key = \"enter\"\n\n[apps.\"com.apple.Terminal\".ignored]\nx = 1\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {
+          "com.apple.Terminal": {
+            "auto_send": true
+          },
+          "com.tencent.xinWeChat": {
+            "mode": "clean",
+            "send_key": "cmd_enter"
+          },
+          "com.foo_bar.Baz": {
+            "mode": "raw",
+            "auto_send": false
+          },
+          "bad.values": {},
+          "single.quoted": {
+            "auto_send": false
+          },
+          "文档.应用": {
+            "mode": "pyramid"
+          },
+          "weird \" quote": {
+            "send_key": "enter"
+          }
+        }
+      },
+      "warnings": 3
+    },
+    {
+      "name": "bare dotted app header",
+      "toml": "[apps.com.apple.Terminal]\nauto_send = true\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {
+          "com": {}
+        }
+      },
+      "warnings": 0
+    },
+    {
+      "name": "apps with non-table entries",
+      "toml": "[apps]\nplain = 1\n\"x.y\" = \"z\"\n\n[apps.\"ok.app\"]\nauto_send = true\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {
+          "ok.app": {
+            "auto_send": true
+          }
+        }
+      },
+      "warnings": 2
+    },
+    {
+      "name": "multi-line arrays",
+      "toml": "[dictionary]\nterms = [\n  \"Distill\", # trailing comment\n  # a comment line\n  \"Qwen\",\n\n  \"千问\",\n]\n[stt]\nallowed_languages = [\"zh\",\n  \"en\"]\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Qwen",
+            "千问"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "string escapes and literals",
+      "toml": "[audio]\ninput_device = \"a\\\"b\\\\c\\nd\\te\\u4e00\\U0001F600f\"\n\n[llm]\nmodel = 'C:\\path\\to \"x\"'\nbase_url = \"http://127.0.0.1:11434/#fragment\" # comment with \"quotes\" and # hash\napi_key = ''\n\n[dictionary]\nterms = [\"a#b\", 'c#d', \"e\\\\\", \"\\\\\", \"\\u00e9\"]\n\n[dictionary.replace]\n\"a\\\"b\" = \"c\\\\d\"\n'lit\\eral' = 'x\"y'\n\"克劳德\" = \"Claude # not a comment\"\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "a\"b\\c\nd\te一😀f",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434/#fragment",
+          "model": "C:\\path\\to \"x\"",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "a#b",
+            "c#d",
+            "e\\",
+            "\\",
+            "é"
+          ],
+          "replace": [
+            {
+              "from": "a\"b",
+              "to": "c\\d"
+            },
+            {
+              "from": "lit\\eral",
+              "to": "x\"y"
+            },
+            {
+              "from": "克劳德",
+              "to": "Claude # not a comment"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "comments and spacing",
+      "toml": "# header comment\n  # indented comment\n[hotkey]   # after header\ntrigger = \"fn\"   # after value\n   mode   =   \"hold\"\ntap_threshold_ms=500#glued comment\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "fn",
+          "mode": "hold",
+          "tap_threshold_ms": 500
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "CRLF",
+      "toml": "# comment\r\n[hotkey]\r\ntrigger = \"f13\"\r\n\r\n[dictionary]\r\nterms = [\r\n  \"a\",\r\n  \"b\",\r\n]\r\n[dictionary.replace]\r\n\"x\" = \"y\"\r\n[llm]\r\nmodel = \"m\"\r\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "f13",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "m",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "a",
+            "b"
+          ],
+          "replace": [
+            {
+              "from": "x",
+              "to": "y"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "replace order matters",
+      "toml": "[dictionary.replace]\n\"a\" = \"b\"\n\"b\" = \"c\"\n\"克劳德\" = \"Claude\"\n\"Claude\" = \"克劳德2\"\n\"\" = \"empty source\"\n\"😀\" = \"[smile]\"\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "a",
+              "to": "b"
+            },
+            {
+              "from": "b",
+              "to": "c"
+            },
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            },
+            {
+              "from": "Claude",
+              "to": "克劳德2"
+            },
+            {
+              "from": "",
+              "to": "empty source"
+            },
+            {
+              "from": "😀",
+              "to": "[smile]"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "empty replace table",
+      "toml": "[dictionary]\nterms = []\n\n[dictionary.replace]\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [],
+          "replace": []
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "bad replace value",
+      "toml": "[dictionary.replace]\n\"a\" = \"b\"\n\"c\" = 3\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 1
+    },
+    {
+      "name": "bad terms and replace",
+      "toml": "[dictionary]\nterms = \"Distill\"\nreplace = 5\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 2
+    },
+    {
+      "name": "terms with empties and duplicates",
+      "toml": "[dictionary]\nterms = [\"a\", \"\", \"b\", \"a\"]\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "a",
+            "",
+            "b",
+            "a"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "numbers",
+      "toml": "[llm]\ntemperature = 1\nnum_ctx = 4096\ntimeout_seconds = 30\nmin_chars = 0\n\n[audio]\nmin_seconds = 1\nmax_seconds = 600\n\n[stt]\nmin_relative_level_db = -12\nmin_chars_per_second = 0\ndensity_check_min_seconds = 5\nnum_threads = 0\n\n[output]\npaste_delay_ms = 0\nrestore_delay_ms = 2000\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 600,
+          "min_seconds": 1.0
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 0,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": -12.0,
+          "min_chars_per_second": 0.0,
+          "density_check_min_seconds": 5.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 1.0,
+          "num_ctx": 4096,
+          "keep_alive": "30m",
+          "timeout_seconds": 30,
+          "min_chars": 0
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 0,
+          "restore_clipboard": true,
+          "restore_delay_ms": 2000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "int-typed float fields (Python quirk)",
+      "toml": "[audio]\nmax_seconds = 300.5\n\n[llm]\ntimeout_seconds = 0.5\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 2
+    },
+    {
+      "name": "unicode values",
+      "toml": "[audio]\ninput_device = \"MacBook 麦克风 🎙 é\"\n\n[dictionary]\nterms = [\"👨\u200d👩\u200d👧\", \"é\", \"😀\"]\n\n[dictionary.replace]\n\"👨\u200d👩\u200d👧\" = \"family\"\n\"é\" = \"E\"\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "MacBook 麦克风 🎙 é",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "👨\u200d👩\u200d👧",
+            "é",
+            "😀"
+          ],
+          "replace": [
+            {
+              "from": "👨\u200d👩\u200d👧",
+              "to": "family"
+            },
+            {
+              "from": "é",
+              "to": "E"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "root keys and unknown sections",
+      "toml": "top = 1\nhotkey = 3\n\n[unknown]\na = 1\n\n[stt]\nengine = \"whisper\"\nwhisper_model = \"x\"\n\n[ui]\nhud = false\nsounds = false\n\n[history]\naudio_retention_days = 30\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 30
+        },
+        "ui": {
+          "sounds": false
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 1
+    },
+    {
+      "name": "root dictionary and apps",
+      "toml": "dictionary = 3\napps = \"x\"\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 2
+    },
+    {
+      "name": "section is not a table",
+      "toml": "llm = \"x\"\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 1
+    },
+    {
+      "name": "table order",
+      "toml": "[llm]\nmodel = \"late\"\n\n[hotkey]\ntrigger = \"f19\"\n\n[llm.sub]\nx = 1\n",
+      "settings": {
+        "hotkey": {
+          "trigger": "f19",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "late",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "empty file",
+      "toml": "",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    },
+    {
+      "name": "only comments and blank lines",
+      "toml": "\n# nothing\n\n   \n",
+      "settings": {
+        "hotkey": {
+          "trigger": "right_option",
+          "mode": "toggle",
+          "tap_threshold_ms": 350
+        },
+        "audio": {
+          "input_device": "",
+          "max_seconds": 300,
+          "min_seconds": 0.5
+        },
+        "stt": {
+          "language": "auto",
+          "num_threads": 4,
+          "vad_always": true,
+          "drop_bgm": false,
+          "allowed_languages": [
+            "zh",
+            "en",
+            "yue"
+          ],
+          "min_relative_level_db": 0.0,
+          "min_chars_per_second": 0.2,
+          "density_check_min_seconds": 8.0
+        },
+        "llm": {
+          "enabled": true,
+          "backend": "ollama",
+          "base_url": "http://127.0.0.1:11434",
+          "model": "",
+          "api_key": "",
+          "temperature": 0.2,
+          "num_ctx": 8192,
+          "keep_alive": "30m",
+          "timeout_seconds": 60,
+          "min_chars": 12
+        },
+        "output": {
+          "mode": "pyramid",
+          "auto_send": true,
+          "send_key": "enter",
+          "format": "plain",
+          "paste_delay_ms": 250,
+          "restore_clipboard": true,
+          "restore_delay_ms": 1000
+        },
+        "history": {
+          "enabled": true,
+          "keep_audio": true,
+          "audio_retention_days": 7
+        },
+        "ui": {
+          "sounds": true
+        },
+        "dictionary": {
+          "terms": [
+            "Distill",
+            "Typeless",
+            "Claude",
+            "Ollama",
+            "Qwen"
+          ],
+          "replace": [
+            {
+              "from": "克劳德",
+              "to": "Claude"
+            }
+          ]
+        },
+        "apps": {}
+      },
+      "warnings": 0
+    }
+  ]
+}

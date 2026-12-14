@@ -1,0 +1,3010 @@
+{
+  "clean_output": [
+    {
+      "input": "<think>想想</think>你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "<think>想想</think>你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "<think>\n多行\n思考\n</think>\n\n你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "<think>\n多行\n思考\n</think>\n\n你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "思考内容</think>你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "思考内容</think>你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "你好<think>没闭合",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "你好<think>没闭合",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "你好 /no_think",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "你好 /no_think",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "```\n你好\n```",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "```\n你好\n```",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "```text\n你好\n第二行\n```",
+      "format": "plain",
+      "expected": "你好\n第二行"
+    },
+    {
+      "input": "```text\n你好\n第二行\n```",
+      "format": "markdown",
+      "expected": "你好\n第二行"
+    },
+    {
+      "input": "【整理后】你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "【整理后】你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "整理后：你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "整理后：你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "润色后： 你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "润色后： 你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "输出：你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "输出：你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "【原文】你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "【原文】你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "以下是整理后的内容：\n你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "以下是整理后的内容：\n你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "Here is the result:\nhello",
+      "format": "plain",
+      "expected": "hello"
+    },
+    {
+      "input": "Here is the result:\nhello",
+      "format": "markdown",
+      "expected": "hello"
+    },
+    {
+      "input": "“你好”",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "“你好”",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "\"你好\"",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "\"你好\"",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "「你好」",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "「你好」",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "'hi'",
+      "format": "plain",
+      "expected": "hi"
+    },
+    {
+      "input": "'hi'",
+      "format": "markdown",
+      "expected": "hi"
+    },
+    {
+      "input": "**重点**说一下",
+      "format": "plain",
+      "expected": "重点说一下"
+    },
+    {
+      "input": "**重点**说一下",
+      "format": "markdown",
+      "expected": "**重点**说一下"
+    },
+    {
+      "input": "__a__ b",
+      "format": "plain",
+      "expected": "a b"
+    },
+    {
+      "input": "__a__ b",
+      "format": "markdown",
+      "expected": "__a__ b"
+    },
+    {
+      "input": "# 标题\n正文",
+      "format": "plain",
+      "expected": "标题\n正文"
+    },
+    {
+      "input": "# 标题\n正文",
+      "format": "markdown",
+      "expected": "# 标题\n正文"
+    },
+    {
+      "input": "a   \nb  ",
+      "format": "plain",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a   \nb  ",
+      "format": "markdown",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\n\n\n\n\nb",
+      "format": "plain",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n\n\n\n\nb",
+      "format": "markdown",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "  \n你好\n ",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "  \n你好\n ",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "说明：这是对的",
+      "format": "plain",
+      "expected": "说明：这是对的"
+    },
+    {
+      "input": "说明：这是对的",
+      "format": "markdown",
+      "expected": "说明：这是对的"
+    },
+    {
+      "input": "结论如下：\n1. a",
+      "format": "plain",
+      "expected": "结论如下：\n1. a"
+    },
+    {
+      "input": "结论如下：\n1. a",
+      "format": "markdown",
+      "expected": "结论如下：\n1. a"
+    },
+    {
+      "input": "<think>a</think><think>b</think>c",
+      "format": "plain",
+      "expected": "c"
+    },
+    {
+      "input": "<think>a</think><think>b</think>c",
+      "format": "markdown",
+      "expected": "c"
+    },
+    {
+      "input": "<think>a</think>",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "<think>a</think>",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "</think>",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "</think>",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "<think>",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "<think>",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "<think></think>x",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "<think></think>x",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "a</think>b</think>c",
+      "format": "plain",
+      "expected": "b</think>c"
+    },
+    {
+      "input": "a</think>b</think>c",
+      "format": "markdown",
+      "expected": "b</think>c"
+    },
+    {
+      "input": "<think>x</think>y</think>z",
+      "format": "plain",
+      "expected": "z"
+    },
+    {
+      "input": "<think>x</think>y</think>z",
+      "format": "markdown",
+      "expected": "z"
+    },
+    {
+      "input": "<THINK>a</THINK>b",
+      "format": "plain",
+      "expected": "<THINK>a</THINK>b"
+    },
+    {
+      "input": "<THINK>a</THINK>b",
+      "format": "markdown",
+      "expected": "<THINK>a</THINK>b"
+    },
+    {
+      "input": "<think>a<think>b</think>c",
+      "format": "plain",
+      "expected": "c"
+    },
+    {
+      "input": "<think>a<think>b</think>c",
+      "format": "markdown",
+      "expected": "c"
+    },
+    {
+      "input": "x<think>a</think>y<think>b",
+      "format": "plain",
+      "expected": "xy"
+    },
+    {
+      "input": "x<think>a</think>y<think>b",
+      "format": "markdown",
+      "expected": "xy"
+    },
+    {
+      "input": "<think>\u3000</think>\u3000a",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "<think>\u3000</think>\u3000a",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "a/no_think/no_think b",
+      "format": "plain",
+      "expected": "a b"
+    },
+    {
+      "input": "a/no_think/no_think b",
+      "format": "markdown",
+      "expected": "a b"
+    },
+    {
+      "input": "/no_think",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "/no_think",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "```\n```",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "```\n```",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "```\n\n```",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "```\n\n```",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "```json\n{}\n```",
+      "format": "plain",
+      "expected": "{}"
+    },
+    {
+      "input": "```json\n{}\n```",
+      "format": "markdown",
+      "expected": "{}"
+    },
+    {
+      "input": "```\na\n```\nb\n```",
+      "format": "plain",
+      "expected": "a\n```\nb"
+    },
+    {
+      "input": "```\na\n```\nb\n```",
+      "format": "markdown",
+      "expected": "a\n```\nb"
+    },
+    {
+      "input": "```a```",
+      "format": "plain",
+      "expected": "```a```"
+    },
+    {
+      "input": "```a```",
+      "format": "markdown",
+      "expected": "```a```"
+    },
+    {
+      "input": "``` \nx\n```",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "``` \nx\n```",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "```\nx\n``` ",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "```\nx\n``` ",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "```\r\nx\r\n```",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "```\r\nx\r\n```",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "```\nx",
+      "format": "plain",
+      "expected": "```\nx"
+    },
+    {
+      "input": "```\nx",
+      "format": "markdown",
+      "expected": "```\nx"
+    },
+    {
+      "input": "x\n```",
+      "format": "plain",
+      "expected": "x\n```"
+    },
+    {
+      "input": "x\n```",
+      "format": "markdown",
+      "expected": "x\n```"
+    },
+    {
+      "input": "```\n\nx\n\n```",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "```\n\nx\n\n```",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "````\nx\n````",
+      "format": "plain",
+      "expected": "x\n`"
+    },
+    {
+      "input": "````\nx\n````",
+      "format": "markdown",
+      "expected": "x\n`"
+    },
+    {
+      "input": "```\n  x  \n```",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "```\n  x  \n```",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "```x\n```",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "```x\n```",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "```\n```x```",
+      "format": "plain",
+      "expected": "```x"
+    },
+    {
+      "input": "```\n```x```",
+      "format": "markdown",
+      "expected": "```x"
+    },
+    {
+      "input": "【整理后】【原文】你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "【整理后】【原文】你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "整理后：\n你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "整理后：\n你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "输出：  输出：x",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "输出：  输出：x",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "x输出：y",
+      "format": "plain",
+      "expected": "x输出：y"
+    },
+    {
+      "input": "x输出：y",
+      "format": "markdown",
+      "expected": "x输出：y"
+    },
+    {
+      "input": "【整理后】",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "【整理后】",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "输出：整理后：【原文】",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "输出：整理后：【原文】",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "【整理后】\u3000你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "【整理后】\u3000你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "润色后：\u0085你好",
+      "format": "plain",
+      "expected": "你好"
+    },
+    {
+      "input": "润色后：\u0085你好",
+      "format": "markdown",
+      "expected": "你好"
+    },
+    {
+      "input": "以下是结果:\nx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "以下是结果:\nx",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "以下是结果：",
+      "format": "plain",
+      "expected": "以下是结果："
+    },
+    {
+      "input": "以下是结果：",
+      "format": "markdown",
+      "expected": "以下是结果："
+    },
+    {
+      "input": "Here is:  \nx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "Here is:  \nx",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "这里是：\n你好",
+      "format": "plain",
+      "expected": "这里是：\n你好"
+    },
+    {
+      "input": "这里是：\n你好",
+      "format": "markdown",
+      "expected": "这里是：\n你好"
+    },
+    {
+      "input": "整理如下：\n\n\nx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "整理如下：\n\n\nx",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "Here: \r\nx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "Here: \r\nx",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "以下是：\n",
+      "format": "plain",
+      "expected": "以下是："
+    },
+    {
+      "input": "以下是：\n",
+      "format": "markdown",
+      "expected": "以下是："
+    },
+    {
+      "input": "here:\nx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "here:\nx",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "润色:\nx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "润色:\nx",
+      "format": "markdown",
+      "expected": "x"
+    },
+    {
+      "input": "输出如下：\nx",
+      "format": "plain",
+      "expected": "输出如下：\nx"
+    },
+    {
+      "input": "输出如下：\nx",
+      "format": "markdown",
+      "expected": "输出如下：\nx"
+    },
+    {
+      "input": "以下是整理结果\nx",
+      "format": "plain",
+      "expected": "以下是整理结果\nx"
+    },
+    {
+      "input": "以下是整理结果\nx",
+      "format": "markdown",
+      "expected": "以下是整理结果\nx"
+    },
+    {
+      "input": "Here is the result\nx",
+      "format": "plain",
+      "expected": "Here is the result\nx"
+    },
+    {
+      "input": "Here is the result\nx",
+      "format": "markdown",
+      "expected": "Here is the result\nx"
+    },
+    {
+      "input": "\"\"",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "\"\"",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "\"",
+      "format": "plain",
+      "expected": "\""
+    },
+    {
+      "input": "\"",
+      "format": "markdown",
+      "expected": "\""
+    },
+    {
+      "input": "“”",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "“”",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "“",
+      "format": "plain",
+      "expected": "“"
+    },
+    {
+      "input": "“",
+      "format": "markdown",
+      "expected": "“"
+    },
+    {
+      "input": "“a\"",
+      "format": "plain",
+      "expected": "“a\""
+    },
+    {
+      "input": "“a\"",
+      "format": "markdown",
+      "expected": "“a\""
+    },
+    {
+      "input": "「“a”」",
+      "format": "plain",
+      "expected": "“a”"
+    },
+    {
+      "input": "「“a”」",
+      "format": "markdown",
+      "expected": "“a”"
+    },
+    {
+      "input": "'a'",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "'a'",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "\"“a”\"",
+      "format": "plain",
+      "expected": "“a”"
+    },
+    {
+      "input": "\"“a”\"",
+      "format": "markdown",
+      "expected": "“a”"
+    },
+    {
+      "input": "\" a \"",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "\" a \"",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "“ a ”",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "“ a ”",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "'",
+      "format": "plain",
+      "expected": "'"
+    },
+    {
+      "input": "'",
+      "format": "markdown",
+      "expected": "'"
+    },
+    {
+      "input": "''",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "''",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "“a”b",
+      "format": "plain",
+      "expected": "“a”b"
+    },
+    {
+      "input": "“a”b",
+      "format": "markdown",
+      "expected": "“a”b"
+    },
+    {
+      "input": "a“b”",
+      "format": "plain",
+      "expected": "a“b”"
+    },
+    {
+      "input": "a“b”",
+      "format": "markdown",
+      "expected": "a“b”"
+    },
+    {
+      "input": "\"a\" \"b\"",
+      "format": "plain",
+      "expected": "a\" \"b"
+    },
+    {
+      "input": "\"a\" \"b\"",
+      "format": "markdown",
+      "expected": "a\" \"b"
+    },
+    {
+      "input": "“a”“b”",
+      "format": "plain",
+      "expected": "a”“b"
+    },
+    {
+      "input": "“a”“b”",
+      "format": "markdown",
+      "expected": "a”“b"
+    },
+    {
+      "input": "\"👨\u200d👩\u200d👧\"",
+      "format": "plain",
+      "expected": "👨\u200d👩\u200d👧"
+    },
+    {
+      "input": "\"👨\u200d👩\u200d👧\"",
+      "format": "markdown",
+      "expected": "👨\u200d👩\u200d👧"
+    },
+    {
+      "input": "**a** __b__ ** __",
+      "format": "plain",
+      "expected": "a b"
+    },
+    {
+      "input": "**a** __b__ ** __",
+      "format": "markdown",
+      "expected": "**a** __b__ ** __"
+    },
+    {
+      "input": "#标题",
+      "format": "plain",
+      "expected": "标题"
+    },
+    {
+      "input": "#标题",
+      "format": "markdown",
+      "expected": "#标题"
+    },
+    {
+      "input": "  ## 标题  ",
+      "format": "plain",
+      "expected": "标题"
+    },
+    {
+      "input": "  ## 标题  ",
+      "format": "markdown",
+      "expected": "## 标题"
+    },
+    {
+      "input": "a\n# b\n##c",
+      "format": "plain",
+      "expected": "a\nb\nc"
+    },
+    {
+      "input": "a\n# b\n##c",
+      "format": "markdown",
+      "expected": "a\n# b\n##c"
+    },
+    {
+      "input": "a # b",
+      "format": "plain",
+      "expected": "a # b"
+    },
+    {
+      "input": "a # b",
+      "format": "markdown",
+      "expected": "a # b"
+    },
+    {
+      "input": "\t#\tx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "\t#\tx",
+      "format": "markdown",
+      "expected": "#\tx"
+    },
+    {
+      "input": "###",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "###",
+      "format": "markdown",
+      "expected": "###"
+    },
+    {
+      "input": "#\n#\nx",
+      "format": "plain",
+      "expected": "x"
+    },
+    {
+      "input": "#\n#\nx",
+      "format": "markdown",
+      "expected": "#\n#\nx"
+    },
+    {
+      "input": "**",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "**",
+      "format": "markdown",
+      "expected": "**"
+    },
+    {
+      "input": "****",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "****",
+      "format": "markdown",
+      "expected": "****"
+    },
+    {
+      "input": "__",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "__",
+      "format": "markdown",
+      "expected": "__"
+    },
+    {
+      "input": "___a___",
+      "format": "plain",
+      "expected": "_a_"
+    },
+    {
+      "input": "___a___",
+      "format": "markdown",
+      "expected": "___a___"
+    },
+    {
+      "input": "a\n  #  b",
+      "format": "plain",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\n  #  b",
+      "format": "markdown",
+      "expected": "a\n  #  b"
+    },
+    {
+      "input": "a\r\n# b",
+      "format": "plain",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\r\n# b",
+      "format": "markdown",
+      "expected": "a\n# b"
+    },
+    {
+      "input": "a\u3000# b",
+      "format": "plain",
+      "expected": "a\u3000# b"
+    },
+    {
+      "input": "a\u3000# b",
+      "format": "markdown",
+      "expected": "a\u3000# b"
+    },
+    {
+      "input": "\u3000# a",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "\u3000# a",
+      "format": "markdown",
+      "expected": "# a"
+    },
+    {
+      "input": "# # a",
+      "format": "plain",
+      "expected": "# a"
+    },
+    {
+      "input": "# # a",
+      "format": "markdown",
+      "expected": "# # a"
+    },
+    {
+      "input": "#a#",
+      "format": "plain",
+      "expected": "a#"
+    },
+    {
+      "input": "#a#",
+      "format": "markdown",
+      "expected": "#a#"
+    },
+    {
+      "input": "# a\n\n# b",
+      "format": "plain",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "# a\n\n# b",
+      "format": "markdown",
+      "expected": "# a\n\n# b"
+    },
+    {
+      "input": " \t# a",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": " \t# a",
+      "format": "markdown",
+      "expected": "# a"
+    },
+    {
+      "input": "**# a**",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "**# a**",
+      "format": "markdown",
+      "expected": "**# a**"
+    },
+    {
+      "input": "# **a**",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "# **a**",
+      "format": "markdown",
+      "expected": "# **a**"
+    },
+    {
+      "input": "a \u3000\nb\u0085",
+      "format": "plain",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a \u3000\nb\u0085",
+      "format": "markdown",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\r\nb",
+      "format": "plain",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\r\nb",
+      "format": "markdown",
+      "expected": "a\nb"
+    },
+    {
+      "input": "\n\n\n\n",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "\n\n\n\n",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "a\n \n \n\nb",
+      "format": "plain",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n \n \n\nb",
+      "format": "markdown",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n\n\nb",
+      "format": "plain",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n\n\nb",
+      "format": "markdown",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n\nb",
+      "format": "plain",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n\nb",
+      "format": "markdown",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n\n\n\n\n\nb\n\n\n\nc",
+      "format": "plain",
+      "expected": "a\n\nb\n\nc"
+    },
+    {
+      "input": "a\n\n\n\n\n\nb\n\n\n\nc",
+      "format": "markdown",
+      "expected": "a\n\nb\n\nc"
+    },
+    {
+      "input": "a\u2028\u2028b",
+      "format": "plain",
+      "expected": "a\u2028\u2028b"
+    },
+    {
+      "input": "a\u2028\u2028b",
+      "format": "markdown",
+      "expected": "a\u2028\u2028b"
+    },
+    {
+      "input": "a\u001c\nb",
+      "format": "plain",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\u001c\nb",
+      "format": "markdown",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\n\u0085\n\u0085\nb",
+      "format": "plain",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\n\u0085\n\u0085\nb",
+      "format": "markdown",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "\u3000a\u3000",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "\u3000a\u3000",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "a\u000b\nb",
+      "format": "plain",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\u000b\nb",
+      "format": "markdown",
+      "expected": "a\nb"
+    },
+    {
+      "input": "a\r\n\r\n\r\nb",
+      "format": "plain",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "a\r\n\r\n\r\nb",
+      "format": "markdown",
+      "expected": "a\n\nb"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧**x**",
+      "format": "plain",
+      "expected": "👨\u200d👩\u200d👧x"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧**x**",
+      "format": "markdown",
+      "expected": "👨\u200d👩\u200d👧**x**"
+    },
+    {
+      "input": "é**",
+      "format": "plain",
+      "expected": "é"
+    },
+    {
+      "input": "é**",
+      "format": "markdown",
+      "expected": "é**"
+    },
+    {
+      "input": "**é**",
+      "format": "plain",
+      "expected": "é"
+    },
+    {
+      "input": "**é**",
+      "format": "markdown",
+      "expected": "**é**"
+    },
+    {
+      "input": "“é”",
+      "format": "plain",
+      "expected": "é"
+    },
+    {
+      "input": "“é”",
+      "format": "markdown",
+      "expected": "é"
+    },
+    {
+      "input": "“👨\u200d👩\u200d👧”",
+      "format": "plain",
+      "expected": "👨\u200d👩\u200d👧"
+    },
+    {
+      "input": "“👨\u200d👩\u200d👧”",
+      "format": "markdown",
+      "expected": "👨\u200d👩\u200d👧"
+    },
+    {
+      "input": "é\n\n\n\né",
+      "format": "plain",
+      "expected": "é\n\né"
+    },
+    {
+      "input": "é\n\n\n\né",
+      "format": "markdown",
+      "expected": "é\n\né"
+    },
+    {
+      "input": "́# a",
+      "format": "plain",
+      "expected": "́# a"
+    },
+    {
+      "input": "́# a",
+      "format": "markdown",
+      "expected": "́# a"
+    },
+    {
+      "input": "",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": " ",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": " ",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "a",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "a",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "好",
+      "format": "plain",
+      "expected": "好"
+    },
+    {
+      "input": "好",
+      "format": "markdown",
+      "expected": "好"
+    },
+    {
+      "input": "。",
+      "format": "plain",
+      "expected": "。"
+    },
+    {
+      "input": "。",
+      "format": "markdown",
+      "expected": "。"
+    },
+    {
+      "input": "，。！",
+      "format": "plain",
+      "expected": "，。！"
+    },
+    {
+      "input": "，。！",
+      "format": "markdown",
+      "expected": "，。！"
+    },
+    {
+      "input": "...",
+      "format": "plain",
+      "expected": "..."
+    },
+    {
+      "input": "...",
+      "format": "markdown",
+      "expected": "..."
+    },
+    {
+      "input": "一二三",
+      "format": "plain",
+      "expected": "一二三"
+    },
+    {
+      "input": "一二三",
+      "format": "markdown",
+      "expected": "一二三"
+    },
+    {
+      "input": "½",
+      "format": "plain",
+      "expected": "½"
+    },
+    {
+      "input": "½",
+      "format": "markdown",
+      "expected": "½"
+    },
+    {
+      "input": "②",
+      "format": "plain",
+      "expected": "②"
+    },
+    {
+      "input": "②",
+      "format": "markdown",
+      "expected": "②"
+    },
+    {
+      "input": "²",
+      "format": "plain",
+      "expected": "²"
+    },
+    {
+      "input": "²",
+      "format": "markdown",
+      "expected": "²"
+    },
+    {
+      "input": "٣",
+      "format": "plain",
+      "expected": "٣"
+    },
+    {
+      "input": "٣",
+      "format": "markdown",
+      "expected": "٣"
+    },
+    {
+      "input": "Ⅷ",
+      "format": "plain",
+      "expected": "Ⅷ"
+    },
+    {
+      "input": "Ⅷ",
+      "format": "markdown",
+      "expected": "Ⅷ"
+    },
+    {
+      "input": "ǅ",
+      "format": "plain",
+      "expected": "ǅ"
+    },
+    {
+      "input": "ǅ",
+      "format": "markdown",
+      "expected": "ǅ"
+    },
+    {
+      "input": "ʰ",
+      "format": "plain",
+      "expected": "ʰ"
+    },
+    {
+      "input": "ʰ",
+      "format": "markdown",
+      "expected": "ʰ"
+    },
+    {
+      "input": "\r\n",
+      "format": "plain",
+      "expected": ""
+    },
+    {
+      "input": "\r\n",
+      "format": "markdown",
+      "expected": ""
+    },
+    {
+      "input": "你好\r\n世界",
+      "format": "plain",
+      "expected": "你好\n世界"
+    },
+    {
+      "input": "你好\r\n世界",
+      "format": "markdown",
+      "expected": "你好\n世界"
+    },
+    {
+      "input": "a\u3000b",
+      "format": "plain",
+      "expected": "a\u3000b"
+    },
+    {
+      "input": "a\u3000b",
+      "format": "markdown",
+      "expected": "a\u3000b"
+    },
+    {
+      "input": "a\u0085b",
+      "format": "plain",
+      "expected": "a\u0085b"
+    },
+    {
+      "input": "a\u0085b",
+      "format": "markdown",
+      "expected": "a\u0085b"
+    },
+    {
+      "input": "a\u2028b",
+      "format": "plain",
+      "expected": "a\u2028b"
+    },
+    {
+      "input": "a\u2028b",
+      "format": "markdown",
+      "expected": "a\u2028b"
+    },
+    {
+      "input": "a\u2029b",
+      "format": "plain",
+      "expected": "a\u2029b"
+    },
+    {
+      "input": "a\u2029b",
+      "format": "markdown",
+      "expected": "a\u2029b"
+    },
+    {
+      "input": "a\u001cb",
+      "format": "plain",
+      "expected": "a\u001cb"
+    },
+    {
+      "input": "a\u001cb",
+      "format": "markdown",
+      "expected": "a\u001cb"
+    },
+    {
+      "input": "a\u000bb",
+      "format": "plain",
+      "expected": "a\u000bb"
+    },
+    {
+      "input": "a\u000bb",
+      "format": "markdown",
+      "expected": "a\u000bb"
+    },
+    {
+      "input": "a\fb",
+      "format": "plain",
+      "expected": "a\fb"
+    },
+    {
+      "input": "a\fb",
+      "format": "markdown",
+      "expected": "a\fb"
+    },
+    {
+      "input": "a\u00a0b",
+      "format": "plain",
+      "expected": "a\u00a0b"
+    },
+    {
+      "input": "a\u00a0b",
+      "format": "markdown",
+      "expected": "a\u00a0b"
+    },
+    {
+      "input": "a\u200bb",
+      "format": "plain",
+      "expected": "a\u200bb"
+    },
+    {
+      "input": "a\u200bb",
+      "format": "markdown",
+      "expected": "a\u200bb"
+    },
+    {
+      "input": "a\ufeffb",
+      "format": "plain",
+      "expected": "a\ufeffb"
+    },
+    {
+      "input": "a\ufeffb",
+      "format": "markdown",
+      "expected": "a\ufeffb"
+    },
+    {
+      "input": "a\u180eb",
+      "format": "plain",
+      "expected": "a\u180eb"
+    },
+    {
+      "input": "a\u180eb",
+      "format": "markdown",
+      "expected": "a\u180eb"
+    },
+    {
+      "input": "😀",
+      "format": "plain",
+      "expected": "😀"
+    },
+    {
+      "input": "😀",
+      "format": "markdown",
+      "expected": "😀"
+    },
+    {
+      "input": "😀 ok",
+      "format": "plain",
+      "expected": "😀 ok"
+    },
+    {
+      "input": "😀 ok",
+      "format": "markdown",
+      "expected": "😀 ok"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧",
+      "format": "plain",
+      "expected": "👨\u200d👩\u200d👧"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧",
+      "format": "markdown",
+      "expected": "👨\u200d👩\u200d👧"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧好",
+      "format": "plain",
+      "expected": "👨\u200d👩\u200d👧好"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧好",
+      "format": "markdown",
+      "expected": "👨\u200d👩\u200d👧好"
+    },
+    {
+      "input": "🇨🇳",
+      "format": "plain",
+      "expected": "🇨🇳"
+    },
+    {
+      "input": "🇨🇳",
+      "format": "markdown",
+      "expected": "🇨🇳"
+    },
+    {
+      "input": "é",
+      "format": "plain",
+      "expected": "é"
+    },
+    {
+      "input": "é",
+      "format": "markdown",
+      "expected": "é"
+    },
+    {
+      "input": "́",
+      "format": "plain",
+      "expected": "́"
+    },
+    {
+      "input": "́",
+      "format": "markdown",
+      "expected": "́"
+    },
+    {
+      "input": "é",
+      "format": "plain",
+      "expected": "é"
+    },
+    {
+      "input": "é",
+      "format": "markdown",
+      "expected": "é"
+    },
+    {
+      "input": "é好",
+      "format": "plain",
+      "expected": "é好"
+    },
+    {
+      "input": "é好",
+      "format": "markdown",
+      "expected": "é好"
+    },
+    {
+      "input": "́好",
+      "format": "plain",
+      "expected": "́好"
+    },
+    {
+      "input": "́好",
+      "format": "markdown",
+      "expected": "́好"
+    },
+    {
+      "input": "他说“我说“好””",
+      "format": "plain",
+      "expected": "他说“我说“好””"
+    },
+    {
+      "input": "他说“我说“好””",
+      "format": "markdown",
+      "expected": "他说“我说“好””"
+    },
+    {
+      "input": "\"a\"",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "\"a\"",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "“a”",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "“a”",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "「「a」」",
+      "format": "plain",
+      "expected": "「a」"
+    },
+    {
+      "input": "「「a」」",
+      "format": "markdown",
+      "expected": "「a」"
+    },
+    {
+      "input": "<think>a</think>b",
+      "format": "plain",
+      "expected": "b"
+    },
+    {
+      "input": "<think>a</think>b",
+      "format": "markdown",
+      "expected": "b"
+    },
+    {
+      "input": "【原文】【原文】a",
+      "format": "plain",
+      "expected": "a"
+    },
+    {
+      "input": "【原文】【原文】a",
+      "format": "markdown",
+      "expected": "a"
+    },
+    {
+      "input": "**a**",
+      "format": "other",
+      "expected": "**a**"
+    },
+    {
+      "input": "# a",
+      "format": "other",
+      "expected": "# a"
+    }
+  ],
+  "cjk_ratio": [
+    {
+      "input": "",
+      "expected": 0.0
+    },
+    {
+      "input": "123 !!",
+      "expected": 0.0
+    },
+    {
+      "input": "你好",
+      "expected": 1.0
+    },
+    {
+      "input": "abcd",
+      "expected": 0.0
+    },
+    {
+      "input": "你好ab",
+      "expected": 0.5
+    },
+    {
+      "input": "ABCabc",
+      "expected": 0.0
+    },
+    {
+      "input": "azAZ",
+      "expected": 0.0
+    },
+    {
+      "input": "ａｂｃ",
+      "expected": 0.0
+    },
+    {
+      "input": "éß",
+      "expected": 0.0
+    },
+    {
+      "input": "[]`{}@",
+      "expected": 0.0
+    },
+    {
+      "input": "a-z",
+      "expected": 0.0
+    },
+    {
+      "input": "你好吗abcdefg",
+      "expected": 0.3
+    },
+    {
+      "input": "你好abcde",
+      "expected": 0.2857142857142857
+    },
+    {
+      "input": "",
+      "expected": 0.0
+    },
+    {
+      "input": " ",
+      "expected": 0.0
+    },
+    {
+      "input": "a",
+      "expected": 0.0
+    },
+    {
+      "input": "好",
+      "expected": 1.0
+    },
+    {
+      "input": "。",
+      "expected": 0.0
+    },
+    {
+      "input": "，。！",
+      "expected": 0.0
+    },
+    {
+      "input": "...",
+      "expected": 0.0
+    },
+    {
+      "input": "一二三",
+      "expected": 1.0
+    },
+    {
+      "input": "½",
+      "expected": 0.0
+    },
+    {
+      "input": "②",
+      "expected": 0.0
+    },
+    {
+      "input": "²",
+      "expected": 0.0
+    },
+    {
+      "input": "٣",
+      "expected": 0.0
+    },
+    {
+      "input": "Ⅷ",
+      "expected": 0.0
+    },
+    {
+      "input": "ǅ",
+      "expected": 0.0
+    },
+    {
+      "input": "ʰ",
+      "expected": 0.0
+    },
+    {
+      "input": "\r\n",
+      "expected": 0.0
+    },
+    {
+      "input": "你好\r\n世界",
+      "expected": 1.0
+    },
+    {
+      "input": "a\u3000b",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u0085b",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u2028b",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u2029b",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u001cb",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u000bb",
+      "expected": 0.0
+    },
+    {
+      "input": "a\fb",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u00a0b",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u200bb",
+      "expected": 0.0
+    },
+    {
+      "input": "a\ufeffb",
+      "expected": 0.0
+    },
+    {
+      "input": "a\u180eb",
+      "expected": 0.0
+    },
+    {
+      "input": "😀",
+      "expected": 0.0
+    },
+    {
+      "input": "😀 ok",
+      "expected": 0.0
+    },
+    {
+      "input": "👨\u200d👩\u200d👧",
+      "expected": 0.0
+    },
+    {
+      "input": "👨\u200d👩\u200d👧好",
+      "expected": 1.0
+    },
+    {
+      "input": "🇨🇳",
+      "expected": 0.0
+    },
+    {
+      "input": "é",
+      "expected": 0.0
+    },
+    {
+      "input": "́",
+      "expected": 0.0
+    },
+    {
+      "input": "é",
+      "expected": 0.0
+    },
+    {
+      "input": "é好",
+      "expected": 1.0
+    },
+    {
+      "input": "́好",
+      "expected": 1.0
+    },
+    {
+      "input": "他说“我说“好””",
+      "expected": 1.0
+    },
+    {
+      "input": "\"a\"",
+      "expected": 0.0
+    },
+    {
+      "input": "“a”",
+      "expected": 0.0
+    },
+    {
+      "input": "「「a」」",
+      "expected": 0.0
+    },
+    {
+      "input": "<think>a</think>b",
+      "expected": 0.0
+    },
+    {
+      "input": "【原文】【原文】a",
+      "expected": 0.8
+    },
+    {
+      "input": "\b",
+      "expected": 0.0
+    },
+    {
+      "input": "\t",
+      "expected": 0.0
+    },
+    {
+      "input": "\n",
+      "expected": 0.0
+    },
+    {
+      "input": "\u000b",
+      "expected": 0.0
+    },
+    {
+      "input": "\f",
+      "expected": 0.0
+    },
+    {
+      "input": "\r",
+      "expected": 0.0
+    },
+    {
+      "input": "\u000e",
+      "expected": 0.0
+    },
+    {
+      "input": "\u001b",
+      "expected": 0.0
+    },
+    {
+      "input": "\u001c",
+      "expected": 0.0
+    },
+    {
+      "input": "\u001d",
+      "expected": 0.0
+    },
+    {
+      "input": "\u001e",
+      "expected": 0.0
+    },
+    {
+      "input": "\u001f",
+      "expected": 0.0
+    },
+    {
+      "input": " ",
+      "expected": 0.0
+    },
+    {
+      "input": "!",
+      "expected": 0.0
+    },
+    {
+      "input": "\u0084",
+      "expected": 0.0
+    },
+    {
+      "input": "\u0085",
+      "expected": 0.0
+    },
+    {
+      "input": "\u0086",
+      "expected": 0.0
+    },
+    {
+      "input": "\u00a0",
+      "expected": 0.0
+    },
+    {
+      "input": "¡",
+      "expected": 0.0
+    },
+    {
+      "input": "ª",
+      "expected": 0.0
+    },
+    {
+      "input": "²",
+      "expected": 0.0
+    },
+    {
+      "input": "·",
+      "expected": 0.0
+    },
+    {
+      "input": "¼",
+      "expected": 0.0
+    },
+    {
+      "input": "\u1680",
+      "expected": 0.0
+    },
+    {
+      "input": "ᚁ",
+      "expected": 0.0
+    },
+    {
+      "input": "\u180e",
+      "expected": 0.0
+    },
+    {
+      "input": "\u1fff",
+      "expected": 0.0
+    },
+    {
+      "input": "\u2000",
+      "expected": 0.0
+    },
+    {
+      "input": "\u200a",
+      "expected": 0.0
+    },
+    {
+      "input": "\u200b",
+      "expected": 0.0
+    },
+    {
+      "input": "\u200d",
+      "expected": 0.0
+    },
+    {
+      "input": "‧",
+      "expected": 0.0
+    },
+    {
+      "input": "\u2028",
+      "expected": 0.0
+    },
+    {
+      "input": "\u2029",
+      "expected": 0.0
+    },
+    {
+      "input": "\u202a",
+      "expected": 0.0
+    },
+    {
+      "input": "\u202f",
+      "expected": 0.0
+    },
+    {
+      "input": "‰",
+      "expected": 0.0
+    },
+    {
+      "input": "\u205f",
+      "expected": 0.0
+    },
+    {
+      "input": "\u2060",
+      "expected": 0.0
+    },
+    {
+      "input": "\u3000",
+      "expected": 0.0
+    },
+    {
+      "input": "、",
+      "expected": 0.0
+    },
+    {
+      "input": "〇",
+      "expected": 0.0
+    },
+    {
+      "input": "㊀",
+      "expected": 0.0
+    },
+    {
+      "input": "\ufeff",
+      "expected": 0.0
+    },
+    {
+      "input": "０",
+      "expected": 0.0
+    },
+    {
+      "input": "ａ",
+      "expected": 0.0
+    },
+    {
+      "input": "𝟘",
+      "expected": 0.0
+    },
+    {
+      "input": "🄀",
+      "expected": 0.0
+    },
+    {
+      "input": "一",
+      "expected": 1.0
+    },
+    {
+      "input": "零",
+      "expected": 1.0
+    },
+    {
+      "input": "億",
+      "expected": 1.0
+    },
+    {
+      "input": "ー",
+      "expected": 1.0
+    },
+    {
+      "input": "ゝ",
+      "expected": 1.0
+    },
+    {
+      "input": "١",
+      "expected": 0.0
+    },
+    {
+      "input": "௧",
+      "expected": 0.0
+    },
+    {
+      "input": "①",
+      "expected": 0.0
+    },
+    {
+      "input": "Ⓐ",
+      "expected": 0.0
+    },
+    {
+      "input": "ß",
+      "expected": 0.0
+    },
+    {
+      "input": "İ",
+      "expected": 0.0
+    },
+    {
+      "input": "Σ",
+      "expected": 0.0
+    },
+    {
+      "input": "_",
+      "expected": 0.0
+    },
+    {
+      "input": "$",
+      "expected": 0.0
+    },
+    {
+      "input": "€",
+      "expected": 0.0
+    },
+    {
+      "input": "一",
+      "expected": 1.0
+    },
+    {
+      "input": "一a",
+      "expected": 0.5
+    },
+    {
+      "input": "一aa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "鿿",
+      "expected": 1.0
+    },
+    {
+      "input": "鿿a",
+      "expected": 0.5
+    },
+    {
+      "input": "鿿aa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "䷿",
+      "expected": 0.0
+    },
+    {
+      "input": "䷿a",
+      "expected": 0.0
+    },
+    {
+      "input": "䷿aa",
+      "expected": 0.0
+    },
+    {
+      "input": "ꀀ",
+      "expected": 0.0
+    },
+    {
+      "input": "ꀀa",
+      "expected": 0.0
+    },
+    {
+      "input": "ꀀaa",
+      "expected": 0.0
+    },
+    {
+      "input": "㐀",
+      "expected": 1.0
+    },
+    {
+      "input": "㐀a",
+      "expected": 0.5
+    },
+    {
+      "input": "㐀aa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "䶿",
+      "expected": 1.0
+    },
+    {
+      "input": "䶿a",
+      "expected": 0.5
+    },
+    {
+      "input": "䶿aa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "㏿",
+      "expected": 0.0
+    },
+    {
+      "input": "㏿a",
+      "expected": 0.0
+    },
+    {
+      "input": "㏿aa",
+      "expected": 0.0
+    },
+    {
+      "input": "\u3040",
+      "expected": 1.0
+    },
+    {
+      "input": "\u3040a",
+      "expected": 0.5
+    },
+    {
+      "input": "\u3040aa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "ヿ",
+      "expected": 1.0
+    },
+    {
+      "input": "ヿa",
+      "expected": 0.5
+    },
+    {
+      "input": "ヿaa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "\u3100",
+      "expected": 0.0
+    },
+    {
+      "input": "\u3100a",
+      "expected": 0.0
+    },
+    {
+      "input": "\u3100aa",
+      "expected": 0.0
+    },
+    {
+      "input": "가",
+      "expected": 1.0
+    },
+    {
+      "input": "가a",
+      "expected": 0.5
+    },
+    {
+      "input": "가aa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "\ud7af",
+      "expected": 1.0
+    },
+    {
+      "input": "\ud7afa",
+      "expected": 0.5
+    },
+    {
+      "input": "\ud7afaa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "ힰ",
+      "expected": 0.0
+    },
+    {
+      "input": "ힰa",
+      "expected": 0.0
+    },
+    {
+      "input": "ힰaa",
+      "expected": 0.0
+    },
+    {
+      "input": "豈",
+      "expected": 1.0
+    },
+    {
+      "input": "豈a",
+      "expected": 0.5
+    },
+    {
+      "input": "豈aa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "\ufaff",
+      "expected": 1.0
+    },
+    {
+      "input": "\ufaffa",
+      "expected": 0.5
+    },
+    {
+      "input": "\ufaffaa",
+      "expected": 0.3333333333333333
+    },
+    {
+      "input": "ﬀ",
+      "expected": 0.0
+    },
+    {
+      "input": "ﬀa",
+      "expected": 0.0
+    },
+    {
+      "input": "ﬀaa",
+      "expected": 0.0
+    },
+    {
+      "input": "〿",
+      "expected": 0.0
+    },
+    {
+      "input": "〿a",
+      "expected": 0.0
+    },
+    {
+      "input": "〿aa",
+      "expected": 0.0
+    },
+    {
+      "input": "\u3000",
+      "expected": 0.0
+    },
+    {
+      "input": "\u3000a",
+      "expected": 0.0
+    },
+    {
+      "input": "\u3000aa",
+      "expected": 0.0
+    },
+    {
+      "input": "ｱ",
+      "expected": 0.0
+    },
+    {
+      "input": "ｱa",
+      "expected": 0.0
+    },
+    {
+      "input": "ｱaa",
+      "expected": 0.0
+    },
+    {
+      "input": "𠀀",
+      "expected": 0.0
+    },
+    {
+      "input": "𠀀a",
+      "expected": 0.0
+    },
+    {
+      "input": "𠀀aa",
+      "expected": 0.0
+    }
+  ],
+  "suspicious": [
+    {
+      "source": "这是一个普通的句子",
+      "output": "这是一个普通的句子。",
+      "expected": null
+    },
+    {
+      "source": "你好",
+      "output": "  ",
+      "expected": "大模型返回为空"
+    },
+    {
+      "source": "你好",
+      "output": "",
+      "expected": "大模型返回为空"
+    },
+    {
+      "source": "",
+      "output": "",
+      "expected": "大模型返回为空"
+    },
+    {
+      "source": "",
+      "output": "x",
+      "expected": null
+    },
+    {
+      "source": "你好",
+      "output": "\u3000\n\u0085",
+      "expected": "大模型返回为空"
+    },
+    {
+      "source": "你好",
+      "output": "\u200d",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "今天我们讨论一下这个方案",
+      "output": "Today we discuss it",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "um so I was thinking we should push the launch",
+      "output": "我们应该推迟发布这个版本吧大家",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "um so hi",
+      "output": "你好你好你好你好",
+      "expected": null
+    },
+    {
+      "source": "今天 meeting 在 Zoom 上开",
+      "output": "今天 meeting 在 Zoom 上开。",
+      "expected": null
+    },
+    {
+      "source": "你好吗",
+      "output": "好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好",
+      "expected": null
+    },
+    {
+      "source": "你好吗",
+      "output": "好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好",
+      "expected": "输出比原文长太多，疑似在回答而不是整理"
+    },
+    {
+      "source": "",
+      "output": "好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好",
+      "expected": null
+    },
+    {
+      "source": "",
+      "output": "好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好好",
+      "expected": "输出比原文长太多，疑似在回答而不是整理"
+    },
+    {
+      "source": "你好吗",
+      "output": "好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 ",
+      "expected": null
+    },
+    {
+      "source": "你好吗",
+      "output": "好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 好 ",
+      "expected": "输出比原文长太多，疑似在回答而不是整理"
+    },
+    {
+      "source": "你好吗",
+      "output": "好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000好\u3000",
+      "expected": "输出比原文长太多，疑似在回答而不是整理"
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字",
+      "expected": null
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字",
+      "expected": "输出比原文短太多，可能丢失了内容"
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字字",
+      "expected": null
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字字",
+      "expected": null
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字字字",
+      "expected": null
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字字",
+      "expected": "输出比原文短太多，可能丢失了内容"
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字字字",
+      "expected": null
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字字字字字字字字字字字字字字",
+      "expected": "输出比原文短太多，可能丢失了内容"
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "字字字字字字字字字字字字字字字字字字字字",
+      "expected": null
+    },
+    {
+      "source": "字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 ",
+      "output": "字字字字字字",
+      "expected": "输出比原文短太多，可能丢失了内容"
+    },
+    {
+      "source": "你好吗abcdefg",
+      "output": "hello world",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "你好abcde",
+      "output": "hello world",
+      "expected": null
+    },
+    {
+      "source": "你好吗abcdefg",
+      "output": "好aaaaaaaaa",
+      "expected": null
+    },
+    {
+      "source": "你好吗abcdefg",
+      "output": "好aaaaaaaaaa",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "你好吗abcdefg",
+      "output": "aaaaaaaaaa",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "你好吗",
+      "output": "12345",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "abcdefghij",
+      "output": "你好你好你好你好",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "abcdefghi",
+      "output": "你好你好你好你好",
+      "expected": null
+    },
+    {
+      "source": "好aaaaaaaaaaaaaaaaaaa",
+      "output": "你好你好你好你好",
+      "expected": null
+    },
+    {
+      "source": "好aaaaaaaaaaaaaaaaaaaa",
+      "output": "你好你好你好你好",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "abcdefghij",
+      "output": "好好好aaaaaaa",
+      "expected": null
+    },
+    {
+      "source": "abcdefghij",
+      "output": "好好好好aaaaaa",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "1234567890",
+      "output": "你好你好你好你好",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "a b c d e f g h i j",
+      "output": "你好 你好 你好 你好",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "你好",
+      "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "输出比原文长太多，疑似在回答而不是整理"
+    },
+    {
+      "source": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "output": "abcdefgh",
+      "expected": "输出语言与原文不一致"
+    },
+    {
+      "source": "",
+      "output": "",
+      "expected": "大模型返回为空"
+    },
+    {
+      "source": " ",
+      "output": " ",
+      "expected": "大模型返回为空"
+    },
+    {
+      "source": "a",
+      "output": "a",
+      "expected": null
+    },
+    {
+      "source": "好",
+      "output": "好",
+      "expected": null
+    },
+    {
+      "source": "。",
+      "output": "。",
+      "expected": null
+    },
+    {
+      "source": "，。！",
+      "output": "，。！",
+      "expected": null
+    },
+    {
+      "source": "...",
+      "output": "...",
+      "expected": null
+    },
+    {
+      "source": "一二三",
+      "output": "一二三",
+      "expected": null
+    },
+    {
+      "source": "½",
+      "output": "½",
+      "expected": null
+    },
+    {
+      "source": "②",
+      "output": "②",
+      "expected": null
+    },
+    {
+      "source": "²",
+      "output": "²",
+      "expected": null
+    },
+    {
+      "source": "٣",
+      "output": "٣",
+      "expected": null
+    },
+    {
+      "source": "Ⅷ",
+      "output": "Ⅷ",
+      "expected": null
+    },
+    {
+      "source": "ǅ",
+      "output": "ǅ",
+      "expected": null
+    },
+    {
+      "source": "ʰ",
+      "output": "ʰ",
+      "expected": null
+    },
+    {
+      "source": "\r\n",
+      "output": "\r\n",
+      "expected": "大模型返回为空"
+    },
+    {
+      "source": "你好\r\n世界",
+      "output": "你好\r\n世界",
+      "expected": null
+    },
+    {
+      "source": "a\u3000b",
+      "output": "a\u3000b",
+      "expected": null
+    },
+    {
+      "source": "a\u0085b",
+      "output": "a\u0085b",
+      "expected": null
+    },
+    {
+      "source": "a\u2028b",
+      "output": "a\u2028b",
+      "expected": null
+    },
+    {
+      "source": "a\u2029b",
+      "output": "a\u2029b",
+      "expected": null
+    },
+    {
+      "source": "a\u001cb",
+      "output": "a\u001cb",
+      "expected": null
+    },
+    {
+      "source": "a\u000bb",
+      "output": "a\u000bb",
+      "expected": null
+    },
+    {
+      "source": "a\fb",
+      "output": "a\fb",
+      "expected": null
+    },
+    {
+      "source": "a\u00a0b",
+      "output": "a\u00a0b",
+      "expected": null
+    },
+    {
+      "source": "a\u200bb",
+      "output": "a\u200bb",
+      "expected": null
+    },
+    {
+      "source": "a\ufeffb",
+      "output": "a\ufeffb",
+      "expected": null
+    },
+    {
+      "source": "a\u180eb",
+      "output": "a\u180eb",
+      "expected": null
+    },
+    {
+      "source": "😀",
+      "output": "😀",
+      "expected": null
+    },
+    {
+      "source": "😀 ok",
+      "output": "😀 ok",
+      "expected": null
+    },
+    {
+      "source": "👨\u200d👩\u200d👧",
+      "output": "👨\u200d👩\u200d👧",
+      "expected": null
+    },
+    {
+      "source": "👨\u200d👩\u200d👧好",
+      "output": "👨\u200d👩\u200d👧好",
+      "expected": null
+    },
+    {
+      "source": "🇨🇳",
+      "output": "🇨🇳",
+      "expected": null
+    },
+    {
+      "source": "é",
+      "output": "é",
+      "expected": null
+    },
+    {
+      "source": "́",
+      "output": "́",
+      "expected": null
+    },
+    {
+      "source": "é",
+      "output": "é",
+      "expected": null
+    },
+    {
+      "source": "é好",
+      "output": "é好",
+      "expected": null
+    },
+    {
+      "source": "́好",
+      "output": "́好",
+      "expected": null
+    },
+    {
+      "source": "他说“我说“好””",
+      "output": "他说“我说“好””",
+      "expected": null
+    },
+    {
+      "source": "\"a\"",
+      "output": "\"a\"",
+      "expected": null
+    },
+    {
+      "source": "“a”",
+      "output": "“a”",
+      "expected": null
+    },
+    {
+      "source": "「「a」」",
+      "output": "「「a」」",
+      "expected": null
+    },
+    {
+      "source": "<think>a</think>b",
+      "output": "<think>a</think>b",
+      "expected": null
+    },
+    {
+      "source": "【原文】【原文】a",
+      "output": "【原文】【原文】a",
+      "expected": null
+    }
+  ],
+  "max_tokens": [
+    {
+      "input": "",
+      "expected": 256
+    },
+    {
+      "input": " ",
+      "expected": 256
+    },
+    {
+      "input": "a",
+      "expected": 256
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "expected": 256
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "expected": 256
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "expected": 258
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "expected": 2046
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "expected": 2048
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "expected": 2048
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "expected": 2048
+    },
+    {
+      "input": "字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 字 ",
+      "expected": 400
+    },
+    {
+      "input": "a b\u3000c\u0085d",
+      "expected": 256
+    },
+    {
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "expected": 260
+    },
+    {
+      "input": "👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧👨\u200d👩\u200d👧",
+      "expected": 500
+    },
+    {
+      "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "expected": 400
+    }
+  ]
+}

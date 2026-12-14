@@ -106,8 +106,11 @@
 3. `controller.py` 只依赖 `distill.interfaces`、标准库和 numpy（纯逻辑）。
 4. 原生依赖（Quartz、AppKit、Foundation、CoreFoundation、ApplicationServices、AVFoundation、objc、PyObjCTools、rumps、sounddevice、sherpa_onnx、mlx_whisper）不得在模块顶层导入（`if TYPE_CHECKING:` 块除外）。
 5. `src/distill/` 下每个 `.py` 文件都出现在 `docs/design.md` §3 的归属表里，防止代码和设计脱节。
+6. `mac/DistillKit` 的 `DistillCore` 不引用 AppKit / SwiftUI / Cocoa，`URLSession` 只出现在 `LLMClient.swift`。
 
 `tests/test_prompts.py`：`prompts.py` 与 `docs/prompt.md` 逐字一致。
+
+`tests/test_fixtures.py`：原生版的对照用例和提示词由 Python 导出，改了规则、提示词或配置后要运行 `uv run python scripts/export_fixtures.py`，否则闸门不通过。
 
 `tests/test_harness.py`：
 

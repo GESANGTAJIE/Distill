@@ -1,0 +1,1852 @@
+{
+  "transcribe": [
+    {
+      "samples": 128000,
+      "raw": "好",
+      "min_chars_per_second": 0.25,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "好好",
+      "min_chars_per_second": 0.25,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "好 好",
+      "min_chars_per_second": 0.25,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好 好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "好\u3000好",
+      "min_chars_per_second": 0.25,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好\u3000好"
+      }
+    },
+    {
+      "samples": 127999,
+      "raw": "好",
+      "min_chars_per_second": 0.25,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 127999,
+      "raw": "好",
+      "min_chars_per_second": 0.25,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 160000,
+      "raw": "好好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好好"
+      }
+    },
+    {
+      "samples": 160000,
+      "raw": "好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 240000,
+      "raw": "好好好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好好好"
+      }
+    },
+    {
+      "samples": 240000,
+      "raw": "好好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "好好"
+      }
+    },
+    {
+      "samples": 464000,
+      "raw": "只恨一",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "只恨一"
+      }
+    },
+    {
+      "samples": 464000,
+      "raw": "只恨一",
+      "min_chars_per_second": 0,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "只恨一"
+      }
+    },
+    {
+      "samples": 192000,
+      "raw": "这是一段正常语速的话这是一段正常语速的话这是一段正常语速的话这是一段正常语速的话",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "这是一段正常语速的话这是一段正常语速的话这是一段正常语速的话这是一段正常语速的话"
+      }
+    },
+    {
+      "samples": 112000,
+      "raw": "好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 9.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 144000,
+      "raw": "好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 9.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 144000,
+      "raw": "好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 10.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "好好",
+      "min_chars_per_second": 1.0,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "好好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "好好好好好好好好",
+      "min_chars_per_second": 1.0,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好好好好好好好好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "好好好好好好好\n",
+      "min_chars_per_second": 1.0,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "好好好好好好好"
+      }
+    },
+    {
+      "samples": 128000,
+      "raw": "\u3000好好好好好好好好",
+      "min_chars_per_second": 1.0,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好好好好好好好好"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到语音内容",
+        "raw_text": ""
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "  ",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到语音内容",
+        "raw_text": ""
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "\u3000\u0085\u001c",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到语音内容",
+        "raw_text": ""
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "。",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "。"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "，。！",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "，。！"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": " . ",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "."
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "...",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "..."
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "😀",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "😀"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "\u200d",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "\u200d"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "👨\u200d👩\u200d👧",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "👨\u200d👩\u200d👧"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "é",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "é"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "́",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": "没有识别到有效内容",
+        "raw_text": "́"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "一二三",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "一二三"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "½",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "½"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "②",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "②"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "  好  ",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "\u0085好\u001c",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 8.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "好",
+      "min_chars_per_second": 0.2,
+      "density_check_min_seconds": 0.0,
+      "expected": {
+        "error": null,
+        "raw_text": "好"
+      }
+    },
+    {
+      "samples": 16000,
+      "raw": "好",
+      "min_chars_per_second": 5.0,
+      "density_check_min_seconds": 0.0,
+      "expected": {
+        "error": "识别到的内容太少，可能是背景声，未发送（原文已存入历史）",
+        "raw_text": "好"
+      }
+    }
+  ],
+  "organize": [
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "clean",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "clean"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": false,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "嗯，这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "嗯，整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "嗯，整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "字字字字字字字字字字字字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字字字字字字字字字字字字",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "字字字字字字字字字字字字",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "字字字字字字字字字字字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字字字字字字字字字字字",
+        "final_text": "字字字字字字字字字字字",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "字 字 字 字 字 字 字 字 字 字 字 字 ",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字 字 字 字 字 字 字 字 字 字 字 字",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "字 字 字 字 字 字 字 字 字 字 字 字",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "字 字 字 字 字 字 字 字 字 字 字 ",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字 字 字 字 字 字 字 字 字 字 字",
+        "final_text": "字 字 字 字 字 字 字 字 字 字 字",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字\u3000字",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "字字字字字字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 6,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字字字字字字",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "字字字字字字",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "字字字字字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 6,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字字字字字",
+        "final_text": "字字字字字",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 0,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "字",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "字",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "好的",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "好的",
+        "final_text": "好的",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "我想问克劳德这个问题可以吗我想知道",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "问克劳德这个问题可以吗，我想知道"
+      },
+      "expected": {
+        "cleaned_text": "我想问Claude这个问题可以吗我想知道",
+        "final_text": "问Claude这个问题可以吗，我想知道",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "我想问Claude这个问题可以吗我想知道",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "克劳德",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "Claude",
+        "final_text": "Claude",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "克劳德字字字字字字字字字字字字",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "Claude字字字字字字字字字字字字",
+        "final_text": "Claude字字字字字字字字字字字字",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "aaaa字字字字字字字字字字字字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "polisher": {
+        "result": "abab。"
+      },
+      "expected": {
+        "cleaned_text": "cccc字字字字字字字字字字字字",
+        "final_text": "cccc。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "cccc字字字字字字字字字字字字",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "aaaa字字字字字字字字字字字字",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "polisher": {
+        "result": "abab。"
+      },
+      "expected": {
+        "cleaned_text": "bbbb字字字字字字字字字字字字",
+        "final_text": "bcbc。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "bbbb字字字字字字字字字字字字",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "好",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [],
+      "polisher": {
+        "result": "克劳德"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "克劳德",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "error": "输出比原文长太多，疑似在回答而不是整理",
+        "kind": "polish"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": true,
+        "error": "整理失败：输出比原文长太多，疑似在回答而不是整理",
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "error": "连不上",
+        "kind": "runtime"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": true,
+        "error": "整理失败：连不上",
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "clean",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "error": "",
+        "kind": "runtime"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": true,
+        "error": "整理失败：",
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "clean"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "error": "x"
+      },
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": true,
+        "error": "整理失败：x",
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "克劳德这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "error": "x"
+      },
+      "expected": {
+        "cleaned_text": "Claude这是一段足够长的话用来测试整理流程",
+        "final_text": "Claude这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": true,
+        "error": "整理失败：x",
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "Claude这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "cancel": true
+      },
+      "expected": {
+        "cancelled": true,
+        "polisher_calls": [
+          [
+            "这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    },
+    {
+      "raw": "嗯，。",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "？！",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "   ",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "嗯",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "。。。",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "😀",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "",
+        "final_text": "",
+        "used_llm": false,
+        "fallback": false,
+        "error": "没有识别到有效内容",
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "一二三",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "一二三",
+        "final_text": "一二三",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "嗯，一二三",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "一二三",
+        "final_text": "一二三",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "\r\n这是一段足够长的话用来测试整理流程\r\n",
+      "mode": "raw",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": null,
+      "expected": {
+        "cleaned_text": "这是一段足够长的话用来测试整理流程",
+        "final_text": "这是一段足够长的话用来测试整理流程",
+        "used_llm": false,
+        "fallback": false,
+        "error": null,
+        "llm_model": null,
+        "polisher_calls": []
+      }
+    },
+    {
+      "raw": "👨\u200d👩\u200d👧这是一段足够长的话用来测试整理流程",
+      "mode": "pyramid",
+      "llm_enabled": true,
+      "min_chars": 12,
+      "replace": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "polisher": {
+        "result": "整理后的结果。"
+      },
+      "expected": {
+        "cleaned_text": "👨\u200d👩\u200d👧这是一段足够长的话用来测试整理流程",
+        "final_text": "整理后的结果。",
+        "used_llm": true,
+        "fallback": false,
+        "error": null,
+        "llm_model": "fake-llm",
+        "polisher_calls": [
+          [
+            "👨\u200d👩\u200d👧这是一段足够长的话用来测试整理流程",
+            "pyramid"
+          ]
+        ]
+      }
+    }
+  ],
+  "pick_model": [
+    {
+      "models": [],
+      "expected": null
+    },
+    {
+      "models": [
+        "nomic-embed-text",
+        "qwen2.5-vl:7b",
+        "whisper-large",
+        "qwen2.5-coder:7b",
+        "llava"
+      ],
+      "expected": null
+    },
+    {
+      "models": [
+        "llama3.1:8b",
+        "qwen2.5:7b"
+      ],
+      "expected": "qwen2.5:7b"
+    },
+    {
+      "models": [
+        "qwen2.5:7b",
+        "qwen3:8b"
+      ],
+      "expected": "qwen3:8b"
+    },
+    {
+      "models": [
+        "qwen2.5:3b",
+        "qwen2.5:7b"
+      ],
+      "expected": "qwen2.5:7b"
+    },
+    {
+      "models": [
+        "qwen3:4b",
+        "qwen2.5:7b"
+      ],
+      "expected": "qwen3:4b"
+    },
+    {
+      "models": [
+        "mistral:7b",
+        "llama3:8b"
+      ],
+      "expected": "llama3:8b"
+    },
+    {
+      "models": [
+        "llama2:7b",
+        "llama3.2:3b"
+      ],
+      "expected": "llama3.2:3b"
+    },
+    {
+      "models": [
+        "gemma2:9b",
+        "qwen:14b"
+      ],
+      "expected": "qwen:14b"
+    },
+    {
+      "models": [
+        "gemma2:9b"
+      ],
+      "expected": "gemma2:9b"
+    },
+    {
+      "models": [
+        "qwen2.5:14b",
+        "Qwen2.5:7B-instruct"
+      ],
+      "expected": "Qwen2.5:7B-instruct"
+    },
+    {
+      "models": [
+        "devlin:7b",
+        "foo"
+      ],
+      "expected": "foo"
+    },
+    {
+      "models": [
+        "devlin:7b"
+      ],
+      "expected": null
+    },
+    {
+      "models": [
+        "qwen3:8b",
+        "qwen3:7b"
+      ],
+      "expected": "qwen3:8b"
+    },
+    {
+      "models": [
+        "qwen3:7b",
+        "qwen3:8b"
+      ],
+      "expected": "qwen3:7b"
+    },
+    {
+      "models": [
+        "a",
+        "b"
+      ],
+      "expected": "a"
+    },
+    {
+      "models": [
+        "b",
+        "a"
+      ],
+      "expected": "b"
+    },
+    {
+      "models": [
+        "Qwen3:14B",
+        "qwen2.5:7b"
+      ],
+      "expected": "Qwen3:14B"
+    },
+    {
+      "models": [
+        "llama3:70b",
+        "llama:7b",
+        "llama3:8b"
+      ],
+      "expected": "llama3:8b"
+    },
+    {
+      "models": [
+        "qwen2.5:7b-embedding"
+      ],
+      "expected": null
+    },
+    {
+      "models": [
+        "LLAVA:7b",
+        "QWEN:7b"
+      ],
+      "expected": "QWEN:7b"
+    },
+    {
+      "models": [
+        "qwen2.5:7b",
+        "qwen2.5:7b"
+      ],
+      "expected": "qwen2.5:7b"
+    },
+    {
+      "models": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "models": [
+        "İqwen3"
+      ],
+      "expected": "İqwen3"
+    },
+    {
+      "models": [
+        "qwen3́:8b"
+      ],
+      "expected": "qwen3́:8b"
+    },
+    {
+      "models": [
+        "QWEN3:8B",
+        "qwen2.5:8b"
+      ],
+      "expected": "QWEN3:8B"
+    }
+  ],
+  "has_model": [
+    {
+      "models": [],
+      "name": "x",
+      "expected": false
+    },
+    {
+      "models": [
+        "qwen2.5:7b"
+      ],
+      "name": "qwen2.5:7b",
+      "expected": true
+    },
+    {
+      "models": [
+        "qwen2.5:7b"
+      ],
+      "name": "qwen2.5",
+      "expected": false
+    },
+    {
+      "models": [
+        "qwen2.5:latest"
+      ],
+      "name": "qwen2.5",
+      "expected": true
+    },
+    {
+      "models": [
+        "qwen2.5"
+      ],
+      "name": "qwen2.5:latest",
+      "expected": true
+    },
+    {
+      "models": [
+        "qwen2.5:latest"
+      ],
+      "name": "qwen2.5:latest",
+      "expected": true
+    },
+    {
+      "models": [
+        "a"
+      ],
+      "name": "",
+      "expected": false
+    },
+    {
+      "models": [
+        ""
+      ],
+      "name": "",
+      "expected": false
+    },
+    {
+      "models": [
+        "qwen2.5:7b"
+      ],
+      "name": "QWEN2.5:7B",
+      "expected": false
+    },
+    {
+      "models": [
+        "x:latest:latest"
+      ],
+      "name": "x:latest",
+      "expected": false
+    },
+    {
+      "models": [
+        "x:latest"
+      ],
+      "name": "x:latest:latest",
+      "expected": true
+    },
+    {
+      "models": [
+        "x"
+      ],
+      "name": "x:latest:latest",
+      "expected": false
+    },
+    {
+      "models": [
+        "é"
+      ],
+      "name": "é",
+      "expected": false
+    },
+    {
+      "models": [
+        "é"
+      ],
+      "name": "é",
+      "expected": false
+    },
+    {
+      "models": [
+        ":latest"
+      ],
+      "name": "",
+      "expected": false
+    },
+    {
+      "models": [
+        "a",
+        "b"
+      ],
+      "name": "b",
+      "expected": true
+    }
+  ],
+  "is_local_url": [
+    {
+      "url": "http://127.0.0.1:11434",
+      "expected": true
+    },
+    {
+      "url": "127.0.0.1",
+      "expected": true
+    },
+    {
+      "url": "localhost:11434",
+      "expected": true
+    },
+    {
+      "url": "http://localhost",
+      "expected": true
+    },
+    {
+      "url": "http://LOCALHOST:1/",
+      "expected": true
+    },
+    {
+      "url": "http://[::1]:8080",
+      "expected": true
+    },
+    {
+      "url": "http://[::1]",
+      "expected": true
+    },
+    {
+      "url": "[::1]:80",
+      "expected": true
+    },
+    {
+      "url": "http://0.0.0.0:80",
+      "expected": true
+    },
+    {
+      "url": "http://192.168.1.2",
+      "expected": false
+    },
+    {
+      "url": "http://127.0.0.2",
+      "expected": false
+    },
+    {
+      "url": "https://api.openai.com",
+      "expected": false
+    },
+    {
+      "url": "https://api.openai.com/v1",
+      "expected": false
+    },
+    {
+      "url": "",
+      "expected": false
+    },
+    {
+      "url": "http://",
+      "expected": false
+    },
+    {
+      "url": "http://127.0.0.1.evil.com",
+      "expected": false
+    },
+    {
+      "url": "http://evil.com/127.0.0.1",
+      "expected": false
+    },
+    {
+      "url": "http://user:pw@localhost:1/",
+      "expected": true
+    },
+    {
+      "url": "http://localhost.:1",
+      "expected": false
+    },
+    {
+      "url": "http://[::1",
+      "expected": false
+    },
+    {
+      "url": "//localhost",
+      "expected": false
+    },
+    {
+      "url": "http:////localhost",
+      "expected": false
+    },
+    {
+      "url": "ftp://localhost",
+      "expected": true
+    },
+    {
+      "url": "HTTP://127.0.0.1",
+      "expected": true
+    },
+    {
+      "url": "localhost",
+      "expected": true
+    },
+    {
+      "url": "foo://localhost:1",
+      "expected": true
+    },
+    {
+      "url": "http://localhost#x",
+      "expected": true
+    },
+    {
+      "url": "http://localhost?x",
+      "expected": true
+    },
+    {
+      "url": "http://127.0.0.1\\evil",
+      "expected": false
+    },
+    {
+      "url": "http://LocalHost:80/path?x=1#y",
+      "expected": true
+    },
+    {
+      "url": " http://localhost",
+      "expected": true
+    },
+    {
+      "url": "http://localhost ",
+      "expected": false
+    },
+    {
+      "url": "http://локалhost",
+      "expected": false
+    },
+    {
+      "url": "http://ＬＯＣＡＬＨＯＳＴ",
+      "expected": false
+    }
+  ]
+}

@@ -191,3 +191,17 @@ def test_rule5_every_module_in_design_ownership_table():
         if not any(r.match(_rel(p)) for r in regexes)
     ]
     assert not missing, "\n".join(missing)
+
+
+# ---- 原生 App：DistillCore 不碰界面框架，网络只在 LLMClient ----
+
+def test_native_core_has_no_ui_frameworks_and_confines_urlsession():
+    core = ROOT / "mac" / "DistillKit" / "Sources" / "DistillCore"
+    bad = []
+    for p in sorted(core.rglob("*.swift")):
+        text = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"\b(AppKit|SwiftUI|Cocoa)\b", text):
+            bad.append(f"{_rel(p)} → DistillCore 不得引用 {m.group(1)}")
+        if "URLSession" in text and p.name != "LLMClient.swift":
+            bad.append(f"{_rel(p)} → URLSession 只允许出现在 LLMClient.swift")
+    assert not bad, "\n".join(bad)

@@ -1,0 +1,4898 @@
+{
+  "rule_clean": [
+    {
+      "input": "嗯，我觉得可以",
+      "expected": "我觉得可以"
+    },
+    {
+      "input": "呃 我们开会",
+      "expected": "我们开会"
+    },
+    {
+      "input": "嗯嗯，好的",
+      "expected": "好的"
+    },
+    {
+      "input": "那个，我想问一下",
+      "expected": "我想问一下"
+    },
+    {
+      "input": "就是，这个方案可以",
+      "expected": "这个方案可以"
+    },
+    {
+      "input": "好的，嗯，我们开始",
+      "expected": "好的，我们开始"
+    },
+    {
+      "input": "你好！！！真的？？",
+      "expected": "你好！真的？"
+    },
+    {
+      "input": "  已经干净了  ",
+      "expected": "已经干净了"
+    },
+    {
+      "input": "就是说这个没问题",
+      "expected": "就是说这个没问题"
+    },
+    {
+      "input": "那个人是谁",
+      "expected": "那个人是谁"
+    },
+    {
+      "input": "额度用完了",
+      "expected": "额度用完了"
+    },
+    {
+      "input": "额，额度用完了",
+      "expected": "额度用完了"
+    },
+    {
+      "input": "嗯我觉得可以",
+      "expected": "我觉得可以"
+    },
+    {
+      "input": "呃我们开会",
+      "expected": "我们开会"
+    },
+    {
+      "input": "啊对了",
+      "expected": "啊对了"
+    },
+    {
+      "input": "啊，对了",
+      "expected": "对了"
+    },
+    {
+      "input": "唔好的",
+      "expected": "唔好的"
+    },
+    {
+      "input": "嗯",
+      "expected": ""
+    },
+    {
+      "input": "嗯，",
+      "expected": ""
+    },
+    {
+      "input": "嗯嗯嗯",
+      "expected": ""
+    },
+    {
+      "input": "那个",
+      "expected": "那个"
+    },
+    {
+      "input": "那个，",
+      "expected": ""
+    },
+    {
+      "input": "就是",
+      "expected": "就是"
+    },
+    {
+      "input": "额",
+      "expected": "额"
+    },
+    {
+      "input": "额，",
+      "expected": ""
+    },
+    {
+      "input": "额 ",
+      "expected": "额"
+    },
+    {
+      "input": "啊 好",
+      "expected": "好"
+    },
+    {
+      "input": "唔，好",
+      "expected": "好"
+    },
+    {
+      "input": "唔好",
+      "expected": "唔好"
+    },
+    {
+      "input": "那个好",
+      "expected": "那个好"
+    },
+    {
+      "input": "那个 好",
+      "expected": "好"
+    },
+    {
+      "input": "就是好",
+      "expected": "就是好"
+    },
+    {
+      "input": "就是，好",
+      "expected": "好"
+    },
+    {
+      "input": "那个，就是，嗯，啊，好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯，那个，就是，好",
+      "expected": "好"
+    },
+    {
+      "input": "那个 就是 嗯 啊，对",
+      "expected": "对"
+    },
+    {
+      "input": "嗯 , 、 好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯、、好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯,,好",
+      "expected": "好"
+    },
+    {
+      "input": "\u3000嗯，好",
+      "expected": "好"
+    },
+    {
+      "input": "\u0085嗯 好",
+      "expected": "好"
+    },
+    {
+      "input": "\u001c嗯，好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯\u3000好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯\u001c好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯\u0085好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯\u2028好",
+      "expected": "好"
+    },
+    {
+      "input": "那个\u3000好",
+      "expected": "好"
+    },
+    {
+      "input": "那个\u001d好",
+      "expected": "好"
+    },
+    {
+      "input": "啊\u0085好",
+      "expected": "好"
+    },
+    {
+      "input": "额\u2029好",
+      "expected": "好"
+    },
+    {
+      "input": "\r\n嗯，好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯\r\n好",
+      "expected": "好"
+    },
+    {
+      "input": "嗯，\r\n好",
+      "expected": "好"
+    },
+    {
+      "input": "好的，嗯，我们",
+      "expected": "好的，我们"
+    },
+    {
+      "input": "好的,呃,我们",
+      "expected": "好的,我们"
+    },
+    {
+      "input": "好的。 额 ，我们",
+      "expected": "好的。我们"
+    },
+    {
+      "input": "好的 嗯，我们",
+      "expected": "好的 嗯，我们"
+    },
+    {
+      "input": "好的，嗯嗯 ，我们",
+      "expected": "好的，我们"
+    },
+    {
+      "input": "好的，啊，我们",
+      "expected": "好的，啊，我们"
+    },
+    {
+      "input": "好的，那个，我们",
+      "expected": "好的，那个，我们"
+    },
+    {
+      "input": "好的，嗯。我们",
+      "expected": "好的，嗯。我们"
+    },
+    {
+      "input": "，嗯，我们",
+      "expected": "，我们"
+    },
+    {
+      "input": "好的；嗯，我们",
+      "expected": "好的；我们"
+    },
+    {
+      "input": "好的,嗯,",
+      "expected": "好的,"
+    },
+    {
+      "input": "好的，\u3000嗯\u3000，我们",
+      "expected": "好的，我们"
+    },
+    {
+      "input": "好的，嗯，嗯，我们",
+      "expected": "好的，我们"
+    },
+    {
+      "input": "好的，额额，我们",
+      "expected": "好的，我们"
+    },
+    {
+      "input": "好的，唔，我们",
+      "expected": "好的，唔，我们"
+    },
+    {
+      "input": "。。。",
+      "expected": "。"
+    },
+    {
+      "input": "，，",
+      "expected": "，"
+    },
+    {
+      "input": "..",
+      "expected": "."
+    },
+    {
+      "input": ",,",
+      "expected": ","
+    },
+    {
+      "input": "、、",
+      "expected": "、"
+    },
+    {
+      "input": "!!",
+      "expected": "!"
+    },
+    {
+      "input": "??",
+      "expected": "?"
+    },
+    {
+      "input": "?!",
+      "expected": "?!"
+    },
+    {
+      "input": "！？！",
+      "expected": "！？！"
+    },
+    {
+      "input": "。，。，",
+      "expected": "。，。，"
+    },
+    {
+      "input": "；；；",
+      "expected": "；"
+    },
+    {
+      "input": "：：",
+      "expected": "："
+    },
+    {
+      "input": "a..b",
+      "expected": "a.b"
+    },
+    {
+      "input": "3.14",
+      "expected": "3.14"
+    },
+    {
+      "input": "好的，，，对",
+      "expected": "好的，对"
+    },
+    {
+      "input": "好。。。",
+      "expected": "好。"
+    },
+    {
+      "input": "，，好",
+      "expected": "，好"
+    },
+    {
+      "input": "。。",
+      "expected": "。"
+    },
+    {
+      "input": ".",
+      "expected": "."
+    },
+    {
+      "input": "  ，，  ",
+      "expected": "，"
+    },
+    {
+      "input": "\t好\n",
+      "expected": "好"
+    },
+    {
+      "input": "\u3000好\u3000",
+      "expected": "好"
+    },
+    {
+      "input": "好\u0085",
+      "expected": "好"
+    },
+    {
+      "input": "\u001c好\u001f",
+      "expected": "好"
+    },
+    {
+      "input": "😀嗯，",
+      "expected": "😀嗯，"
+    },
+    {
+      "input": "嗯，😀",
+      "expected": "😀"
+    },
+    {
+      "input": "嗯，é",
+      "expected": "é"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧，，",
+      "expected": "👨\u200d👩\u200d👧，"
+    },
+    {
+      "input": "嗯，\u200d好",
+      "expected": "\u200d好"
+    },
+    {
+      "input": "\u200d嗯，好",
+      "expected": "\u200d嗯，好"
+    },
+    {
+      "input": "嗯́，好",
+      "expected": "́，好"
+    },
+    {
+      "input": "额度́",
+      "expected": "额度́"
+    },
+    {
+      "input": "",
+      "expected": ""
+    },
+    {
+      "input": " ",
+      "expected": ""
+    },
+    {
+      "input": "a",
+      "expected": "a"
+    },
+    {
+      "input": "好",
+      "expected": "好"
+    },
+    {
+      "input": "。",
+      "expected": "。"
+    },
+    {
+      "input": "，。！",
+      "expected": "，。！"
+    },
+    {
+      "input": "...",
+      "expected": "."
+    },
+    {
+      "input": "一二三",
+      "expected": "一二三"
+    },
+    {
+      "input": "½",
+      "expected": "½"
+    },
+    {
+      "input": "②",
+      "expected": "②"
+    },
+    {
+      "input": "²",
+      "expected": "²"
+    },
+    {
+      "input": "٣",
+      "expected": "٣"
+    },
+    {
+      "input": "Ⅷ",
+      "expected": "Ⅷ"
+    },
+    {
+      "input": "ǅ",
+      "expected": "ǅ"
+    },
+    {
+      "input": "ʰ",
+      "expected": "ʰ"
+    },
+    {
+      "input": "\r\n",
+      "expected": ""
+    },
+    {
+      "input": "你好\r\n世界",
+      "expected": "你好\r\n世界"
+    },
+    {
+      "input": "a\u3000b",
+      "expected": "a\u3000b"
+    },
+    {
+      "input": "a\u0085b",
+      "expected": "a\u0085b"
+    },
+    {
+      "input": "a\u2028b",
+      "expected": "a\u2028b"
+    },
+    {
+      "input": "a\u2029b",
+      "expected": "a\u2029b"
+    },
+    {
+      "input": "a\u001cb",
+      "expected": "a\u001cb"
+    },
+    {
+      "input": "a\u000bb",
+      "expected": "a\u000bb"
+    },
+    {
+      "input": "a\fb",
+      "expected": "a\fb"
+    },
+    {
+      "input": "a\u00a0b",
+      "expected": "a\u00a0b"
+    },
+    {
+      "input": "a\u200bb",
+      "expected": "a\u200bb"
+    },
+    {
+      "input": "a\ufeffb",
+      "expected": "a\ufeffb"
+    },
+    {
+      "input": "a\u180eb",
+      "expected": "a\u180eb"
+    },
+    {
+      "input": "😀",
+      "expected": "😀"
+    },
+    {
+      "input": "😀 ok",
+      "expected": "😀 ok"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧",
+      "expected": "👨\u200d👩\u200d👧"
+    },
+    {
+      "input": "👨\u200d👩\u200d👧好",
+      "expected": "👨\u200d👩\u200d👧好"
+    },
+    {
+      "input": "🇨🇳",
+      "expected": "🇨🇳"
+    },
+    {
+      "input": "é",
+      "expected": "é"
+    },
+    {
+      "input": "́",
+      "expected": "́"
+    },
+    {
+      "input": "é",
+      "expected": "é"
+    },
+    {
+      "input": "é好",
+      "expected": "é好"
+    },
+    {
+      "input": "́好",
+      "expected": "́好"
+    },
+    {
+      "input": "他说“我说“好””",
+      "expected": "他说“我说“好””"
+    },
+    {
+      "input": "\"a\"",
+      "expected": "\"a\""
+    },
+    {
+      "input": "“a”",
+      "expected": "“a”"
+    },
+    {
+      "input": "「「a」」",
+      "expected": "「「a」」"
+    },
+    {
+      "input": "<think>a</think>b",
+      "expected": "<think>a</think>b"
+    },
+    {
+      "input": "【原文】【原文】a",
+      "expected": "【原文】【原文】a"
+    }
+  ],
+  "replacements": [
+    {
+      "name": "single",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "Claude很强"
+    },
+    {
+      "name": "single",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "single",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "single",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "single",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "single",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "single",
+      "input": "",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "single",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "single",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "single",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "single",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "single",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "single",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "single",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "single",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "single",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "empty",
+      "input": "克劳德很强",
+      "pairs": [],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "empty",
+      "input": "abc",
+      "pairs": [],
+      "expected": "abc"
+    },
+    {
+      "name": "empty",
+      "input": "aaa",
+      "pairs": [],
+      "expected": "aaa"
+    },
+    {
+      "name": "empty",
+      "input": "aaaa",
+      "pairs": [],
+      "expected": "aaaa"
+    },
+    {
+      "name": "empty",
+      "input": "a",
+      "pairs": [],
+      "expected": "a"
+    },
+    {
+      "name": "empty",
+      "input": "b",
+      "pairs": [],
+      "expected": "b"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "pairs": [],
+      "expected": ""
+    },
+    {
+      "name": "empty",
+      "input": "aabb",
+      "pairs": [],
+      "expected": "aabb"
+    },
+    {
+      "name": "empty",
+      "input": "ABC abc",
+      "pairs": [],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "empty",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "empty",
+      "input": "café café e",
+      "pairs": [],
+      "expected": "café café e"
+    },
+    {
+      "name": "empty",
+      "input": "ée",
+      "pairs": [],
+      "expected": "ée"
+    },
+    {
+      "name": "empty",
+      "input": "😀好😀",
+      "pairs": [],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "empty",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "empty",
+      "input": "你好 好好",
+      "pairs": [],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "empty",
+      "input": "a b  c",
+      "pairs": [],
+      "expected": "a b  c"
+    },
+    {
+      "name": "empty-src",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "empty-src",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "empty-src",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "empty-src",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "empty-src",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "empty-src",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "empty-src",
+      "input": "",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "empty-src",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "empty-src",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "empty-src",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "empty-src",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "empty-src",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "empty-src",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "empty-src",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "empty-src",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "empty-src",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "",
+          "to": "x"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "order-chain",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "order-chain",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "ccc"
+    },
+    {
+      "name": "order-chain",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "ccc"
+    },
+    {
+      "name": "order-chain",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "cccc"
+    },
+    {
+      "name": "order-chain",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "c"
+    },
+    {
+      "name": "order-chain",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "c"
+    },
+    {
+      "name": "order-chain",
+      "input": "",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "order-chain",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "cccc"
+    },
+    {
+      "name": "order-chain",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "ABC ccc"
+    },
+    {
+      "name": "order-chain",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "order-chain",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "ccfé ccfé e"
+    },
+    {
+      "name": "order-chain",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "order-chain",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "order-chain",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "order-chain",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "order-chain",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        }
+      ],
+      "expected": "c c  c"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "bcc"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "bbb"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "bbbb"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "c"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "bbcc"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "ABC bcc"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "cbfé cbfé e"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "order-chain-reversed",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "expected": "b c  c"
+    },
+    {
+      "name": "grow",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "grow",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "aabc"
+    },
+    {
+      "name": "grow",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "aaaaaa"
+    },
+    {
+      "name": "grow",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "aaaaaaaa"
+    },
+    {
+      "name": "grow",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "aa"
+    },
+    {
+      "name": "grow",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "grow",
+      "input": "",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "grow",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "aaaabb"
+    },
+    {
+      "name": "grow",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "ABC aabc"
+    },
+    {
+      "name": "grow",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "grow",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "caafé caafé e"
+    },
+    {
+      "name": "grow",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "grow",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "grow",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "grow",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "grow",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "a",
+          "to": "aa"
+        }
+      ],
+      "expected": "aa b  c"
+    },
+    {
+      "name": "overlap",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "overlap",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "overlap",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "ba"
+    },
+    {
+      "name": "overlap",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "bb"
+    },
+    {
+      "name": "overlap",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "overlap",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "overlap",
+      "input": "",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "overlap",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "bbb"
+    },
+    {
+      "name": "overlap",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "overlap",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "overlap",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "overlap",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "overlap",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "overlap",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "overlap",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "overlap",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "aa",
+          "to": "b"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "cjk",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "cjk",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "cjk",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "cjk",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "cjk",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "cjk",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "cjk",
+      "input": "",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "cjk",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "cjk",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "cjk",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "cjk",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "cjk",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "cjk",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "cjk",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "cjk",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "cjk",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "克劳德",
+          "to": "Claude"
+        },
+        {
+          "from": "Claude",
+          "to": "克劳德"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "newline",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "newline",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "newline",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "newline",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "newline",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "newline",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "newline",
+      "input": "",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "newline",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "newline",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "newline",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "x\rXyXz\rw"
+    },
+    {
+      "name": "newline",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "newline",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "newline",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "newline",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "newline",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "newline",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "\n",
+          "to": "X"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "crlf",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "crlf",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "crlf",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "crlf",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "crlf",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "crlf",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "crlf",
+      "input": "",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "crlf",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "crlf",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "crlf",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "xXy\nz\rw"
+    },
+    {
+      "name": "crlf",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "crlf",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "crlf",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "crlf",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "crlf",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "crlf",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "\r\n",
+          "to": "X"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "cr-only",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "cr-only",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "cr-only",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "cr-only",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "cr-only",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "cr-only",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "cr-only",
+      "input": "",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "cr-only",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "cr-only",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "cr-only",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "xX\ny\nzXw"
+    },
+    {
+      "name": "cr-only",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "cr-only",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "cr-only",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "cr-only",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "cr-only",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "cr-only",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "\r",
+          "to": "X"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "combining",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "combining",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "combining",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "combining",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "combining",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "combining",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "combining",
+      "input": "",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "combining",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "combining",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "combining",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "combining",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "café cafÉ E"
+    },
+    {
+      "name": "combining",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "ÉE"
+    },
+    {
+      "name": "combining",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "combining",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "combining",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "combining",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "e",
+          "to": "E"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "combining-seq",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "combining-seq",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "combining-seq",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "combining-seq",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "combining-seq",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "combining-seq",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "combining-seq",
+      "input": "",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "combining-seq",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "combining-seq",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "combining-seq",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "combining-seq",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "café cafE e"
+    },
+    {
+      "name": "combining-seq",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "Ee"
+    },
+    {
+      "name": "combining-seq",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "combining-seq",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "combining-seq",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "combining-seq",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "é",
+          "to": "E"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "emoji",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "emoji",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "emoji",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "emoji",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "emoji",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "emoji",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "emoji",
+      "input": "",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "emoji",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "emoji",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "emoji",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "emoji",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "emoji",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "emoji",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "[smile]好[smile]"
+    },
+    {
+      "name": "emoji",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "emoji",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "emoji",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "😀",
+          "to": "[smile]"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "zwj-part",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "zwj-part",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "zwj-part",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "zwj-part",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "zwj-part",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "zwj-part",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "zwj-part",
+      "input": "",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "zwj-part",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "zwj-part",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "zwj-part",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "zwj-part",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "zwj-part",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "zwj-part",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "zwj-part",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "👨\u200dW\u200d👧 和 W"
+    },
+    {
+      "name": "zwj-part",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "zwj-part",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "👩",
+          "to": "W"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "zwj-all",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "zwj-all",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "zwj-all",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "zwj-all",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "zwj-all",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "zwj-all",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "zwj-all",
+      "input": "",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "zwj-all",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "zwj-all",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "zwj-all",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "zwj-all",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "zwj-all",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "zwj-all",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "zwj-all",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "F 和 👩"
+    },
+    {
+      "name": "zwj-all",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "zwj-all",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "👨\u200d👩\u200d👧",
+          "to": "F"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "delete",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "delete",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "delete",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "delete",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "delete",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "delete",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "delete",
+      "input": "",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "delete",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "delete",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "ABC abc"
+    },
+    {
+      "name": "delete",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "delete",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "delete",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "delete",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "😀😀"
+    },
+    {
+      "name": "delete",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "delete",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "你 "
+    },
+    {
+      "name": "delete",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "好",
+          "to": ""
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "case",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "case",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "X"
+    },
+    {
+      "name": "case",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "case",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "case",
+      "input": "a",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "case",
+      "input": "b",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "case",
+      "input": "",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "case",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "case",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "ABC X"
+    },
+    {
+      "name": "case",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "case",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "café café e"
+    },
+    {
+      "name": "case",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "case",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "case",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧 和 👩"
+    },
+    {
+      "name": "case",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "你好 好好"
+    },
+    {
+      "name": "case",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": "abc",
+          "to": "X"
+        }
+      ],
+      "expected": "a b  c"
+    },
+    {
+      "name": "space",
+      "input": "克劳德很强",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "克劳德很强"
+    },
+    {
+      "name": "space",
+      "input": "abc",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "space",
+      "input": "aaa",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "aaa"
+    },
+    {
+      "name": "space",
+      "input": "aaaa",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "aaaa"
+    },
+    {
+      "name": "space",
+      "input": "a",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "space",
+      "input": "b",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "space",
+      "input": "",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": ""
+    },
+    {
+      "name": "space",
+      "input": "aabb",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "aabb"
+    },
+    {
+      "name": "space",
+      "input": "ABC abc",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "ABC_abc"
+    },
+    {
+      "name": "space",
+      "input": "x\r\ny\nz\rw",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "x\r\ny\nz\rw"
+    },
+    {
+      "name": "space",
+      "input": "café café e",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "café_café_e"
+    },
+    {
+      "name": "space",
+      "input": "ée",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "ée"
+    },
+    {
+      "name": "space",
+      "input": "😀好😀",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "😀好😀"
+    },
+    {
+      "name": "space",
+      "input": "👨\u200d👩\u200d👧 和 👩",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "👨\u200d👩\u200d👧_和_👩"
+    },
+    {
+      "name": "space",
+      "input": "你好 好好",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "你好_好好"
+    },
+    {
+      "name": "space",
+      "input": "a b  c",
+      "pairs": [
+        {
+          "from": " ",
+          "to": "_"
+        }
+      ],
+      "expected": "a_b__c"
+    }
+  ],
+  "has_word_chars": [
+    {
+      "input": "",
+      "expected": false
+    },
+    {
+      "input": " ",
+      "expected": false
+    },
+    {
+      "input": "a",
+      "expected": true
+    },
+    {
+      "input": "好",
+      "expected": true
+    },
+    {
+      "input": "。",
+      "expected": false
+    },
+    {
+      "input": "，。！",
+      "expected": false
+    },
+    {
+      "input": "...",
+      "expected": false
+    },
+    {
+      "input": "一二三",
+      "expected": true
+    },
+    {
+      "input": "½",
+      "expected": true
+    },
+    {
+      "input": "②",
+      "expected": true
+    },
+    {
+      "input": "²",
+      "expected": true
+    },
+    {
+      "input": "٣",
+      "expected": true
+    },
+    {
+      "input": "Ⅷ",
+      "expected": true
+    },
+    {
+      "input": "ǅ",
+      "expected": true
+    },
+    {
+      "input": "ʰ",
+      "expected": true
+    },
+    {
+      "input": "\r\n",
+      "expected": false
+    },
+    {
+      "input": "你好\r\n世界",
+      "expected": true
+    },
+    {
+      "input": "a\u3000b",
+      "expected": true
+    },
+    {
+      "input": "a\u0085b",
+      "expected": true
+    },
+    {
+      "input": "a\u2028b",
+      "expected": true
+    },
+    {
+      "input": "a\u2029b",
+      "expected": true
+    },
+    {
+      "input": "a\u001cb",
+      "expected": true
+    },
+    {
+      "input": "a\u000bb",
+      "expected": true
+    },
+    {
+      "input": "a\fb",
+      "expected": true
+    },
+    {
+      "input": "a\u00a0b",
+      "expected": true
+    },
+    {
+      "input": "a\u200bb",
+      "expected": true
+    },
+    {
+      "input": "a\ufeffb",
+      "expected": true
+    },
+    {
+      "input": "a\u180eb",
+      "expected": true
+    },
+    {
+      "input": "😀",
+      "expected": false
+    },
+    {
+      "input": "😀 ok",
+      "expected": true
+    },
+    {
+      "input": "👨\u200d👩\u200d👧",
+      "expected": false
+    },
+    {
+      "input": "👨\u200d👩\u200d👧好",
+      "expected": true
+    },
+    {
+      "input": "🇨🇳",
+      "expected": false
+    },
+    {
+      "input": "é",
+      "expected": true
+    },
+    {
+      "input": "́",
+      "expected": false
+    },
+    {
+      "input": "é",
+      "expected": true
+    },
+    {
+      "input": "é好",
+      "expected": true
+    },
+    {
+      "input": "́好",
+      "expected": true
+    },
+    {
+      "input": "他说“我说“好””",
+      "expected": true
+    },
+    {
+      "input": "\"a\"",
+      "expected": true
+    },
+    {
+      "input": "“a”",
+      "expected": true
+    },
+    {
+      "input": "「「a」」",
+      "expected": true
+    },
+    {
+      "input": "<think>a</think>b",
+      "expected": true
+    },
+    {
+      "input": "【原文】【原文】a",
+      "expected": true
+    },
+    {
+      "input": "\b",
+      "expected": false
+    },
+    {
+      "input": "\t",
+      "expected": false
+    },
+    {
+      "input": "\n",
+      "expected": false
+    },
+    {
+      "input": "\u000b",
+      "expected": false
+    },
+    {
+      "input": "\f",
+      "expected": false
+    },
+    {
+      "input": "\r",
+      "expected": false
+    },
+    {
+      "input": "\u000e",
+      "expected": false
+    },
+    {
+      "input": "\u001b",
+      "expected": false
+    },
+    {
+      "input": "\u001c",
+      "expected": false
+    },
+    {
+      "input": "\u001d",
+      "expected": false
+    },
+    {
+      "input": "\u001e",
+      "expected": false
+    },
+    {
+      "input": "\u001f",
+      "expected": false
+    },
+    {
+      "input": " ",
+      "expected": false
+    },
+    {
+      "input": "!",
+      "expected": false
+    },
+    {
+      "input": "\u0084",
+      "expected": false
+    },
+    {
+      "input": "\u0085",
+      "expected": false
+    },
+    {
+      "input": "\u0086",
+      "expected": false
+    },
+    {
+      "input": "\u00a0",
+      "expected": false
+    },
+    {
+      "input": "¡",
+      "expected": false
+    },
+    {
+      "input": "ª",
+      "expected": true
+    },
+    {
+      "input": "²",
+      "expected": true
+    },
+    {
+      "input": "·",
+      "expected": false
+    },
+    {
+      "input": "¼",
+      "expected": true
+    },
+    {
+      "input": "\u1680",
+      "expected": false
+    },
+    {
+      "input": "ᚁ",
+      "expected": true
+    },
+    {
+      "input": "\u180e",
+      "expected": false
+    },
+    {
+      "input": "\u1fff",
+      "expected": false
+    },
+    {
+      "input": "\u2000",
+      "expected": false
+    },
+    {
+      "input": "\u200a",
+      "expected": false
+    },
+    {
+      "input": "\u200b",
+      "expected": false
+    },
+    {
+      "input": "\u200d",
+      "expected": false
+    },
+    {
+      "input": "‧",
+      "expected": false
+    },
+    {
+      "input": "\u2028",
+      "expected": false
+    },
+    {
+      "input": "\u2029",
+      "expected": false
+    },
+    {
+      "input": "\u202a",
+      "expected": false
+    },
+    {
+      "input": "\u202f",
+      "expected": false
+    },
+    {
+      "input": "‰",
+      "expected": false
+    },
+    {
+      "input": "\u205f",
+      "expected": false
+    },
+    {
+      "input": "\u2060",
+      "expected": false
+    },
+    {
+      "input": "\u3000",
+      "expected": false
+    },
+    {
+      "input": "、",
+      "expected": false
+    },
+    {
+      "input": "〇",
+      "expected": true
+    },
+    {
+      "input": "㊀",
+      "expected": true
+    },
+    {
+      "input": "\ufeff",
+      "expected": false
+    },
+    {
+      "input": "０",
+      "expected": true
+    },
+    {
+      "input": "ａ",
+      "expected": true
+    },
+    {
+      "input": "𝟘",
+      "expected": true
+    },
+    {
+      "input": "🄀",
+      "expected": true
+    },
+    {
+      "input": "一",
+      "expected": true
+    },
+    {
+      "input": "零",
+      "expected": true
+    },
+    {
+      "input": "億",
+      "expected": true
+    },
+    {
+      "input": "ー",
+      "expected": true
+    },
+    {
+      "input": "ゝ",
+      "expected": true
+    },
+    {
+      "input": "١",
+      "expected": true
+    },
+    {
+      "input": "௧",
+      "expected": true
+    },
+    {
+      "input": "①",
+      "expected": true
+    },
+    {
+      "input": "Ⓐ",
+      "expected": false
+    },
+    {
+      "input": "ß",
+      "expected": true
+    },
+    {
+      "input": "İ",
+      "expected": true
+    },
+    {
+      "input": "Σ",
+      "expected": true
+    },
+    {
+      "input": "_",
+      "expected": false
+    },
+    {
+      "input": "$",
+      "expected": false
+    },
+    {
+      "input": "€",
+      "expected": false
+    }
+  ],
+  "visible_len": [
+    {
+      "input": "",
+      "expected": 0
+    },
+    {
+      "input": " ",
+      "expected": 0
+    },
+    {
+      "input": "a",
+      "expected": 1
+    },
+    {
+      "input": "好",
+      "expected": 1
+    },
+    {
+      "input": "。",
+      "expected": 1
+    },
+    {
+      "input": "，。！",
+      "expected": 3
+    },
+    {
+      "input": "...",
+      "expected": 3
+    },
+    {
+      "input": "一二三",
+      "expected": 3
+    },
+    {
+      "input": "½",
+      "expected": 1
+    },
+    {
+      "input": "②",
+      "expected": 1
+    },
+    {
+      "input": "²",
+      "expected": 1
+    },
+    {
+      "input": "٣",
+      "expected": 1
+    },
+    {
+      "input": "Ⅷ",
+      "expected": 1
+    },
+    {
+      "input": "ǅ",
+      "expected": 1
+    },
+    {
+      "input": "ʰ",
+      "expected": 1
+    },
+    {
+      "input": "\r\n",
+      "expected": 0
+    },
+    {
+      "input": "你好\r\n世界",
+      "expected": 4
+    },
+    {
+      "input": "a\u3000b",
+      "expected": 2
+    },
+    {
+      "input": "a\u0085b",
+      "expected": 2
+    },
+    {
+      "input": "a\u2028b",
+      "expected": 2
+    },
+    {
+      "input": "a\u2029b",
+      "expected": 2
+    },
+    {
+      "input": "a\u001cb",
+      "expected": 2
+    },
+    {
+      "input": "a\u000bb",
+      "expected": 2
+    },
+    {
+      "input": "a\fb",
+      "expected": 2
+    },
+    {
+      "input": "a\u00a0b",
+      "expected": 2
+    },
+    {
+      "input": "a\u200bb",
+      "expected": 3
+    },
+    {
+      "input": "a\ufeffb",
+      "expected": 3
+    },
+    {
+      "input": "a\u180eb",
+      "expected": 3
+    },
+    {
+      "input": "😀",
+      "expected": 1
+    },
+    {
+      "input": "😀 ok",
+      "expected": 3
+    },
+    {
+      "input": "👨\u200d👩\u200d👧",
+      "expected": 5
+    },
+    {
+      "input": "👨\u200d👩\u200d👧好",
+      "expected": 6
+    },
+    {
+      "input": "🇨🇳",
+      "expected": 2
+    },
+    {
+      "input": "é",
+      "expected": 2
+    },
+    {
+      "input": "́",
+      "expected": 1
+    },
+    {
+      "input": "é",
+      "expected": 1
+    },
+    {
+      "input": "é好",
+      "expected": 2
+    },
+    {
+      "input": "́好",
+      "expected": 2
+    },
+    {
+      "input": "他说“我说“好””",
+      "expected": 9
+    },
+    {
+      "input": "\"a\"",
+      "expected": 3
+    },
+    {
+      "input": "“a”",
+      "expected": 3
+    },
+    {
+      "input": "「「a」」",
+      "expected": 5
+    },
+    {
+      "input": "<think>a</think>b",
+      "expected": 17
+    },
+    {
+      "input": "【原文】【原文】a",
+      "expected": 9
+    },
+    {
+      "input": "\b",
+      "expected": 1
+    },
+    {
+      "input": "\t",
+      "expected": 0
+    },
+    {
+      "input": "\n",
+      "expected": 0
+    },
+    {
+      "input": "\u000b",
+      "expected": 0
+    },
+    {
+      "input": "\f",
+      "expected": 0
+    },
+    {
+      "input": "\r",
+      "expected": 0
+    },
+    {
+      "input": "\u000e",
+      "expected": 1
+    },
+    {
+      "input": "\u001b",
+      "expected": 1
+    },
+    {
+      "input": "\u001c",
+      "expected": 0
+    },
+    {
+      "input": "\u001d",
+      "expected": 0
+    },
+    {
+      "input": "\u001e",
+      "expected": 0
+    },
+    {
+      "input": "\u001f",
+      "expected": 0
+    },
+    {
+      "input": " ",
+      "expected": 0
+    },
+    {
+      "input": "!",
+      "expected": 1
+    },
+    {
+      "input": "\u0084",
+      "expected": 1
+    },
+    {
+      "input": "\u0085",
+      "expected": 0
+    },
+    {
+      "input": "\u0086",
+      "expected": 1
+    },
+    {
+      "input": "\u00a0",
+      "expected": 0
+    },
+    {
+      "input": "¡",
+      "expected": 1
+    },
+    {
+      "input": "ª",
+      "expected": 1
+    },
+    {
+      "input": "²",
+      "expected": 1
+    },
+    {
+      "input": "·",
+      "expected": 1
+    },
+    {
+      "input": "¼",
+      "expected": 1
+    },
+    {
+      "input": "\u1680",
+      "expected": 0
+    },
+    {
+      "input": "ᚁ",
+      "expected": 1
+    },
+    {
+      "input": "\u180e",
+      "expected": 1
+    },
+    {
+      "input": "\u1fff",
+      "expected": 1
+    },
+    {
+      "input": "\u2000",
+      "expected": 0
+    },
+    {
+      "input": "\u200a",
+      "expected": 0
+    },
+    {
+      "input": "\u200b",
+      "expected": 1
+    },
+    {
+      "input": "\u200d",
+      "expected": 1
+    },
+    {
+      "input": "‧",
+      "expected": 1
+    },
+    {
+      "input": "\u2028",
+      "expected": 0
+    },
+    {
+      "input": "\u2029",
+      "expected": 0
+    },
+    {
+      "input": "\u202a",
+      "expected": 1
+    },
+    {
+      "input": "\u202f",
+      "expected": 0
+    },
+    {
+      "input": "‰",
+      "expected": 1
+    },
+    {
+      "input": "\u205f",
+      "expected": 0
+    },
+    {
+      "input": "\u2060",
+      "expected": 1
+    },
+    {
+      "input": "\u3000",
+      "expected": 0
+    },
+    {
+      "input": "、",
+      "expected": 1
+    },
+    {
+      "input": "〇",
+      "expected": 1
+    },
+    {
+      "input": "㊀",
+      "expected": 1
+    },
+    {
+      "input": "\ufeff",
+      "expected": 1
+    },
+    {
+      "input": "０",
+      "expected": 1
+    },
+    {
+      "input": "ａ",
+      "expected": 1
+    },
+    {
+      "input": "𝟘",
+      "expected": 1
+    },
+    {
+      "input": "🄀",
+      "expected": 1
+    },
+    {
+      "input": "一",
+      "expected": 1
+    },
+    {
+      "input": "零",
+      "expected": 1
+    },
+    {
+      "input": "億",
+      "expected": 1
+    },
+    {
+      "input": "ー",
+      "expected": 1
+    },
+    {
+      "input": "ゝ",
+      "expected": 1
+    },
+    {
+      "input": "١",
+      "expected": 1
+    },
+    {
+      "input": "௧",
+      "expected": 1
+    },
+    {
+      "input": "①",
+      "expected": 1
+    },
+    {
+      "input": "Ⓐ",
+      "expected": 1
+    },
+    {
+      "input": "ß",
+      "expected": 1
+    },
+    {
+      "input": "İ",
+      "expected": 1
+    },
+    {
+      "input": "Σ",
+      "expected": 1
+    },
+    {
+      "input": "_",
+      "expected": 1
+    },
+    {
+      "input": "$",
+      "expected": 1
+    },
+    {
+      "input": "€",
+      "expected": 1
+    }
+  ]
+}
