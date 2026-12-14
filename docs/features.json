@@ -209,7 +209,7 @@
       "priority": "P1",
       "status": "in_progress",
       "plan": "docs/plans/0003-mac-app-design.md",
-      "notes": "设计令牌、界面规格与可点击原型已完成（docs/mac-app/），待用户确认；原生实现见后续计划 0004"
+      "notes": "设计令牌、界面规格与可点击原型第二版已完成（docs/mac-app/），待用户确认；原生实现见后续计划 0004"
     },
     {
       "id": "F-108",
