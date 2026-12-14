@@ -209,7 +209,7 @@
       "priority": "P1",
       "status": "in_progress",
       "plan": "docs/plans/0004-mac-app.md",
-      "notes": "界面已定稿（docs/mac-app/，计划 0003）；原生实现按计划 0004，待用户确认依赖与签名方式"
+      "notes": "界面已定稿（docs/mac-app/，计划 0003）；原生实现按计划 0004：M0 工程骨架与识别对比已完成，S1–S4、S6、S7 待用户真机验证（docs/mac-checklist.md 的 A-S 用例）"
     },
     {
       "id": "F-108",

@@ -11,6 +11,13 @@
 - 风险/备注：
 ```
 
+## 2026-12-14 原生 App M0：工程骨架与技术验证
+- 目标：搭好原生工程，回答计划 0004 的 S1–S7。
+- 完成：`mac/`（Xcode 工程、本地 Swift 包 DistillKit、验证 App）、Mac 闸门 `scripts/check-mac.sh`、验证报告 `docs/research/mac-app-spike.md`。用户确认了依赖（sherpa-onnx、GRDB；GRDB 到 M1 再加入）并建好开发者证书。
+- 验证：check.sh 与 check-mac.sh 全绿（Swift 20 个测试）。S5 通过：16 条真实录音与 Python 逐段解码逐字一致，与 Python 默认的批量解码 7/16 一致；耗时为默认方式的 0.37 倍。证书签名后两次不同编译的身份相同。
+- 下一步：用户按 `docs/mac-checklist.md` 的 A-S 用例真机验证 → 记录结论 → 开始 M1。
+- 风险/备注：S1–S4、S6、S7 尚未在真机确认。验证请用 Release 版本，Debug 版本处理长录音会卡住界面。模型文件损坏时 App 会崩溃，M2 处理。
+
 ## 2026-12-14 Mac App 设计定稿，原生 App 技术计划
 - 目标：把用户定稿的交互写进契约，并写出原生 App 的技术计划。
 - 完成：`docs/design.md` 新增 §17（N1–N7）；`docs/plans/0004-mac-app.md`（草案：五个阶段，先做技术验证）；规格、交接文档和台账同步。

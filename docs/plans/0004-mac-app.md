@@ -2,7 +2,7 @@
 
 - 日期：2026-12-14
 - 设计 / 评审：Opus
-- 状态：草案（待用户确认依赖与签名方式）
+- 状态：进行中（2026-12-14 用户确认依赖与签名方式；M0 等用户真机验证）
 
 ## 背景与目标
 
@@ -19,8 +19,8 @@ v0.1 Python 版已在用户的 Mac 上跑通，界面已定稿（`docs/mac-app/`
 | Xcode 16.4 已安装且可用；系统默认仍指向命令行工具 | `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -version`。脚本里设这个变量即可，不必改系统设置 |
 | 能从命令行编译 SwiftUI App，也能跑 Swift Testing | 用临时工程实测，`BUILD SUCCEEDED`，测试通过 |
 | 同步文件夹格式的工程文件（objectVersion 77）可用 | 同上。新增源文件不用改工程文件，代理之间不会冲突 |
-| 没有开发者证书；临时签名的身份是代码指纹，每次编译都会变 | `codesign -dr -` 输出 `designated => cdhash …`。后果：每次编译后辅助功能授权失效 |
-| sherpa-onnx 2.0.4 可用 SwiftPM 引入，自带 macOS 静态库，Swift 结果含 `lang`、`event` | 读取其 `Package.swift` 与 `SherpaOnnx.swift`。**尚未实际编译** |
+| 临时签名的身份是代码指纹，每次编译都会变；用户的 Apple Development 证书签名后身份不变 | `codesign -dr -`：临时签名输出 `cdhash …`，证书签名输出 `identifier … certificate leaf …`，两次不同的编译结果相同 |
+| sherpa-onnx 2.0.4 可用 SwiftPM 引入，自带 macOS 静态库，Swift 结果含 `lang`、`event` | 已在工程里编译并跑通，见 `docs/research/mac-app-spike.md` S5 |
 
 ## 设计
 
@@ -38,7 +38,7 @@ v0.1 Python 版已在用户的 Mac 上跑通，界面已定稿（`docs/mac-app/`
 | 登录时打开 | 系统自带 `SMAppService` | 不需要第三方库 |
 | 设置 | 存在系统的 `UserDefaults`；首次启动从 `config.toml` 读一次 | 避免两个版本同时写一个带注释的文件。只需解析我们自己模板用到的 TOML 子集，不引入 TOML 库 |
 
-**新增依赖只有两个：sherpa-onnx 和 GRDB**（前者会带上 onnxruntime）。需要用户确认后才能加入。
+**新增依赖只有两个：sherpa-onnx 和 GRDB**（前者会带上 onnxruntime）。用户已于 2026-12-14 确认；GRDB 到 M1 移植历史时再加入。
 
 ### 模块
 
@@ -109,8 +109,8 @@ Python 版是规格。新增 `scripts/export_fixtures.py`，把两类东西导�
 
 | 任务 | 内容 | 执行（模型） | 状态 |
 |---|---|---|---|
-| T0 | 用户确认依赖与签名方式 | 用户 | 待确认 |
-| T1 | M0：工程骨架与 S1–S7；Mac 闸门 | implementer（Sonnet）；真机操作由用户配合 | 待开始 |
+| T0 | 用户确认依赖与签名方式 | 用户 | 完成 |
+| T1 | M0：工程骨架与 S1–S7；Mac 闸门 | implementer（Sonnet）；真机操作由用户配合 | 代码完成，S5 通过；S1–S4、S6、S7 待用户验证 |
 | T2 | M1：`scripts/export_fixtures.py`、`mac/DistillKit/` 的 Core | implementer（Sonnet） | 待开始 |
 | T3 | M2：`DistillSpeech`、`System/`、`Overlay/` | implementer（Sonnet） | 待开始 |
 | T4 | M3：`Views/` | implementer（Sonnet） | 待开始 |
@@ -123,7 +123,7 @@ Python 版是规格。新增 `scripts/export_fixtures.py`，把两类东西导�
 ## 验收标准
 
 1. 对照用例 100% 通过，没有跳过。
-2. 同一组录音，App 与 Python 版的识别文字一致；识别耗时不超过 Python 版的 1.2 倍。
+2. 同一组录音，App 与 Python 版**逐段解码**的识别文字一致；识别耗时不超过它的 1.2 倍。（Python 版默认把各片段成批解码，文字会有少量出入，原因见 M0 的 S5。）
 3. 任何一步失败（Ollama 未启动、模型报错、窗口切走、App 崩溃），已识别出的原文都能在历史里找到。
 4. 终端不自动回车，密码框不粘贴。
 5. 除了本机 Ollama 和用户主动触发的模型下载，没有任何网络请求。
@@ -148,6 +148,11 @@ Python 版是规格。新增 `scripts/export_fixtures.py`，把两类东西导�
 
 ## 评审
 
-- 结论：
+### M0 代码评审（2026-12-14，Opus）
+
+- 结论：PASS（仅代码与 S5；真机项等用户验证后再下结论）。
+- 独立复跑：`scripts/check.sh`、`scripts/check-mac.sh` 全绿；S5 对比结果一致；App 能打开窗口，签名有效。
 - 问题清单：
-- 日期：
+  1. 浮层粘贴测试没有避开密码框，违反产品红线 → 已要求修改。
+  2. 未优化的编译版本里，重采样 30 秒 48 kHz 录音要约 10 秒，并且在主线程 → 验证改用 Release 版本（0.16 秒）；正式版不得在主线程做重采样。
+  3. 模型文件损坏时 sherpa-onnx 的 Swift 接口会让 App 崩溃 → 记入 M2，改用 C 接口检查。
