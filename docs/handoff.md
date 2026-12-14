@@ -76,8 +76,8 @@
 ### 3.2 建议的推进顺序
 
 1. 调研：Typeless UI 与交互拆解（`docs/research/typeless-ui.md`）+ 开源组件核实清单。云端初稿已完成，但云端网络打不开 typeless.com、YouTube、App Store，浮层视觉、统计页等标为「未核实」；本地会话先让 researcher 代理补查这些部分（本地网络正常）。
-2. 设计（Opus）：设计令牌（上表扩展为 SwiftUI 可用的颜色、字号、间距、圆角）、页面结构、录音浮层的状态与动效、首次引导流程；做成可点击的原型给用户确认。
-3. 计划（Opus）：`docs/plans/0003-mac-app.md`，写清技术路线、模块划分、与 Python 版的对应关系、验收标准。
+2. 设计（Opus）：设计令牌（上表扩展为 SwiftUI 可用的颜色、字号、间距、圆角）、页面结构、录音浮层的状态与动效、首次引导流程；做成可点击的原型给用户确认。产出在 `docs/mac-app/`。
+3. 计划（Opus）：`docs/plans/0004-mac-app.md`（0003 是设计与原型的计划），写清技术路线、模块划分、与 Python 版的对应关系、验收标准。
 4. 实现（Sonnet）：先做录音浮层 + 快捷键 + 识别 + 整理 + 粘贴的最小闭环，再做主窗口各页。
 5. 每一步都过闸门与 Opus 评审（Swift 部分需要在本地新增 `xcodebuild` 测试步骤，写进 `scripts/check.sh` 或单独的 Mac 闸门）。
 

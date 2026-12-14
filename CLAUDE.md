@@ -13,6 +13,7 @@ Distill：macOS 本地语音输入工具。按键说话 → SenseVoice 本地识
 | `docs/features.json` | 功能/缺陷台账，状态的唯一来源 |
 | `docs/plans/` | 执行计划：每个非平凡改动一份，含验收标准与评审结论 |
 | `docs/design.md` | 架构设计、决策、状态机、文件归属表 |
+| `docs/mac-app/` | Mac App 的界面规格、设计令牌和可点击原型（浏览器打开其中的 prototype.html） |
 | `docs/prompt.md` | 提示词的唯一来源，代码必须与它逐字一致（有测试守护） |
 | `docs/harness.md` | Harness 完整规则：分工、台账状态机、闸门、CI、Mac 验证协议 |
 | `docs/mac-checklist.md` | 只能在用户 Mac 上验证的手工用例与结果 |

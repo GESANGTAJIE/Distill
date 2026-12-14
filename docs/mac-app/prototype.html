@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distill Mac App 原型</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <header class="menubar">
+    <b id="menubar-app">Distill</b>
+    <span class="spacer"></span>
+    <button class="menubar-icon" id="menubar-icon" data-act="menu" aria-label="Distill 菜单" aria-haspopup="true"></button>
+    <span>12月14日 周一 15:20</span>
+  </header>
+  <div class="desk" id="desk"></div>
+  <div class="ov" id="overlay"></div>
+  <nav class="dock" id="dock" aria-label="程序坞"></nav>
+  <div id="pop-layer"></div>
+</main>
+<button class="bench-toggle" data-act="bench">评审台</button>
+<aside class="bench" id="bench" aria-label="评审台"></aside>
+<script src="overlay.js"></script>
+<script src="prototype-data.js"></script>
+<script src="prototype.js"></script>
+</body>
+</html>

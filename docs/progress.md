@@ -11,6 +11,16 @@
 - 风险/备注：
 ```
 
+## 2026-12-14 Mac App 设计令牌与可点击原型
+- 目标：补查 Typeless 的浮层与视觉；产出 Mac App 的设计令牌、界面规格和可点击原型（计划 `docs/plans/0003-mac-app-design.md`）。
+- 完成：
+  - researcher：读到 Typeless 官网、帮助中心与 macOS 更新日志原文，修订 `docs/research/typeless-ui.md` Part A。要点：它现在也是按一次开始、再按一次结束；浮层是黑色胶囊加 ×/✓。
+  - Opus：`docs/mac-app/`（规格 `design.md`、令牌 `tokens.css`、原型 `prototype.html`）。浮层为直角黑条，声波在整理时重排成三行金字塔。
+  - reviewer：三轮评审，最终 PASS。
+- 验证：本地 check.sh 全绿（380 通过、1 跳过，10 个集成测试未跑）；无头浏览器跑完全部浮层场景、深浅色、对比度、键盘焦点，无外部请求。没有原生代码，无 Mac 真机项。
+- 下一步：用户看原型，确认 `docs/mac-app/design.md` §7 的 8 条契约提案 → 写计划 0004-mac-app → 安装 Xcode 后做 Swift 技术验证。
+- 风险/备注：本机只有命令行工具，没有 Xcode；Typeless 浮层的真实位置、尺寸和 Esc 行为仍查不到；原型里的麦克风、识别和整理都是模拟的。
+
 ## 2026-12-14 交接：转入本地 Mac 开发与 Mac App 规划
 - 目标：确定 Mac App 方向，准备从云端切换到本地 Claude Code 继续开发。
 - 完成：许可证定为 MIT；写交接文档 `docs/handoff.md`（现状、本地开发步骤、Mac App 决定、品牌色）；台账新增 F-112，F-107 升为 P1，F-105 放弃（改走 Swift）；派调研代理拆解 Typeless 公开 UI 资料。

@@ -1,0 +1,86 @@
+/*
+ * Distill Mac App design tokens. Single source of truth for values.
+ * Usage rules and the SwiftUI mapping live in docs/mac-app/design.md.
+ * Contrast ratios are WCAG 2.x, measured against canvas unless noted.
+ */
+
+:root {
+  /* Brand constants, same in both themes */
+  --accent: #ff6b2c;
+  --on-accent: #0e0d0c; /* 6.83:1 on accent. Never put white on accent (2.84:1) */
+
+  /* Type. System fonts only; the web names resolve to SF Pro / PingFang SC */
+  --font: -apple-system, "SF Pro Text", "PingFang SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", monospace; /* keycaps, model names, bundle ids */
+  --text-callout: 12px;
+  --text-body: 13px;
+  --text-title3: 15px;
+  --text-title1: 22px;
+  --text-hero: 34px; /* onboarding and home headline only */
+  --lead-ui: 1.4;
+  --lead-read: 1.7; /* Chinese running text: history detail, mode samples */
+
+  /* Space, 4pt base */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Radius. Window and controls follow macOS; the overlay keeps the brand's square corner */
+  --r-control: 6px;
+  --r-card: 10px;
+  --r-window: 10px;
+  --r-overlay: 0px;
+
+  /* Motion, by role. Opacity and colour never overshoot */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1); /* enter, land */
+  --ease-move: cubic-bezier(0.45, 0, 0.55, 1); /* morph between states; overlay.js uses the same curve per bar */
+  --ease-exit: cubic-bezier(0.55, 0.06, 0.68, 0.19); /* leave */
+  --t-tint: 0.12s;
+  --t-exit: 0.22s;
+  --t-enter: 0.4s;
+  --t-morph: 0.6s;
+
+  /* Recording overlay. Always dark: it floats over unknown content in either theme */
+  --ov-bg: #0e0d0c;
+  --ov-line: rgba(245, 245, 243, 0.16);
+  --ov-text: #f5f5f3;
+  --ov-text2: #a3a39e; /* lighter than text2: read at a glance, 7.7:1 */
+  --ov-ghost: #3a3936; /* bars not filled yet; never text */
+  --ov-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --ov-h: 48px;
+  --ov-bottom: 24px; /* gap above the Dock */
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0e0d0c;
+  --surface: #171615;
+  --raised: #211f1d; /* popover, menu, sheet */
+  --text: #f5f5f3; /* 17.8:1 */
+  --text2: #8a8a86; /* 5.60:1; 5.22:1 on surface */
+  --ghost: #3a3936; /* disabled glyphs and empty marks, never readable text */
+  --fill: rgba(245, 245, 243, 0.06); /* hover, input, quiet button */
+  --fill-strong: rgba(245, 245, 243, 0.11); /* selected row, pressed */
+  --line: rgba(245, 245, 243, 0.1);
+  --danger: #ff453a; /* system red; destructive buttons and missing permissions only */
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f7f7f5;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --text: #0e0d0c;
+  --text2: #6e6c68; /* 4.88:1 */
+  --ghost: #d6d4ce;
+  --fill: rgba(14, 13, 12, 0.035); /* any darker and text2 on it drops below 4.5:1 */
+  --fill-strong: rgba(14, 13, 12, 0.09);
+  --line: rgba(14, 13, 12, 0.1);
+  --danger: #d70015;
+  --shadow: 0 24px 64px rgba(14, 13, 12, 0.16);
+}
