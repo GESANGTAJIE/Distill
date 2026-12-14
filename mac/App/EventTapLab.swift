@@ -48,6 +48,7 @@ final class EventTapLab {
         permsAtStart = Self.perms()
         let mask: CGEventMask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
             | (1 << CGEventType.flagsChanged.rawValue)
+        // Safe because the owner (DistillApp) lives as long as the process, so the tap never outlives `self`.
         let me = Unmanaged.passUnretained(self).toOpaque()
         guard
             let tap = CGEvent.tapCreate(

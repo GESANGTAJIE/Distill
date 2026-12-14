@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var permissions = PermissionLab()
-    @State private var tap = EventTapLab()
+    @Bindable var tap: EventTapLab
     @State private var panel = PanelLab()
     @State private var focus = FocusLab()
     @State private var tone = ToneLab()
