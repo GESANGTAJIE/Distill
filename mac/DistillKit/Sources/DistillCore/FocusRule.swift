@@ -51,3 +51,19 @@ public func classifyFocus(_ f: FocusSnapshot) -> FocusVerdict {
     if let role = f.role, nonEditableRoles.contains(role) { return .notEditable }
     return .undetermined
 }
+
+public enum DeliveryPlan: String, Sendable, Equatable {
+    /// Paste, and press the send key if the settings ask for it.
+    case paste
+    case copyOnly
+}
+
+/// design.md section 17 N4, items 1-5 in order; the first hit wins.
+/// An unknown pid on either side is not a switch (same as paste.py).
+public func planDelivery(target: AppInfo?, frontmost: AppInfo?, focus: FocusSnapshot) -> DeliveryPlan {
+    if let target, let frontmost, target.pid != frontmost.pid { return .copyOnly }
+    switch classifyFocus(focus) {
+    case .secure, .notEditable: return .copyOnly
+    case .editable, .undetermined: return .paste
+    }
+}
