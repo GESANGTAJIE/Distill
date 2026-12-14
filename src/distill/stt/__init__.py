@@ -27,9 +27,9 @@ def make_transcriber(stt_cfg: Any, models_root: str | Path):
             num_threads=int(getattr(stt_cfg, "num_threads", 4)),
             vad_model=vad if models.is_installed("silero_vad", models_root) else None,
             vad_always=bool(getattr(stt_cfg, "vad_always", True)),
-            drop_bgm=bool(getattr(stt_cfg, "drop_bgm", True)),
+            drop_bgm=bool(getattr(stt_cfg, "drop_bgm", False)),
             allowed_languages=tuple(getattr(stt_cfg, "allowed_languages", ("zh", "en", "yue"))),
-            min_relative_level_db=float(getattr(stt_cfg, "min_relative_level_db", -20.0)),
+            min_relative_level_db=float(getattr(stt_cfg, "min_relative_level_db", 0.0)),
         )
     if engine == "whisper":
         from .whisper_mlx import MlxWhisperTranscriber

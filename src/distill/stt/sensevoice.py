@@ -45,7 +45,7 @@ def select_segments(
     segs: list[Segment],
     *,
     language: str = "auto",
-    drop_bgm: bool = True,
+    drop_bgm: bool = False,
     allowed_languages: tuple[str, ...] | list[str] = (),
     min_relative_level_db: float = 0.0,
 ) -> tuple[list[Segment], list[tuple[Segment, str]]]:
@@ -95,9 +95,9 @@ class SenseVoiceTranscriber:
         num_threads: int = 4,
         vad_model: str | Path | None = None,
         vad_always: bool = True,
-        drop_bgm: bool = True,
+        drop_bgm: bool = False,
         allowed_languages: tuple[str, ...] | list[str] = ("zh", "en", "yue"),
-        min_relative_level_db: float = -20.0,
+        min_relative_level_db: float = 0.0,
     ) -> None:
         self.model_dir = Path(model_dir)
         self.language = language

@@ -249,7 +249,7 @@
       "priority": "P0",
       "status": "needs_mac_verify",
       "plan": "docs/plans/0002-toggle-hotkey-and-noise-filter.md",
-      "notes": "M-29、M-30；阈值待用真实录音校准"
+      "notes": "M-29、M-30；真机复测后 drop_bgm 与相对音量过滤默认关闭"
     },
     {
       "id": "F-111",

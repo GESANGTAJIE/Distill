@@ -124,8 +124,8 @@ def test_reload(cfg):
 def test_new_keys_defaults(cfg):
     assert cfg.hotkey.mode == "toggle"
     s = cfg.stt
-    assert (s.vad_always, s.drop_bgm, list(s.allowed_languages)) == (True, True, ["zh", "en", "yue"])
-    assert (s.min_relative_level_db, s.min_chars_per_second, s.density_check_min_seconds) == (-20, 0.2, 8)
+    assert (s.vad_always, s.drop_bgm, list(s.allowed_languages)) == (True, False, ["zh", "en", "yue"])
+    assert (s.min_relative_level_db, s.min_chars_per_second, s.density_check_min_seconds) == (0, 0.2, 8)
     assert cfg.warnings == []
 
 
@@ -152,6 +152,11 @@ def test_new_keys_invalid_warn_not_crash(tmp_path):
     )
     c = load_config(p)
     assert c.hotkey.mode == "toggle"
-    assert list(c.stt.allowed_languages) == ["zh", "en", "yue"] and c.stt.drop_bgm is True
+    assert list(c.stt.allowed_languages) == ["zh", "en", "yue"] and c.stt.drop_bgm is False
     assert c.stt.min_chars_per_second == 0.2
     assert len(c.warnings) == 4
+
+
+def test_bgm_and_level_filters_off_by_default(cfg):
+    assert cfg.stt.drop_bgm is False
+    assert cfg.stt.min_relative_level_db == 0

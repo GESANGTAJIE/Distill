@@ -42,6 +42,7 @@ def _seg(text="你好", lang="zh", event="speech", rms=0.1, seconds=2.0):
 
 
 def _fake_transcriber(decoded, vad_segs=None, **kw):
+    kw.setdefault("drop_bgm", True)  # 这些用例验证 BGM 过滤，显式开启（生产默认已关闭）
     t = SenseVoiceTranscriber("/x", **kw)
     t.load = lambda: None
     t.vad_model = Path(__file__)  # 存在的文件，充当 VAD 模型
@@ -102,7 +103,7 @@ def test_select_order_quiet_before_bgm_before_language():
     g = _seg(event="bgm", lang="ja", rms=0.001)
     assert select_segments([loud, g], allowed_languages=("zh",), min_relative_level_db=-20)[1][0][1] == "quiet"
     g2 = _seg(event="bgm", lang="ja", rms=0.1)
-    assert select_segments([loud, g2], allowed_languages=("zh",), min_relative_level_db=-20)[1][0][1] == "bgm"
+    assert select_segments([loud, g2], drop_bgm=True, allowed_languages=("zh",), min_relative_level_db=-20)[1][0][1] == "bgm"
 
 
 def test_norm_tag():
@@ -128,7 +129,7 @@ def test_transcribe_all_dropped_returns_empty():
 
 
 def test_transcribe_without_vad_still_filters_bgm_and_language():
-    t = SenseVoiceTranscriber("/x")  # 没有 VAD 模型：整段识别
+    t = SenseVoiceTranscriber("/x", drop_bgm=True)  # 没有 VAD 模型：整段识别
     t.load = lambda: None
     t._decode = lambda chunks: [_seg("歌词", event="bgm")]
     assert t.transcribe(_audio(), 16000) == ""

@@ -125,11 +125,12 @@ whisper_model = "mlx-community/whisper-large-v3-turbo"
 # 只要 VAD 模型存在，所有录音都先切出人声片段再识别（false = 只对超过 20 秒的录音切分）
 vad_always = true
 # 丢弃被识别为背景音乐（BGM）的片段，例如手机在放歌
-drop_bgm = true
+# 默认关闭：SenseVoice 也会把背景有音乐的正常说话标为 BGM，开启会丢掉你自己的话
+drop_bgm = false
 # language = "auto" 时，丢弃识别语言不在这个列表里的片段；留空 [] 表示不过滤
 allowed_languages = ["zh", "en", "yue"]
-# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭
-min_relative_level_db = -20
+# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭（默认）
+min_relative_level_db = 0
 # 内容密度守卫：录音不短于 density_check_min_seconds 秒、但识别出的字数/秒低于该值时，
 # 判定为背景声，不粘贴不发送（原文仍存入历史）
 min_chars_per_second = 0.2
@@ -314,9 +315,9 @@ class Pipeline:
 
 API：`model_path(name, root) -> Path`、`is_installed(name, root) -> bool`、`download(name, root, progress=None, proxy=None) -> Path`（httpx 流式下载到临时文件再改名；tar 安全解压；`proxy` 或环境变量 `DISTILL_GITHUB_PROXY` 作为 URL 前缀，供国内镜像使用）。
 
-**stt/sensevoice.py**：`SenseVoiceTranscriber(model_dir, *, language="auto", num_threads=4, vad_model=None, vad_always=True, drop_bgm=True, allowed_languages=("zh","en","yue"), min_relative_level_db=-20)`，`name = "sensevoice"`。`load()` 加锁、幂等，创建 `sherpa_onnx.OfflineRecognizer.from_sense_voice(..., use_itn=True)`。
+**stt/sensevoice.py**：`SenseVoiceTranscriber(model_dir, *, language="auto", num_threads=4, vad_model=None, vad_always=True, drop_bgm=False, allowed_languages=("zh","en","yue"), min_relative_level_db=0)`，`name = "sensevoice"`。`load()` 加锁、幂等，创建 `sherpa_onnx.OfflineRecognizer.from_sense_voice(..., use_itn=True)`。
 
-`transcribe()` 的背景声过滤流程（`[stt]` 的 `vad_always` / `drop_bgm` / `allowed_languages` / `min_relative_level_db`）：
+`transcribe()` 的背景声过滤流程（`[stt]` 的 `vad_always` / `drop_bgm` / `allowed_languages` / `min_relative_level_db`）。默认值 `drop_bgm = false`、`min_relative_level_db = 0`（关闭）：真机复测中 SenseVoice 会把背景有音乐的正常说话标为 BGM，默认关闭以免丢掉自己的话。
 
 1. 有 VAD 模型且（`vad_always` 或音频 > 20 s）→ 先用 silero VAD 切出人声片段（< 0.1 s 的丢弃；切不出片段返回空串）；否则整段作为唯一片段。
 2. 每个片段单独批量解码，读取 sherpa-onnx 结果对象的 `text`、`lang`、`event`。已用真实 SenseVoice-Small 模型核实：`lang` 形如 `<|zh|>` / `<|en|>` / `<|yue|>` / `<|ja|>` / `<|ko|>`，`event` 形如 `<|Speech|>`（普通人声；词表中另有 `<|BGM|>`、`<|Laughter|>`、`<|nospeech|>` 等），`emotion` 形如 `<|NEUTRAL|>`。比较前去掉 `<|`、`|>` 并转小写。

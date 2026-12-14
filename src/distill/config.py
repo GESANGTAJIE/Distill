@@ -44,11 +44,12 @@ whisper_model = "mlx-community/whisper-large-v3-turbo"
 # 只要 VAD 模型存在，所有录音都先切出人声片段再识别（false = 只对超过 20 秒的录音切分）
 vad_always = true
 # 丢弃被识别为背景音乐（BGM）的片段，例如手机在放歌
-drop_bgm = true
+# 默认关闭：SenseVoice 也会把背景有音乐的正常说话标为 BGM，开启会丢掉你自己的话
+drop_bgm = false
 # language = "auto" 时，丢弃识别语言不在这个列表里的片段；留空 [] 表示不过滤
 allowed_languages = ["zh", "en", "yue"]
-# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭
-min_relative_level_db = -20
+# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭（默认）
+min_relative_level_db = 0
 # 内容密度守卫：录音不短于 density_check_min_seconds 秒、但识别出的字数/秒低于该值时，
 # 判定为背景声，不粘贴不发送（原文仍存入历史）
 min_chars_per_second = 0.2
@@ -152,9 +153,9 @@ class SttConfig:
     num_threads: int = 4
     whisper_model: str = "mlx-community/whisper-large-v3-turbo"
     vad_always: bool = True
-    drop_bgm: bool = True
+    drop_bgm: bool = False
     allowed_languages: list[str] = field(default_factory=lambda: ["zh", "en", "yue"])
-    min_relative_level_db: float = -20.0
+    min_relative_level_db: float = 0.0
     min_chars_per_second: float = 0.2
     density_check_min_seconds: float = 8.0
 

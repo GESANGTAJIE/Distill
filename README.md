@@ -154,9 +154,9 @@ uv run distill history --export ~/Desktop/distill.md   # 导出（.json 或 .md�
 | `[hotkey] mode` | `toggle`（默认，按一下开始、再按一下结束）/ `hold`（按住说话） |
 | `[stt] language` | `auto`（默认）/ `zh` / `en` / `ja` / `ko` / `yue` |
 | `[stt] vad_always` | 默认 `true`：所有录音都先切出人声片段再识别 |
-| `[stt] drop_bgm` | 默认 `true`：丢弃被识别为背景音乐的片段（如手机放歌） |
+| `[stt] drop_bgm` | 默认 `false`：开启后丢弃被识别为背景音乐的片段（如手机放歌）。默认关闭：真机复测中 SenseVoice 会把背景有音乐的正常说话标为 BGM，开启会丢掉自己的话 |
 | `[stt] allowed_languages` | 默认 `["zh", "en", "yue"]`：`language = "auto"` 时丢弃其他语言的片段；`[]` = 不过滤 |
-| `[stt] min_relative_level_db` | 默认 `-20`：丢弃比最响片段轻这么多 dB 的片段（远处的声音）；`0` = 关闭 |
+| `[stt] min_relative_level_db` | 默认 `0` = 关闭；设为 `-20` 等负值时丢弃比最响片段轻这么多 dB 的片段（远处的声音）。默认关闭的原因同 `drop_bgm`：背景音乐比人声响时会误丢人声 |
 | `[stt] min_chars_per_second` / `density_check_min_seconds` | 默认 `0.2` / `8`：长录音识别出的字数过少（多半是背景声）时不粘贴不发送，原文仍存入历史 |
 | `[audio] input_device` | 麦克风名称（包含即可），留空 = 系统默认 |
 | `[history] audio_retention_days` | 录音保留天数，默认 7 |
