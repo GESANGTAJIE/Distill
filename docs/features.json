@@ -209,7 +209,7 @@
       "priority": "P1",
       "status": "in_progress",
       "plan": "docs/plans/0004-mac-app.md",
-      "notes": "界面已定稿（docs/mac-app/，计划 0003）；原生实现按计划 0004：界面已定稿（docs/mac-app/，计划 0003）；原生实现按计划 0004：M0 的 S1–S5 已通过，S6–S8 待用户第二轮真机验证（docs/mac-checklist.md 的 A-S 用例）"
+      "notes": "界面已定稿（docs/mac-app/，计划 0003）；原生实现按计划 0004：M0 技术验证已完成（启动慢的麦克风留到 M2 一起测），待用户确认后开始 M1"
     },
     {
       "id": "F-108",
@@ -277,9 +277,9 @@
       "title": "Python 版认不出网页里的密码框：浏览器读不到焦点元素时，会把文字粘贴进去并回车",
       "area": "output",
       "priority": "P1",
-      "status": "planned",
+      "status": "needs_mac_verify",
       "plan": null,
-      "notes": "原生 App 技术验证 S4 发现，由代码推断，未在 Python 版上实测；对策是粘贴前检查 IsSecureEventInputEnabled()，等 S8 证实后再改"
+      "notes": "粘贴前先查 IsSecureEventInputEnabled()；Chrome 与 Safari 的密码框信号已真机证实，Python 版整条流程待用户按 M-31 验证"
     },
     {
       "id": "F-112",
