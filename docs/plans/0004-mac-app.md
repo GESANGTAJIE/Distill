@@ -2,7 +2,7 @@
 
 - 日期：2026-12-14
 - 设计 / 评审：Opus
-- 状态：进行中（2026-12-14 用户确认依赖与签名方式；M0 等用户真机验证）
+- 状态：进行中（M0、M1 完成，待用户确认进入 M2）
 
 ## 背景与目标
 
@@ -54,7 +54,7 @@ v0.1 Python 版已在用户的 Mac 上跑通，界面已定稿（`docs/mac-app/`
 
 ### 与 Python 版保持一致
 
-Python 版是规格。新增 `scripts/export_fixtures.py`，把两类东西导出到 `mac/Fixtures/`：
+Python 版是规格。新增 `scripts/export_fixtures.py`，导出两类东西（位置见计划 0005）：
 
 1. **提示词**：App 直接读取导出的 JSON，不在 Swift 里再写一份。唯一来源仍是 `docs/prompt.md`。
 2. **对照用例**：规则清理、固定替换、提示词拼装、输出后处理、可疑输出判断、内容密度守卫的输入与期望输出。Swift 测试逐条比对。
@@ -112,7 +112,7 @@ Python 版是规格。新增 `scripts/export_fixtures.py`，把两类东西导�
 |---|---|---|---|
 | T0 | 用户确认依赖与签名方式 | 用户 | 完成 |
 | T1 | M0：工程骨架与 S1–S7；Mac 闸门 | implementer（Sonnet）；真机操作由用户配合 | S1–S6、S8 通过；S7 快设备通过，启动慢的设备留到 M2 一起测 |
-| T2 | M1：`scripts/export_fixtures.py`、`mac/DistillKit/` 的 Core | implementer（Sonnet） | 待开始 |
+| T2 | M1：`scripts/export_fixtures.py`、`mac/DistillKit/` 的 Core，细则见 `0005-mac-core.md` | implementer（Sonnet） | 完成，评审 PASS |
 | T3 | M2：`DistillSpeech`、`System/`、`Overlay/` | implementer（Sonnet） | 待开始 |
 | T4 | M3：`Views/` | implementer（Sonnet） | 待开始 |
 | T5 | M4、M5 | implementer（Sonnet） | 待开始 |
