@@ -2,6 +2,15 @@
   "originHash" : "de99369b724d674c949d29cc4709057f8a03d38f8749d30b8fb0c0dc2018f688",
   "pins" : [
     {
+      "identity" : "grdb.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/groue/GRDB.swift",
+      "state" : {
+        "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
+        "version" : "7.12.1"
+      }
+    },
+    {
       "identity" : "onnxruntime-libs",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/csukuangfj/onnxruntime-libs",

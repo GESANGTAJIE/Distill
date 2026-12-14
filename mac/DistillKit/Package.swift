@@ -11,9 +11,14 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/k2-fsa/sherpa-onnx", exact: "2.0.4"),
+        .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
     ],
     targets: [
-        .target(name: "DistillCore"),
+        .target(
+            name: "DistillCore",
+            dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+            resources: [.copy("Resources/prompts.json")]
+        ),
         .target(
             name: "DistillSpeech",
             dependencies: [
@@ -25,6 +30,9 @@ let package = Package(
             name: "distill-transcribe",
             dependencies: ["DistillSpeech", "DistillCore"]
         ),
-        .testTarget(name: "DistillCoreTests", dependencies: ["DistillCore"]),
+        .testTarget(
+            name: "DistillCoreTests", dependencies: ["DistillCore"],
+            resources: [.copy("Fixtures")]
+        ),
     ]
 )
