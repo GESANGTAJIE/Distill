@@ -1,7 +1,7 @@
 # Distill Mac App 界面设计
 
-> 状态：第二版，待用户确认（2026-12-14）。原型：用浏览器打开 `docs/mac-app/prototype.html`。
-> 数值只在 `docs/mac-app/tokens.css` 里定义，本文写用法。交互状态机以 `docs/design.md` §6 为准；本文与它不同的地方列在 §7，确认后再改契约。
+> 状态：第二版，用户已定稿（2026-12-14）。原型：用浏览器打开 `docs/mac-app/prototype.html`。
+> 数值只在 `docs/mac-app/tokens.css` 里定义，本文写用法。交互状态机以 `docs/design.md` §6 和 §17 为准。
 > Typeless 的依据见 `docs/research/typeless-ui.md`。借鉴交互和信息结构，不用它的图形和文案。
 
 ## 1. 设计主张
@@ -15,7 +15,7 @@
 
 ### 图标
 
-全部用 [Phosphor Icons](https://phosphoricons.com)（MIT），不混用其他图标。原型内联在 `docs/mac-app/icons.js`，原生 App 用官方 Swift 包 PhosphorSwift 的同名图标（新增依赖，写 0004 计划时确认）。
+全部用 [Phosphor Icons](https://phosphoricons.com)（MIT），不混用其他图标。原型内联在 `docs/mac-app/icons.js`，原生 App 把用到的同名 SVG 复制进 Asset Catalog，不引入完整图标包。
 
 | 场景 | 粗细 | 尺寸 |
 |---|---|---|
@@ -144,9 +144,9 @@ App 标识和菜单栏图标暂用 `waveform`，是占位，可替换为正式 L
 - 出错时写发生了什么、话在哪里、下一步做什么。不道歉，不加感叹号，不用 emoji。
 - 同一个动作全程同名：自动发送 → 已发送；复制 → 已复制。
 
-## 7. 需要改动现有契约的提案（确认前不改 `docs/design.md`）
+## 7. 相对 v0.1 的改动（已确认，契约见 `docs/design.md` §17）
 
-| # | 提案 | 现状 | 理由 |
+| # | 改动 | v0.1 | 理由 |
 |---|---|---|---|
 | P1 | 录音满 10 秒后按 Esc，6 秒内可以「恢复」，恢复后照常识别和整理 | Esc 立即丢弃录音，无法找回 | 「永不丢话」目前不覆盖误按 Esc；toggle 模式适合长口述，误按的代价最高 |
 | ~~P2~~ | 已撤回：整理改为流式，把已生成的字数传给界面 | – | 圆环不表示进度，不再需要字数，契约不用改 |

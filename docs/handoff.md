@@ -27,7 +27,7 @@
 
 ### 2.1 一次性准备
 
-1. **Xcode**：App Store 安装 Xcode（免费，约 10 GB 以上），装完打开一次同意协议，然后在终端运行 `xcode-select --install`。
+1. **Xcode**（2026-12-14 已装好 16.4，可用）：App Store 安装 Xcode（免费，约 10 GB 以上），装完打开一次同意协议，然后在终端运行 `xcode-select --install`。
 2. **Claude Code（本地）**：按官方文档安装命令行版或桌面 App（https://code.claude.com/docs ）。登录同一个账号。
 3. **代码**：用户的 Mac 上已经有 `~/Distill`（就是这个仓库）。更新到最新：
    ```bash
@@ -55,7 +55,7 @@
 | 形态 | 完整 App（Dock + 主窗口），不是只有菜单栏图标。主窗口：首页、历史、词典、整理模式、设置；底部居中的录音浮层；首次引导（授权 + 下载模型）；菜单栏图标只作辅助入口 |
 | 对标 | 对标 Typeless 的**交互和信息结构**，依据公开资料（官网、YouTube 教程、评测）。**不逆向、不使用 Typeless 的代码、图片、图标或文案**（法律风险，且项目将开源） |
 | 技术路线（建议，待开工前定稿） | Swift + SwiftUI 重写；语音识别用 sherpa-onnx 的 Swift 接口；大模型仍走 Ollama HTTP。Python 版保留为命令行与评测工具，它的提示词、规则、状态机和测试用例作为 Swift 版的规格 |
-| 不造轮子 | 系统字体 SF Pro / PingFang SC；图标 SF Symbols；开源组件优先 MIT / Apache：KeyboardShortcuts、Settings、LaunchAtLogin、Sparkle（以上均为 MIT）、GRDB（MIT）、sherpa-onnx（Apache 2.0）。GPL 项目（如 VoiceInk）只参考思路，不复制代码。具体版本与许可证由调研代理核实（`docs/research/`） |
+| 不造轮子 | 系统字体 SF Pro / PingFang SC；图标 Phosphor（MIT，用户 2026-12-14 要求统一换用开源图标）；开源组件优先 MIT / Apache：KeyboardShortcuts、Settings、LaunchAtLogin、Sparkle（以上均为 MIT）、GRDB（MIT）、sherpa-onnx（Apache 2.0）。GPL 项目（如 VoiceInk）只参考思路，不复制代码。具体版本与许可证由调研代理核实（`docs/research/`） |
 | 许可证 | MIT（已定） |
 | 视觉 | 遵循 macOS 系统美学（材质、系统字体、标准控件、深浅色自适应），叠加品牌色与标识。录音浮层是品牌辨识度的重点 |
 

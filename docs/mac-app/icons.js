@@ -1,6 +1,6 @@
 /*
  * Phosphor Icons, https://phosphoricons.com. Inlined so the prototype also opens from file://.
- * Keys are Phosphor names; the Swift port takes the same names from the PhosphorSwift package.
+ * Keys are Phosphor names; the Swift app copies the same SVGs into its asset catalog.
  *
  * MIT License
  *
