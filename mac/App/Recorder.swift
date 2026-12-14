@@ -36,7 +36,9 @@ final class Recorder {
         deviceName = device?.name ?? "系统默认输入"
         buffer.withLock { $0.removeAll(keepingCapacity: true) }
         let box = buffer
-        engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: format) { buf, _ in
+        // @Sendable keeps this closure nonisolated: it is called on the audio thread, and a closure
+        // inheriting @MainActor isolation traps at runtime there. It may only touch `box`, never self.
+        engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: format) { @Sendable buf, _ in
             guard let data = buf.floatChannelData else { return }
             let n = Int(buf.frameLength)
             let channels = Int(buf.format.channelCount)
