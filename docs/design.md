@@ -355,7 +355,7 @@ API：`model_path(name, root) -> Path`、`is_installed(name, root) -> bool`、`d
 
 **clipboard.py**：`snapshot() -> list[dict[str, bytes]]`（所有 pasteboardItems 的所有类型数据）；`restore(snap)`；`set_text(text, transient=True) -> int`（声明 `NSPasteboardTypeString` + `"org.nspasteboard.TransientType"`，让剪贴板管理器不记录；返回 changeCount）；`change_count()`；`get_text()`。
 
-**apps.py**：`frontmost_app() -> AppInfo | None`（NSWorkspace）；`focused_is_secure_field() -> bool`（AX：系统级 AXFocusedUIElement 的 AXSubrole == "AXSecureTextField"；任何失败返回 False）。
+**apps.py**：`frontmost_app() -> AppInfo | None`（NSWorkspace）；`secure_input_active() -> bool`（Carbon `IsSecureEventInputEnabled()`，用 ctypes 调用，函数内加载；失败时记日志并返回 False）；`focused_is_secure_field() -> bool`（先看 `secure_input_active()`，为真即返回 True；否则看 AX：系统级 AXFocusedUIElement 的 AXSubrole == "AXSecureTextField"；AX 失败返回 False）。需要前一项是因为 Chrome 的网页读不到焦点元素，只有安全输入能认出里面的密码框（B-003，2026-12-14 真机证实）。
 
 **paste.py**：`MacOutput(output_cfg)` 实现 `Output`。`deliver()`：
 
@@ -478,7 +478,7 @@ SQLite（WAL，`check_same_thread=False` + 锁），表 `records`，列与 `Hist
 | # | 契约 | 相对 §6–§10 的变化 |
 |---|---|---|
 | N1 | **误按 Esc 可恢复**：录音满 10 秒且有信号（峰值 ≥ 1e-4）时按 Esc，进入 6 秒的 `cancelled` 提示，音频保留在内存；点「恢复」按原目标 App 继续识别和整理。6 秒到期、开始新录音或退出 App 时丢弃。不满 10 秒或没有信号，直接丢弃，提示 1.5 秒 | RECORDING + cancel 不再一律丢弃 |
-| N2 | **录音可以换麦克风**：每次录音前重新读取输入设备（同 F-112）；开始的 2 秒显示设备名。开头连续 3 秒、或说过话后连续 10 秒低于 0.02（平滑音量，RMS × 8）时提示，可当场换设备，已录的部分保留。**换设备不能漏话**：旧设备继续录，等新设备收到第一段声音再停旧设备；新设备 10 秒内没有声音数据就继续用旧设备并提示。启动设备不得占用主线程 | 新增。阈值只用于提示，是否识别仍按峰值 < 1e-4 判断 |
+| N2 | **录音可以换麦克风**：每次录音前重新读取输入设备（同 F-112）；开始的 2 秒显示设备名。开头连续 3 秒、或说过话后连续 10 秒低于 0.02（平滑音量，RMS × 8）时提示，可当场换设备，已录的部分保留。**换设备不能漏话**：旧设备继续录，等新设备收到第一段声音再停旧设备；新设备 10 秒内没有声音数据就继续用旧设备并提示。启动设备不得占用主线程。判断有没有声音时，不计开始音响起的头 0.6 秒 | 新增。阈值只用于提示，是否识别仍按峰值 < 1e-4 判断 |
 | N3 | **浮层可点击但不抢焦点**：取消、完成、恢复、换麦克风、查看、去打开 | 原 HUD 忽略鼠标 |
 | N4 | **送达前检查焦点**，规则见下 | 原来只检查密码框和窗口切换 |
 | N5 | **停留时长**：成功 1.5 秒；只复制、终端已粘贴、太短、没识别到内容 3 秒；整理失败、识别出错 4 秒；背景声和带按钮的提示 6 秒 | 原来按 ok / warn / error 分三档 |
@@ -495,4 +495,4 @@ N4 判断顺序（AX = macOS 辅助功能接口），命中即止：
 
 第 4 条是有意的取舍：宁可沿用现有行为，也不让微信、浏览器这类 App 用不了。哪些 App 落在第 4 条，由技术验证实测并记录。
 
-第 2 条为什么要查安全输入：实测 Chrome 的网页内容读不到焦点元素，只看角色会把网页里的密码框当成「无法判断」而粘贴并回车。浏览器在密码框获得焦点时会打开安全输入。此条待技术验证 S8 在真机证实。
+第 2 条为什么要查安全输入：实测 Chrome 的网页内容读不到焦点元素，只看角色会把网页里的密码框当成「无法判断」而粘贴并回车。浏览器在密码框获得焦点时会打开安全输入。已在 Chrome 和 Safari 真机证实（技术验证 S8）。

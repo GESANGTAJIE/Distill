@@ -41,8 +41,30 @@ def frontmost_app() -> AppInfo | None:
         return None
 
 
+def secure_input_active() -> bool:
+    """安全输入模式是否开启（Carbon IsSecureEventInputEnabled）。
+
+    Chrome 等读不到焦点元素的 App 靠它识别密码框。失败返回 False。
+    """
+    try:
+        import ctypes
+
+        carbon = ctypes.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon")
+        carbon.IsSecureEventInputEnabled.argtypes = []
+        carbon.IsSecureEventInputEnabled.restype = ctypes.c_ubyte
+        return bool(carbon.IsSecureEventInputEnabled())
+    except Exception:  # noqa: BLE001
+        log.exception("查询安全输入状态失败")
+        return False
+
+
 def focused_is_secure_field() -> bool:
-    """系统级 AXFocusedUIElement 的 AXSubrole == AXSecureTextField（密码框）。任何失败返回 False。"""
+    """安全输入模式开启，或焦点元素的 AXSubrole == AXSecureTextField，即视为密码框。
+
+    其余失败返回 False。
+    """
+    if secure_input_active():
+        return True
     try:
         from ApplicationServices import (
             AXUIElementCopyAttributeValue,
