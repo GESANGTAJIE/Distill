@@ -82,6 +82,14 @@ import Testing
         #expect(classifyFocus(f) == .secure)
     }
 
+    @Test func secureInputWinsOverReadError() {
+        #expect(classifyFocus(FocusSnapshot(secureInput: true, readError: -25212)) == .secure)
+    }
+
+    @Test func secureInputWinsOverEditableRole() {
+        #expect(classifyFocus(FocusSnapshot(role: "AXTextField", secureInput: true)) == .secure)
+    }
+
     @Test func textRolesAreEditable() {
         for role in ["AXTextField", "AXTextArea", "AXComboBox"] {
             #expect(classifyFocus(FocusSnapshot(role: role)) == .editable)

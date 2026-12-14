@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import ApplicationServices
 import DistillCore
 import Foundation
@@ -16,6 +17,7 @@ struct FocusProbe {
     @MainActor
     static func capture() -> FocusProbe {
         var p = FocusProbe()
+        p.snapshot.secureInput = IsSecureEventInputEnabled()
         if let app = NSWorkspace.shared.frontmostApplication {
             p.appName = app.localizedName ?? ""
             p.bundleID = app.bundleIdentifier ?? ""
@@ -51,6 +53,6 @@ struct FocusProbe {
 
     var description: String {
         let s = snapshot
-        return "角色=\(s.role ?? "无") 子角色=\(s.subrole ?? "无") 选区可写=\(s.selectedRangeSettable) 值可写=\(s.valueSettable) 错误码=\(s.readError)"
+        return "角色=\(s.role ?? "无") 子角色=\(s.subrole ?? "无") 选区可写=\(s.selectedRangeSettable) 值可写=\(s.valueSettable) 安全输入=\(s.secureInput ? "开" : "关") 错误码=\(s.readError)"
     }
 }

@@ -16,6 +16,7 @@ struct ContentView: View {
                 HStack {
                     Text("这是技术验证用的临时界面，验证完会被正式界面替换。").foregroundStyle(.secondary)
                     Spacer()
+                    Text("结果里含设备名称").foregroundStyle(.secondary)
                     Button(copied ? "已复制" : "复制全部结果") { copyReport() }
                 }
                 permissionSection
@@ -100,7 +101,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("目的：看常用 App 的输入框在辅助功能里是什么角色，落进 N4 的哪一类。只读角色和开关，不读任何文字。需要辅助功能授权。")
                 Button(focus.running ? "停止记录" : "开始记录（每 0.5 秒）") { focus.toggle() }
-                Text("怎么试：开始后切到微信、备忘录、Safari、Chrome、VS Code、终端、Claude，各点一下输入框和别的地方。")
+                Text("怎么试：开始后切到微信、备忘录、Safari、Chrome、VS Code、终端、Claude，各点一下输入框和别的地方。在 Chrome、Safari 的登录页各点一次密码框和普通输入框，不用输入内容。")
                     .foregroundStyle(.secondary)
                 if focus.entries.isEmpty {
                     Text("还没有记录").foregroundStyle(.secondary)
@@ -119,8 +120,14 @@ struct ContentView: View {
                     Button("先开麦，立刻播放开始音") { Task { await tone.run(playFirst: false) } }
                     Button("对照：响完再开始录") { Task { await tone.run(playFirst: true) } }
                 }.disabled(tone.busy)
+                if tone.virtualWarning {
+                    Text("当前输入是虚拟声卡，测不出外放的声音").foregroundStyle(.red)
+                }
                 Text("状态：\(tone.status)")
-                ForEach(tone.lines, id: \.self) { Text($0).textSelection(.enabled) }
+                Text("先开麦：").fontWeight(.medium)
+                ForEach(tone.linesA, id: \.self) { Text($0).textSelection(.enabled) }
+                Text("对照：").fontWeight(.medium)
+                ForEach(tone.linesB, id: \.self) { Text($0).textSelection(.enabled) }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -136,12 +143,14 @@ struct ContentView: View {
                     Button("刷新") { switcher.reloadDevices() }
                 }
                 HStack {
-                    Button("开始录音") { switcher.start() }.disabled(switcher.recording)
-                    Button("切换到所选设备") { switcher.switchDevice() }.disabled(!switcher.recording)
-                    Button("停止") { switcher.stop() }.disabled(!switcher.recording)
+                    Button("开始录音") { Task { await switcher.start() } }.disabled(switcher.recording)
+                    Button("切换到所选设备") { Task { await switcher.switchDevice() } }
+                        .disabled(!switcher.recording || switcher.switching)
+                    Button("停止") { Task { await switcher.stop() } }.disabled(!switcher.recording)
                     Button("播放拼接结果") { switcher.playMerged() }.disabled(!switcher.hasResult || switcher.recording)
                 }
                 Text("状态：\(switcher.status)")
+                ForEach(switcher.switchLines, id: \.self) { Text($0).textSelection(.enabled) }
                 ForEach(switcher.lines, id: \.self) { Text($0).textSelection(.enabled) }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -168,8 +177,9 @@ struct ContentView: View {
                 "开始监听时：\(tap.permsAtStart)", "最近按键时：\(tap.permsAtLastEvent)", ""]
         out += ["【S3 浮层焦点与粘贴】", panel.result, ""]
         out += ["【S4 焦点角色】"] + (focus.entries.isEmpty ? ["（无记录）"] : focus.reportLines) + [""]
-        out += ["【S6 开始音】", "状态：\(tone.status)"] + tone.lines + [""]
-        out += ["【S7 换麦克风】", "状态：\(switcher.status)"] + switcher.lines
+        out += ["【S6 开始音】", "状态：\(tone.status)", tone.virtualWarning ? "注意：当前输入是虚拟声卡" : ""]
+        out += ["先开麦："] + tone.linesA + ["对照："] + tone.linesB + [""]
+        out += ["【S7 换麦克风】", "状态：\(switcher.status)"] + switcher.switchLines + switcher.lines
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(out.joined(separator: "\n"), forType: .string)
         copied = true

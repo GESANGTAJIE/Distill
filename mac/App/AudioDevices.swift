@@ -35,6 +35,19 @@ enum AudioDevices {
         return err == noErr && id != 0 ? id : nil
     }
 
+    static func defaultInput() -> InputDevice? {
+        guard let id = defaultInputID() else { return nil }
+        return InputDevice(id: id, name: name(id))
+    }
+
+    static func isVirtual(_ id: AudioDeviceID) -> Bool {
+        var addr = address(kAudioDevicePropertyTransportType)
+        var type: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &type) == noErr
+            && type == kAudioDeviceTransportTypeVirtual
+    }
+
     private static func inputChannels(_ id: AudioDeviceID) -> Int {
         var addr = address(kAudioDevicePropertyStreamConfiguration, scope: kAudioDevicePropertyScopeInput)
         var size: UInt32 = 0

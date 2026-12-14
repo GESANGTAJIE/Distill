@@ -6,17 +6,21 @@ public struct FocusSnapshot: Sendable, Equatable {
     public var subrole: String?
     public var selectedRangeSettable: Bool
     public var valueSettable: Bool
+    /// System-wide secure keyboard input is on (IsSecureEventInputEnabled): some app has a password field focused.
+    public var secureInput: Bool
     /// AXError of reading the focused element or its role; 0 means success.
     public var readError: Int32
 
     public init(
         role: String? = nil, subrole: String? = nil,
-        selectedRangeSettable: Bool = false, valueSettable: Bool = false, readError: Int32 = 0
+        selectedRangeSettable: Bool = false, valueSettable: Bool = false, secureInput: Bool = false,
+        readError: Int32 = 0
     ) {
         self.role = role
         self.subrole = subrole
         self.selectedRangeSettable = selectedRangeSettable
         self.valueSettable = valueSettable
+        self.secureInput = secureInput
         self.readError = readError
     }
 }
@@ -39,6 +43,7 @@ private let nonEditableRoles: Set<String> = [
 
 /// design.md section 17 N4, items 2-5 (item 1, the app switch, is decided elsewhere).
 public func classifyFocus(_ f: FocusSnapshot) -> FocusVerdict {
+    if f.secureInput { return .secure }
     if f.readError != 0 { return .undetermined }
     if f.subrole == "AXSecureTextField" { return .secure }
     if let role = f.role, editableRoles.contains(role) { return .editable }
