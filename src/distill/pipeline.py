@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
+LOW_DENSITY_MSG = "识别到的内容太少，可能是背景声，未发送（原文已存入历史）"
 NO_SOUND_MSG = "没有检测到声音：请检查麦克风权限（系统设置 → 隐私与安全性 → 麦克风）"
 
 
@@ -68,6 +69,7 @@ class Pipeline:
         t1 = time.monotonic()
         raw = (self.transcriber.transcribe(audio, sample_rate) or "").strip()
         stt_ms = int((time.monotonic() - t1) * 1000)
+        log.info("识别完成：耗时 %d ms，%d 字，录音 %.1fs", stt_ms, visible_len(raw), seconds)
         if not has_word_chars(raw):
             r = empty("没有识别到语音内容" if not raw else "没有识别到有效内容", raw)
             r.stt_ms = stt_ms
@@ -81,10 +83,32 @@ class Pipeline:
         if cancel is not None and cancel.is_set():
             raise Cancelled()
 
+        stt_cfg = self.cfg.stt
+        min_cps = float(getattr(stt_cfg, "min_chars_per_second", 0.0))
+        min_secs = float(getattr(stt_cfg, "density_check_min_seconds", 8.0))
+        if min_cps > 0 and seconds >= min_secs and visible_len(raw) / seconds < min_cps:
+            log.info(
+                "内容密度过低，拒绝送达：%d 字 / %.1fs = %.2f 字/秒 < %.2f",
+                visible_len(raw),
+                seconds,
+                visible_len(raw) / seconds,
+                min_cps,
+            )
+            r = empty(LOW_DENSITY_MSG, raw)
+            r.stt_ms = stt_ms
+            return r
+
         res = self.process_text(raw, mode, cancel)
         res.audio_seconds = seconds
         res.stt_ms = stt_ms
         res.total_ms = int((time.monotonic() - t0) * 1000)
+        log.info(
+            "处理完成：大模型 %s %d ms，总计 %d ms%s",
+            res.llm_model or "未使用",
+            res.llm_ms,
+            res.total_ms,
+            "（已退回规则清理）" if res.fallback else "",
+        )
         return res
 
     def process_text(self, text: str, mode: Mode, cancel: threading.Event | None = None) -> PipelineResult:

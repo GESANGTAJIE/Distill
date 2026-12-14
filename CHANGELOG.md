@@ -15,6 +15,9 @@
 - 命令行：`polish`、`transcribe`、`record`、`bench`、`history`、`config`、`version`、`doctor`、`setup`。
 - install.sh 一键安装、`distill setup` 安装向导与 `distill doctor` 环境自检；README 中文上手指南与 Mac 真机验证清单。
 - Harness：台账、计划、进度日志、闸门 `scripts/check.sh`、架构测试、CI。
+- 快捷键 toggle 模式（默认）：按一下开始、再按一下结束；`[hotkey] mode = "hold"` 可切回按住说话。
+- 背景声过滤与内容密度守卫：背景音乐、非中英粤语片段、远处声源不进文字；纯背景声的录音不发送。
+- 录音开始/结束原因与片段丢弃写入日志。
 
 ### 备注
 - 全部本地运行，无联网遥测。

@@ -6,7 +6,7 @@
 
 ## 特性
 
-- **按键说话**：右 ⌥ 按住说话，松开即处理；轻点一下 = 免提录音，再点一下结束；Esc 取消。
+- **按键说话**：右 ⌥ 按一下开始录音，再按一下结束并处理；Esc 取消。（想要「按住说话、松开结束」，在配置里设 `[hotkey] mode = "hold"`。）
 - **本地识别**：SenseVoice-Small（中/英/日/韩/粤，中英混说友好），10 秒音频约零点几秒出结果。
 - **金字塔整理**：多要点时「结论先行 + 分点」，单一要点或短句只润色不改写（克制，不会把一句话硬拆成列表）。三种模式：金字塔整理 / 仅润色 / 原话直出。
 - **自动粘贴 + 自动发送**：任意 App 都能用；终端类 App 默认只粘贴不回车；密码框不粘贴；整理失败时粘贴原文且不发送。
@@ -86,9 +86,9 @@ uv run distill record --seconds 8
 cd Distill && uv run distill
 ```
 
-预期：菜单栏出现 🎙，屏幕上提示「Distill 已就绪：按住 右⌥ 说话」。
+预期：菜单栏出现 🎙，屏幕上提示「Distill 已就绪」。
 
-**7. 实测。** 先在「备忘录」里试（按住右 ⌥ 说一句话再松开，文字会出现在光标处），再去微信 / Claude 网页等地方试。完整的逐项用例和记录表见 [docs/mac-checklist.md](docs/mac-checklist.md)。
+**7. 实测。** 先在「备忘录」里试（按一下右 ⌥，说一句话，再按一下，文字会出现在光标处），再去微信 / Claude 网页等地方试。完整的逐项用例和记录表见 [docs/mac-checklist.md](docs/mac-checklist.md)。
 
 **8. 出问题时：**
 
@@ -103,14 +103,16 @@ tail -n 80 ~/Library/Application\ Support/Distill/logs/distill.log >> ~/Desktop/
 
 ## 日常使用
 
-**快捷键**（默认右 ⌥，可在配置里改）：
+**快捷键**（默认右 ⌥，可在配置里改；默认是「切换」模式 `[hotkey] mode = "toggle"`）：
 
 | 操作 | 效果 |
 |---|---|
-| 按住右 ⌥ 说话，松开 | 结束录音，开始处理并粘贴 |
-| 轻点一下右 ⌥ | 免提录音；再点一下结束 |
+| 按一下右 ⌥ | 开始录音（松手后继续录，想说多久说多久） |
+| 再按一下右 ⌥ | 结束录音，开始处理并粘贴 |
 | Esc | 取消录音或处理中的任务 |
-| 按住时按了别的键 | 视为组合键，静默放弃本次录音 |
+| 录音中按别的键 / 松开触发键 | 不受影响，继续录音 |
+
+想用「按住说话」：把配置改成 `[hotkey] mode = "hold"`，然后重启 Distill。此模式下：按住右 ⌥ 说话、松开即处理；轻点一下 = 免提录音，再点一下结束；按住时按了别的键视为组合键，静默放弃本次录音。
 
 **三种整理模式**（菜单栏 → 整理模式 切换，也可在配置里设默认）：
 
@@ -149,7 +151,13 @@ uv run distill history --export ~/Desktop/distill.md   # 导出（.json 或 .md�
 | `[output] auto_send` | 粘贴后是否自动发送；`send_key` 可选 `enter` / `cmd_enter` |
 | `[llm] backend / base_url / model` | 大模型后端、地址、模型名（`distill setup` 会自动写入） |
 | `[llm] min_chars` | 少于这么多字的短句不调用大模型 |
+| `[hotkey] mode` | `toggle`（默认，按一下开始、再按一下结束）/ `hold`（按住说话） |
 | `[stt] language` | `auto`（默认）/ `zh` / `en` / `ja` / `ko` / `yue` |
+| `[stt] vad_always` | 默认 `true`：所有录音都先切出人声片段再识别 |
+| `[stt] drop_bgm` | 默认 `true`：丢弃被识别为背景音乐的片段（如手机放歌） |
+| `[stt] allowed_languages` | 默认 `["zh", "en", "yue"]`：`language = "auto"` 时丢弃其他语言的片段；`[]` = 不过滤 |
+| `[stt] min_relative_level_db` | 默认 `-20`：丢弃比最响片段轻这么多 dB 的片段（远处的声音）；`0` = 关闭 |
+| `[stt] min_chars_per_second` / `density_check_min_seconds` | 默认 `0.2` / `8`：长录音识别出的字数过少（多半是背景声）时不粘贴不发送，原文仍存入历史 |
 | `[audio] input_device` | 麦克风名称（包含即可），留空 = 系统默认 |
 | `[history] audio_retention_days` | 录音保留天数，默认 7 |
 

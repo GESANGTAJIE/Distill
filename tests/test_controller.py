@@ -761,3 +761,144 @@ def test_is_busy_does_not_wait_for_lock(env):
     finally:
         release.set()
         t.join()
+
+
+# ---------------- toggle 模式（计划 0002 D1）与录音日志（D2） ----------------
+
+
+@pytest.fixture
+def tenv(env):
+    env.cfg.hotkey.mode = "toggle"
+    return env
+
+
+def test_toggle_down_starts_and_second_down_finishes(tenv):
+    e = tenv
+    e.ctl.post("trigger_down")
+    assert e.ctl.snapshot().phase is Phase.RECORDING
+    assert e.ctl.snapshot().locked is True
+    e.clock.advance(0.05)
+    e.ctl.post("trigger_up")  # 轻点后松开：不得结束，也不论多快
+    assert e.ctl.snapshot().phase is Phase.RECORDING
+    e.clock.advance(5)
+    e.ctl.post("trigger_down")
+    assert e.rec.events == ["start", "stop"]
+    assert e.pipe.calls and len(e.out.delivered) == 1
+    assert e.ctl.snapshot().phase is Phase.IDLE
+
+
+def test_toggle_trigger_up_never_ends_even_when_held_long(tenv):
+    e = tenv
+    e.ctl.post("trigger_down")
+    e.clock.advance(10)
+    e.ctl.post("trigger_up")
+    e.ctl.post("trigger_up")
+    assert e.ctl.snapshot().phase is Phase.RECORDING
+    assert "stop" not in e.rec.events
+
+
+def test_toggle_other_key_ignored(tenv):
+    e = tenv
+    e.ctl.post("trigger_down")
+    e.ctl.post("other_key")
+    assert e.ctl.snapshot().phase is Phase.RECORDING
+    assert "cancel" not in e.rec.events
+
+
+def test_toggle_esc_cancels(tenv):
+    e = tenv
+    e.ctl.post("trigger_down")
+    e.ctl.post("cancel")
+    assert e.ctl.snapshot().phase is Phase.IDLE
+    assert e.rec.events == ["start", "cancel"]
+    assert e.ctl.snapshot().flash == "已取消"
+
+
+def test_toggle_max_seconds_finishes(tenv):
+    e = tenv
+    e.ctl.post("trigger_down")
+    e.rec.elapsed = 301
+    e.ctl.post("tick")
+    assert e.rec.events == ["start", "stop"]
+    assert len(e.out.delivered) == 1
+
+
+def test_toggle_down_while_processing_warns(tenv):
+    e = tenv
+    seen = {}
+
+    def hook():
+        e.ctl.post("trigger_down")  # 处理中再按一次
+        seen["flash"] = e.ctl.snapshot().flash
+
+    e.pipe.hook = hook
+    e.ctl.post("trigger_down")
+    e.clock.advance(1)
+    e.ctl.post("trigger_down")
+    assert seen["flash"] == "上一段还在整理，请稍候"
+    assert e.rec.events == ["start", "stop"]  # 处理中的按键没有开始新录音
+
+
+def test_toggle_mode_read_per_event(tenv):
+    e = tenv
+    e.ctl.post("trigger_down")
+    e.cfg.hotkey.mode = "hold"  # 运行中改配置：下一个事件按新模式处理
+    e.ctl.post("trigger_up")  # 已锁定 + hold：松开被忽略
+    assert e.ctl.snapshot().phase is Phase.RECORDING
+    e.ctl.post("trigger_down")  # hold 且已锁定：结束
+    assert e.rec.events == ["start", "stop"]
+
+
+def test_hold_mode_explicit_unchanged(env):
+    env.cfg.hotkey.mode = "hold"
+    hold_and_release(env, hold=1.0)
+    assert env.rec.events == ["start", "stop"]
+    env.ctl.post("trigger_down")
+    env.ctl.post("other_key")
+    assert env.rec.events[-1] == "cancel"
+
+
+def _msgs(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == "distill.controller"]
+
+
+def test_logs_toggle_start_and_stop(tenv, caplog):
+    caplog.set_level("INFO", logger="distill.controller")
+    e = tenv
+    e.ctl.post("trigger_down")
+    e.ctl.post("trigger_down")
+    msgs = _msgs(caplog)
+    assert any("开始录音" in m and "toggle" in m and "Chat" in m for m in msgs)
+    assert any("结束录音" in m and "原因=toggle" in m and "时长" in m and "峰值" in m for m in msgs)
+
+
+def test_logs_release(env, caplog):
+    caplog.set_level("INFO", logger="distill.controller")
+    env.cfg.hotkey.mode = "hold"
+    hold_and_release(env, hold=1.0)
+    assert any("原因=release" in m for m in _msgs(caplog))
+
+
+def test_logs_esc_and_other_key_and_max_and_too_short(env, caplog):
+    caplog.set_level("INFO", logger="distill.controller")
+    env.cfg.hotkey.mode = "hold"
+    env.ctl.post("trigger_down")
+    env.ctl.post("cancel")
+    env.ctl.post("trigger_down")
+    env.ctl.post("other_key")
+    env.ctl.post("trigger_up")
+    env.ctl.post("trigger_down")
+    env.rec.elapsed = 400
+    env.ctl.post("tick")
+    msgs = " | ".join(_msgs(caplog))
+    assert "原因=esc" in msgs
+    assert "原因=other_key" in msgs
+    assert "原因=max_seconds" in msgs
+
+
+def test_logs_too_short(tenv, caplog):
+    caplog.set_level("INFO", logger="distill.controller")
+    tenv.rec.seconds = 0.1
+    tenv.ctl.post("trigger_down")
+    tenv.ctl.post("trigger_down")
+    assert any("原因=too_short" in m for m in _msgs(caplog))

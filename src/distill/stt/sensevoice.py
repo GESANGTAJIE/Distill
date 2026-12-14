@@ -2,18 +2,73 @@
 
 from __future__ import annotations
 
+import logging
+import math
 import re
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from ..audio.utils import peak, resample, to_mono_float32
 
+log = logging.getLogger("distill.stt")
+
 SAMPLE_RATE = 16000
 VAD_THRESHOLD_SECONDS = 20.0
 _LATIN_END = re.compile(r"[A-Za-z0-9]$")
 _LATIN_START = re.compile(r"^[A-Za-z0-9]")
+
+
+@dataclass
+class Segment:
+    """一个已解码的人声片段。lang / event 已去掉 <| |> 并转小写（如 "zh"、"bgm"、"speech"）。"""
+
+    text: str
+    lang: str = ""
+    event: str = ""
+    rms: float = 0.0
+    seconds: float = 0.0
+
+
+def _norm_tag(tag: object) -> str:
+    """"<|zh|>" -> "zh"；None / 空 -> ""。"""
+    return str(tag or "").replace("<|", "").replace("|>", "").strip().lower()
+
+
+def _rms(x: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(np.square(x, dtype=np.float64)))) if x.size else 0.0
+
+
+def select_segments(
+    segs: list[Segment],
+    *,
+    language: str = "auto",
+    drop_bgm: bool = True,
+    allowed_languages: tuple[str, ...] | list[str] = (),
+    min_relative_level_db: float = 0.0,
+) -> tuple[list[Segment], list[tuple[Segment, str]]]:
+    """按 quiet → bgm → language 的顺序过滤片段，返回（保留, [(丢弃, 原因)]）。"""
+    allowed = {_norm_tag(x) for x in allowed_languages if _norm_tag(x)}
+    loudest = max((g.rms for g in segs), default=0.0)
+    check_quiet = min_relative_level_db < 0 and len(segs) >= 2 and loudest > 0
+    kept: list[Segment] = []
+    dropped: list[tuple[Segment, str]] = []
+    for g in segs:
+        reason = ""
+        if check_quiet and 20.0 * math.log10(max(g.rms, 1e-9) / loudest) < min_relative_level_db:
+            reason = "quiet"
+        elif drop_bgm and g.event == "bgm":
+            reason = "bgm"
+        elif language == "auto" and allowed and g.lang and g.lang not in ("unknown", "nospeech"):
+            if not any(part in allowed for part in g.lang.split("/")):
+                reason = "language"
+        if reason:
+            dropped.append((g, reason))
+        else:
+            kept.append(g)
+    return kept, dropped
 
 
 def join_segments(texts: list[str]) -> str:
@@ -39,11 +94,19 @@ class SenseVoiceTranscriber:
         language: str = "auto",
         num_threads: int = 4,
         vad_model: str | Path | None = None,
+        vad_always: bool = True,
+        drop_bgm: bool = True,
+        allowed_languages: tuple[str, ...] | list[str] = ("zh", "en", "yue"),
+        min_relative_level_db: float = -20.0,
     ) -> None:
         self.model_dir = Path(model_dir)
         self.language = language
         self.num_threads = num_threads
         self.vad_model = Path(vad_model) if vad_model else None
+        self.vad_always = vad_always
+        self.drop_bgm = drop_bgm
+        self.allowed_languages = tuple(allowed_languages)
+        self.min_relative_level_db = min_relative_level_db
         self._lock = threading.Lock()  # 保护 load
         self._run_lock = threading.Lock()  # sherpa 识别器/VAD 非线程安全，串行化
         self._recognizer = None
@@ -67,7 +130,7 @@ class SenseVoiceTranscriber:
             )
             self._sherpa = sherpa_onnx
 
-    def _decode(self, chunks: list[np.ndarray]) -> list[str]:
+    def _decode(self, chunks: list[np.ndarray]) -> list[Segment]:
         streams = []
         for c in chunks:
             s = self._recognizer.create_stream()
@@ -77,7 +140,40 @@ class SenseVoiceTranscriber:
             self._recognizer.decode_stream(streams[0])
         else:
             self._recognizer.decode_streams(streams)
-        return [s.result.text for s in streams]
+        out: list[Segment] = []
+        for c, s in zip(chunks, streams, strict=True):
+            r = s.result
+            out.append(
+                Segment(
+                    text=(r.text or "").strip(),
+                    lang=_norm_tag(getattr(r, "lang", "")),
+                    event=_norm_tag(getattr(r, "event", "")),
+                    rms=_rms(c),
+                    seconds=c.size / SAMPLE_RATE,
+                )
+            )
+        return out
+
+    def _filter_and_join(self, decoded: list[Segment]) -> str:
+        kept, dropped = select_segments(
+            decoded,
+            language=self.language,
+            drop_bgm=self.drop_bgm,
+            allowed_languages=self.allowed_languages,
+            min_relative_level_db=self.min_relative_level_db,
+        )
+        log.info("识别片段：共 %d，保留 %d，丢弃 %d", len(decoded), len(kept), len(dropped))
+        for g, reason in dropped:
+            log.info(
+                "丢弃片段：原因=%s 时长=%.1fs rms=%.4f 语言=%s 事件=%s 文字=%r",
+                reason,
+                g.seconds,
+                g.rms,
+                g.lang or "-",
+                g.event or "-",
+                g.text,
+            )
+        return join_segments([g.text for g in kept])
 
     def _vad_segments(self, audio: np.ndarray) -> list[np.ndarray]:
         sh = self._sherpa
@@ -115,9 +211,11 @@ class SenseVoiceTranscriber:
         if peak(a) < 1e-3:  # 近乎数字静音：模型会幻觉出语气词，直接丢弃
             return ""
         with self._run_lock:
-            if a.size > VAD_THRESHOLD_SECONDS * SAMPLE_RATE and self.vad_model and self.vad_model.is_file():
+            have_vad = bool(self.vad_model and self.vad_model.is_file())
+            if have_vad and (self.vad_always or a.size > VAD_THRESHOLD_SECONDS * SAMPLE_RATE):
                 segs = [s for s in self._vad_segments(a) if s.size >= SAMPLE_RATE // 10]
                 if not segs:
+                    log.info("识别片段：VAD 未切出人声，返回空")
                     return ""
-                return join_segments(self._decode(segs))
-            return self._decode([a])[0].strip()
+                return self._filter_and_join(self._decode(segs))
+            return self._filter_and_join(self._decode([a]))

@@ -119,3 +119,39 @@ def test_reload(cfg):
     cfg.reload()
     assert cfg.output.mode == "raw"
     assert cfg.llm.backend == "ollama"
+
+
+def test_new_keys_defaults(cfg):
+    assert cfg.hotkey.mode == "toggle"
+    s = cfg.stt
+    assert (s.vad_always, s.drop_bgm, list(s.allowed_languages)) == (True, True, ["zh", "en", "yue"])
+    assert (s.min_relative_level_db, s.min_chars_per_second, s.density_check_min_seconds) == (-20, 0.2, 8)
+    assert cfg.warnings == []
+
+
+def test_new_keys_read_from_file(tmp_path):
+    p = tmp_path / "c.toml"
+    p.write_text(
+        '[hotkey]\nmode = "hold"\n[stt]\nvad_always = false\ndrop_bgm = false\n'
+        'allowed_languages = ["zh"]\nmin_relative_level_db = -12\nmin_chars_per_second = 0\n',
+        encoding="utf-8",
+    )
+    c = load_config(p)
+    assert c.hotkey.mode == "hold" and c.warnings == []
+    assert c.stt.vad_always is False and c.stt.drop_bgm is False
+    assert c.stt.allowed_languages == ["zh"] and c.stt.min_relative_level_db == -12
+    assert c.stt.min_chars_per_second == 0
+
+
+def test_new_keys_invalid_warn_not_crash(tmp_path):
+    p = tmp_path / "c.toml"
+    p.write_text(
+        '[hotkey]\nmode = "sideways"\n[stt]\nallowed_languages = "zh"\ndrop_bgm = "yes"\n'
+        "min_chars_per_second = -1\n",
+        encoding="utf-8",
+    )
+    c = load_config(p)
+    assert c.hotkey.mode == "toggle"
+    assert list(c.stt.allowed_languages) == ["zh", "en", "yue"] and c.stt.drop_bgm is True
+    assert c.stt.min_chars_per_second == 0.2
+    assert len(c.warnings) == 4

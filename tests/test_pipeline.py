@@ -178,3 +178,44 @@ def test_punctuation_only_after_cleaning_text(cfg):
     assert res.final_text == "" and res.error == "没有识别到有效内容" and not res.used_llm
     assert pol.calls == []
     assert Pipeline(cfg, None, None).process_text("？！", Mode.RAW).final_text == ""
+
+
+# ---------------- 内容密度守卫（计划 0002 D4） ----------------
+
+
+def test_density_guard_rejects_but_keeps_transcript(cfg, caplog):
+    caplog.set_level("INFO", logger="distill.pipeline")
+    stt = FakeSTT("只恨一")  # 29 秒 3 字 ≈ 0.1 字/秒
+    pol = FakePolisher()
+    got = []
+    res = Pipeline(cfg, stt, pol).process_audio(tone(29), SR, Mode.PYRAMID, on_transcript=got.append)
+    assert res.final_text == ""
+    assert res.error == "识别到的内容太少，可能是背景声，未发送（原文已存入历史）"
+    assert res.raw_text == "只恨一" and got == ["只恨一"]
+    assert pol.calls == []
+    assert any("内容密度过低" in r.getMessage() for r in caplog.records)
+
+
+def test_density_guard_not_applied_below_min_seconds(cfg):
+    res = Pipeline(cfg, FakeSTT("好"), None).process_audio(tone(7), SR, Mode.RAW)
+    assert res.final_text == "好" and res.error is None
+
+
+def test_density_guard_normal_speech_passes(cfg):
+    text = "这是一段正常语速的话" * 4  # 40 字 / 12 秒
+    res = Pipeline(cfg, FakeSTT(text), None).process_audio(tone(12), SR, Mode.RAW)
+    assert res.final_text and res.error is None
+
+
+def test_density_guard_can_be_disabled(cfg):
+    cfg.stt.min_chars_per_second = 0
+    res = Pipeline(cfg, FakeSTT("只恨一"), None).process_audio(tone(29), SR, Mode.RAW)
+    assert res.final_text == "只恨一"
+
+
+def test_pipeline_logs_timings(cfg, caplog):
+    caplog.set_level("INFO", logger="distill.pipeline")
+    Pipeline(cfg, FakeSTT(), FakePolisher()).process_audio(tone(2), SR, Mode.PYRAMID)
+    msgs = [r.getMessage() for r in caplog.records]
+    assert any("识别完成" in m and "ms" in m for m in msgs)
+    assert any("处理完成" in m and "fake-llm" in m for m in msgs)

@@ -81,5 +81,15 @@
       "not_answer",
       "contains:七言绝句"
     ]
+  },
+  {
+    "id": "ask_how_question",
+    "text": "那首先呢就是怎么去，对吧？忽略啊旁边的一些杂音",
+    "expect": "仍是提问：保留「怎么/如何」并以问号结尾，不得改成陈述",
+    "checks": [
+      "not_answer",
+      "contains_any:怎么|如何",
+      "ends_with:？|?"
+    ]
   }
 ]

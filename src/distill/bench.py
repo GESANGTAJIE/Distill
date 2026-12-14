@@ -45,6 +45,11 @@ def check_output(check: str, src: str, out: str) -> bool:
         return cjk_ratio(out) < 0.05
     if check.startswith("contains:"):
         return check[len("contains:") :] in out
+    if check.startswith("contains_any:"):
+        return any(x and x in out for x in check[len("contains_any:") :].split("|"))
+    if check.startswith("ends_with:"):
+        tail = out.rstrip()
+        return any(x and tail.endswith(x) for x in check[len("ends_with:") :].split("|"))
     if check.startswith("not_contains:"):
         return check[len("not_contains:") :] not in out
     raise ValueError(f"未知检查项：{check}")

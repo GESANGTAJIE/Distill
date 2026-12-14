@@ -188,7 +188,10 @@ def run_app(cfg: Any) -> int:
             except Exception:  # noqa: BLE001
                 log.exception("发送通知失败")
         else:
-            controller.flash(f"Distill 已就绪：按住 {label} 说话", "ok", 3.0)
+            if getattr(cfg.hotkey, "mode", "toggle") == "toggle":
+                controller.flash(f"Distill 已就绪：按一下 {label} 开始，再按一下结束", "ok", 3.0)
+            else:
+                controller.flash(f"Distill 已就绪：按住 {label} 说话", "ok", 3.0)
 
     _print_usage(cfg, label, hotkey_ok)
     app = DistillMenuBar(
@@ -214,7 +217,10 @@ def _print_usage(cfg: Any, label: str, hotkey_ok: bool) -> None:
     log_file: Path = paths.logs_dir() / "distill.log"
     print("🎙 Distill 已启动（菜单栏图标）")
     if hotkey_ok:
-        print(f"  · 按住 {label} 说话，松开后自动整理并粘贴；轻点 {label} = 免提录音，再按一次结束")
+        if getattr(cfg.hotkey, "mode", "toggle") == "toggle":
+            print(f"  · 按一下 {label} 开始录音，再按一下结束，自动整理并粘贴")
+        else:
+            print(f"  · 按住 {label} 说话，松开后自动整理并粘贴；轻点 {label} = 免提录音，再按一次结束")
         print("  · 录音或整理中按 Esc 取消")
     else:
         print(

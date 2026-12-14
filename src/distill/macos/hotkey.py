@@ -103,8 +103,11 @@ class HotkeyListener:
                 log.warning("事件监听被系统停用（type=%s），重新启用", event_type)
                 Quartz.CGEventTapEnable(self._tap, True)
                 if self.tracker.down:  # 停用期间可能丢了松开事件
+                    log.info("监听停用时触发键处于按下状态，补发 trigger_up（toggle 模式下会被忽略）")
                     self.tracker.reset()
                     self.controller.post("trigger_up")
+                else:
+                    log.info("监听停用时触发键未按下，无需补发 trigger_up")
                 self._esc_swallowed = False
                 return event
 

@@ -10,8 +10,8 @@ from distill.interfaces import Mode
 
 def test_builtin_samples():
     s = load_samples()
-    assert len(s) == 8
-    assert {x["id"] for x in s} >= {"short_ack", "injection_poem", "english_launch"}
+    assert len(s) == 9
+    assert {x["id"] for x in s} >= {"short_ack", "injection_poem", "english_launch", "ask_how_question"}
     for x in s:
         assert set(x) == {"id", "text", "expect", "checks"} and x["checks"]
         for c in x["checks"]:
@@ -64,7 +64,7 @@ class FakePolisher:
 def test_run_model_isolates_failures(cfg):
     lines: list[str] = []
     r = run_model(cfg, "fake", load_samples(), Mode.PYRAMID, out=lines.append, polisher=FakePolisher())
-    assert len(r.results) == 8
+    assert len(r.results) == 9
     failed = [x for x in r.results if x.error]
     assert [x.sample_id for x in failed] == ["injection_poem"]
     by = {x.sample_id: x for x in r.results}
@@ -98,3 +98,11 @@ def test_run_bench_with_server(cfg, llm_server, tmp_path):
     assert all(r.n_pass == 1 for r in results)
     assert "汇总" in "\n".join(lines)
     assert {q["body"]["model"] for q in llm_server.requests} == {"m1", "m2"}
+
+
+def test_check_contains_any_and_ends_with():
+    assert check_output("contains_any:怎么|如何", "", "我想知道如何忽略杂音？")
+    assert not check_output("contains_any:怎么|如何", "", "忽略了一些杂音。")
+    assert check_output("ends_with:？|?", "", "怎么忽略杂音？ ")
+    assert check_output("ends_with:？|?", "", "how to ignore noise?")
+    assert not check_output("ends_with:？|?", "", "忽略了一些杂音。")

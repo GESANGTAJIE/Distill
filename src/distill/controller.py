@@ -249,6 +249,10 @@ class Controller:
     def _tap_threshold(self) -> float:
         return float(self.cfg.hotkey.tap_threshold_ms) / 1000.0
 
+    def _toggle_mode(self) -> bool:
+        """快捷键模式（每次事件都读配置）。缺省按 hold 处理，保持旧行为。"""
+        return getattr(self.cfg.hotkey, "mode", "hold") == "toggle"
+
     # ------------------------------------------------------------------ 事件分发
 
     def _dispatch(self, event: str, t: float) -> None:
@@ -269,8 +273,10 @@ class Controller:
         if self._phase == Phase.IDLE:
             self._start_recording(t)
         elif self._phase == Phase.RECORDING:
-            if self._locked:
-                self._finish()
+            if self._toggle_mode():
+                self._finish("toggle")
+            elif self._locked:
+                self._finish("toggle")
                 self._ignore_next_up = True
             # 未锁定时的重复 down（按键去重失效时）直接忽略
         else:  # PROCESSING
@@ -278,6 +284,8 @@ class Controller:
             self._ignore_next_up = True
 
     def _on_trigger_up(self, t: float) -> None:
+        if self._toggle_mode():
+            return  # toggle 模式：松开一律忽略（含系统停用监听后补发的松开）
         if self._ignore_next_up:
             self._ignore_next_up = False
             return
@@ -286,22 +294,27 @@ class Controller:
             if held < self._tap_threshold():
                 self._locked = True
             else:
-                self._finish()
+                self._finish("release")
 
     def _on_other_key(self, t: float) -> None:
+        if self._toggle_mode():
+            return
         if self._phase == Phase.RECORDING and not self._locked:
+            log.info("录音取消：原因=other_key")
             self._safe_recorder_cancel()
             self._phase = Phase.IDLE
             self._ignore_next_up = True
 
     def _on_cancel(self, t: float) -> None:
         if self._phase == Phase.RECORDING:
+            log.info("录音取消：原因=esc")
             self._safe_recorder_cancel()
             self._phase = Phase.IDLE
             self._locked = False
             self._set_flash("已取消", "warn")
             self._play("cancel")
         elif self._phase == Phase.PROCESSING:
+            log.info("处理取消：原因=esc")
             if self._cancel_event is not None:
                 self._cancel_event.set()
             self._job_id += 1
@@ -316,7 +329,7 @@ class Controller:
             if elapsed >= float(self.cfg.audio.max_seconds):
                 if not self._locked:
                     self._ignore_next_up = True
-                self._finish()
+                self._finish("max_seconds")
 
     def _safe_recorder_cancel(self) -> None:
         try:
@@ -342,7 +355,12 @@ class Controller:
             return
         self._target = target
         self._phase = Phase.RECORDING
-        self._locked = False
+        self._locked = self._toggle_mode()  # toggle 相当于已锁定的免提
+        log.info(
+            "开始录音：模式=%s 目标=%s",
+            "toggle" if self._toggle_mode() else "hold",
+            target.name if target else "未知",
+        )
         self._down_at = t
         self._flash = None
         self._flash_kind = None
@@ -361,8 +379,8 @@ class Controller:
         except Exception:  # noqa: BLE001
             log.exception("预热失败")
 
-    def _finish(self) -> None:
-        """结束录音并开始处理。调用时必须持有 self._lock。"""
+    def _finish(self, reason: str = "release") -> None:
+        """结束录音并开始处理。调用时必须持有 self._lock。reason 只用于日志。"""
         try:
             audio, sr = self.recorder.stop()
         except Exception as e:  # noqa: BLE001
@@ -375,10 +393,14 @@ class Controller:
         self._play("stop")
         seconds = float(len(audio)) / sr if sr else 0.0
         if seconds < float(self.cfg.audio.min_seconds):
+            log.info("结束录音：原因=too_short（触发=%s） 时长=%.1fs", reason, seconds)
             self._phase = Phase.IDLE
             self._locked = False
             self._set_flash("录音太短", "warn")
             return
+        log.info(
+            "结束录音：原因=%s 时长=%.1fs 峰值=%.3f", reason, seconds, _peak_level(audio)
+        )
         self._phase = Phase.PROCESSING
         self._locked = False
         self._job_id += 1
@@ -592,6 +614,13 @@ class Controller:
                 self._set_flash(flash, "error")
         self._play("error")
         self._notify("Distill 出错", msg)
+
+
+def _peak_level(audio: Any) -> float:
+    try:
+        return float(max(abs(float(audio.max())), abs(float(audio.min())))) if len(audio) else 0.0
+    except Exception:  # noqa: BLE001
+        return 0.0
 
 
 def _now_iso() -> str:

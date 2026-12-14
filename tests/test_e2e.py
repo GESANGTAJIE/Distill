@@ -68,6 +68,7 @@ def test_real_stt_with_llm_polisher(fake_llm_cfg, llm_server, zh_wav, real_model
     from distill.pipeline import Pipeline
 
     cfg = fake_llm_cfg
+    cfg.hotkey.mode = "hold"  # 本用例走「按住 1 秒」路径
     audio, sr = read_wav(zh_wav)
     stt = make_transcriber(cfg.stt, real_models)
     pol = LLMPolisher(make_client(cfg.llm), cfg)
@@ -126,6 +127,7 @@ def test_controller_real_pipeline_delivers_and_saves_history(fake_llm_cfg, zh_wa
     from distill.pipeline import Pipeline
 
     cfg = fake_llm_cfg
+    cfg.hotkey.mode = "hold"  # 本用例走「按住 1 秒」路径
     audio, sr = read_wav(zh_wav)
     pipe = Pipeline(cfg, make_transcriber(cfg.stt, real_models), LLMPolisher(make_client(cfg.llm), cfg))
     out = _Output()

@@ -230,6 +230,46 @@
       "status": "planned",
       "plan": null,
       "notes": "v0.1 评审 R6，因会牵动现有下载测试推迟"
+    },
+    {
+      "id": "F-109",
+      "type": "feature",
+      "title": "快捷键 toggle 模式（默认：按一下开始、再按一下结束；hold 模式可切回）",
+      "area": "hotkey",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0002-toggle-hotkey-and-noise-filter.md",
+      "notes": "M-01、M-02"
+    },
+    {
+      "id": "F-110",
+      "type": "feature",
+      "title": "背景声过滤（全程 VAD、背景音乐标签、语言白名单、相对音量）+ 内容密度守卫",
+      "area": "stt",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0002-toggle-hotkey-and-noise-filter.md",
+      "notes": "M-29、M-30；阈值待用真实录音校准"
+    },
+    {
+      "id": "F-111",
+      "type": "feature",
+      "title": "录音开始/结束原因、片段丢弃与流水线耗时日志",
+      "area": "harness",
+      "priority": "P1",
+      "status": "done",
+      "plan": "docs/plans/0002-toggle-hotkey-and-noise-filter.md",
+      "notes": ""
+    },
+    {
+      "id": "B-002",
+      "type": "bug",
+      "title": "toggle 模式下菜单栏状态行仍写「按住 … 说话」",
+      "area": "ui",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": "plan 0002 评审遗留"
     }
   ]
 }

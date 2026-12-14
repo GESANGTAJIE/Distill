@@ -21,7 +21,9 @@ DEFAULT_CONFIG_TOML = """# Distill 配置文件（修改后在菜单栏点「重
 # 触发键：right_option（右⌥，默认）| right_command | right_control | right_shift | fn | f13 ~ f19
 # 用 fn 时需在「系统设置 → 键盘 → 按下 🌐 键时」选「不执行任何操作」
 trigger = "right_option"
-# 按住超过这个毫秒数再松开 = 按住说话；更短的轻点 = 免提录音（再按一次结束）
+# 快捷键模式：toggle（默认，按一下开始、再按一下结束）| hold（按住说话，松开结束；轻点 = 免提）
+mode = "toggle"
+# 仅 hold 模式有效：按住超过这个毫秒数再松开 = 按住说话；更短的轻点 = 免提录音（再按一次结束）
 tap_threshold_ms = 350
 
 [audio]
@@ -39,6 +41,18 @@ engine = "sensevoice"
 language = "auto"
 num_threads = 4
 whisper_model = "mlx-community/whisper-large-v3-turbo"
+# 只要 VAD 模型存在，所有录音都先切出人声片段再识别（false = 只对超过 20 秒的录音切分）
+vad_always = true
+# 丢弃被识别为背景音乐（BGM）的片段，例如手机在放歌
+drop_bgm = true
+# language = "auto" 时，丢弃识别语言不在这个列表里的片段；留空 [] 表示不过滤
+allowed_languages = ["zh", "en", "yue"]
+# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭
+min_relative_level_db = -20
+# 内容密度守卫：录音不短于 density_check_min_seconds 秒、但识别出的字数/秒低于该值时，
+# 判定为背景声，不粘贴不发送（原文仍存入历史）
+min_chars_per_second = 0.2
+density_check_min_seconds = 8
 
 [llm]
 enabled = true
@@ -120,6 +134,7 @@ _TRIGGERS = {"right_option", "right_command", "right_control", "right_shift", "f
 @dataclass
 class HotkeyConfig:
     trigger: str = "right_option"
+    mode: str = "toggle"
     tap_threshold_ms: int = 350
 
 
@@ -136,6 +151,12 @@ class SttConfig:
     language: str = "auto"
     num_threads: int = 4
     whisper_model: str = "mlx-community/whisper-large-v3-turbo"
+    vad_always: bool = True
+    drop_bgm: bool = True
+    allowed_languages: list[str] = field(default_factory=lambda: ["zh", "en", "yue"])
+    min_relative_level_db: float = -20.0
+    min_chars_per_second: float = 0.2
+    density_check_min_seconds: float = 8.0
 
 
 @dataclass
@@ -191,6 +212,7 @@ class AppOverride:
 
 _ENUMS: dict[str, set[str]] = {
     "hotkey.trigger": _TRIGGERS,
+    "hotkey.mode": {"toggle", "hold"},
     "stt.engine": {"sensevoice", "whisper"},
     "llm.backend": {"ollama", "openai"},
     "output.mode": {m.value for m in Mode},
@@ -198,6 +220,8 @@ _ENUMS: dict[str, set[str]] = {
     "output.format": {"plain", "markdown"},
     "stt.language": {"auto", "zh", "en", "ja", "ko", "yue"},
 }
+
+_ALLOW_NEGATIVE = {"stt.min_relative_level_db"}
 
 _SECTIONS: dict[str, type] = {
     "hotkey": HotkeyConfig,
@@ -235,6 +259,10 @@ def _coerce(default: Any, value: Any) -> Any:
         if isinstance(value, str):
             return value
         raise ValueError("需要字符串")
+    if isinstance(default, list):
+        if isinstance(value, list) and all(isinstance(x, str) for x in value):
+            return list(value)
+        raise ValueError("需要字符串列表")
     return value
 
 
@@ -253,7 +281,12 @@ def _fill_section(obj: Any, section: str, data: Any, warnings: list[str]) -> Non
             val = _coerce(default, data[f.name])
             if key in _ENUMS and val not in _ENUMS[key]:
                 raise ValueError("取值必须是 " + " | ".join(sorted(_ENUMS[key])))
-            if isinstance(val, (int, float)) and not isinstance(val, bool) and val < 0:
+            if (
+                isinstance(val, (int, float))
+                and not isinstance(val, bool)
+                and val < 0
+                and key not in _ALLOW_NEGATIVE
+            ):
                 raise ValueError("不能为负数")
         except ValueError as e:
             msg = f"配置项 {key} 非法（{e}），已使用默认值 {default!r}"

@@ -102,7 +102,9 @@
 # 触发键：right_option（右⌥，默认）| right_command | right_control | right_shift | fn | f13 ~ f19
 # 用 fn 时需在「系统设置 → 键盘 → 按下 🌐 键时」选「不执行任何操作」
 trigger = "right_option"
-# 按住超过这个毫秒数再松开 = 按住说话；更短的轻点 = 免提录音（再按一次结束）
+# 快捷键模式：toggle（默认，按一下开始、再按一下结束）| hold（按住说话，松开结束；轻点 = 免提）
+mode = "toggle"
+# 仅 hold 模式有效：按住超过这个毫秒数再松开 = 按住说话；更短的轻点 = 免提录音（再按一次结束）
 tap_threshold_ms = 350
 
 [audio]
@@ -120,6 +122,18 @@ engine = "sensevoice"
 language = "auto"
 num_threads = 4
 whisper_model = "mlx-community/whisper-large-v3-turbo"
+# 只要 VAD 模型存在，所有录音都先切出人声片段再识别（false = 只对超过 20 秒的录音切分）
+vad_always = true
+# 丢弃被识别为背景音乐（BGM）的片段，例如手机在放歌
+drop_bgm = true
+# language = "auto" 时，丢弃识别语言不在这个列表里的片段；留空 [] 表示不过滤
+allowed_languages = ["zh", "en", "yue"]
+# 丢弃比本次最响片段低这么多 dB 以上的片段（远处的手机、电视）；0 = 关闭
+min_relative_level_db = -20
+# 内容密度守卫：录音不短于 density_check_min_seconds 秒、但识别出的字数/秒低于该值时，
+# 判定为背景声，不粘贴不发送（原文仍存入历史）
+min_chars_per_second = 0.2
+density_check_min_seconds = 8
 
 [llm]
 enabled = true
@@ -206,6 +220,8 @@ Controller(cfg, recorder: Recorder, pipeline: PipelineLike, output: Output, feed
 
 事件：`trigger_down`、`trigger_up`、`other_key`、`cancel`、`tick`。
 
+快捷键模式 `cfg.hotkey.mode`（每次处理事件时读取）：`toggle`（默认）或 `hold`。下表中不带「toggle」标注的行描述 `hold` 模式（v0.1 行为，保持不变）；toggle 模式的差异见表后带「toggle」标注的几行。
+
 | 当前状态 | 事件 | 动作 |
 |---|---|---|
 | IDLE | trigger_down(t) | `target = output.frontmost_app()`；`recorder.start()`（失败 → flash error + 播放 error，保持 IDLE）；phase=RECORDING，locked=False，down_at=t；play("start")；若有 warmup 则后台线程调用 |
@@ -218,8 +234,14 @@ Controller(cfg, recorder: Recorder, pipeline: PipelineLike, output: Output, feed
 | PROCESSING | cancel | 设置 cancel_event；job_id += 1（作废当前任务）；→ IDLE；flash "已取消"；play("cancel") |
 | 任意 | trigger_up 且 ignore_next_up | 清除标志，忽略 |
 | IDLE | other_key / cancel / tick | 忽略 |
+| toggle IDLE | trigger_down | 同 hold 的开始录音，但直接 locked=True（相当于已锁定的免提）；`tap_threshold_ms` 不起作用 |
+| toggle RECORDING | trigger_down | `finish("toggle")` |
+| toggle 任意 | trigger_up / other_key | 一律忽略（因此系统停用按键监听后补发的 `trigger_up` 不会截断录音；组合键不取消） |
+| toggle | cancel / tick / PROCESSING 时的 trigger_down | 与 hold 相同（Esc 取消、超过 max_seconds 自动结束、处理中按键提示稍候） |
 
-`finish()`：`audio, sr = recorder.stop()`；play("stop")；phase=PROCESSING；job_id += 1；新建 cancel_event；起 job 线程执行 `_run_job(job_id, audio, sr, target, cancel_event)`。
+日志（INFO，写入 `logs/distill.log`）：开始录音（模式、目标 App）；结束录音（原因 `release` / `toggle` / `esc` / `max_seconds` / `other_key` / `too_short`，时长，峰值电平）。
+
+`finish(reason)`（reason 只用于日志）：`audio, sr = recorder.stop()`；play("stop")；phase=PROCESSING；job_id += 1；新建 cancel_event；起 job 线程执行 `_run_job(job_id, audio, sr, target, cancel_event)`。
 
 `_run_job`（任何异常都不能逃出；结束时若 job_id 仍为当前任务则回到 IDLE）：
 
@@ -249,6 +271,7 @@ class Pipeline:
 1. `audio_seconds < cfg.audio.min_seconds` → 返回 final_text=""、error="录音太短"。
 2. `peak(audio) < 1e-4` → final_text=""、error="没有检测到声音：请检查麦克风权限（系统设置 → 隐私与安全性 → 麦克风）"。
 3. 识别（计时 stt_ms）；结果为空 → error="没有识别到语音内容"。
+3a. 内容密度守卫：`seconds ≥ cfg.stt.density_check_min_seconds`（默认 8）且 `visible_len(raw) / seconds < cfg.stt.min_chars_per_second`（默认 0.2，0 = 关闭）→ 先调用 `on_transcript(raw)`（写入历史，永不丢话），再返回 final_text=""、error="识别到的内容太少，可能是背景声，未发送（原文已存入历史）"，不调用大模型。
 4. 调用 `on_transcript(raw)`（异常只记日志）。
 5. 检查 cancel → `raise Cancelled`。
 6. `process_text(raw, ...)`，合并计时。
@@ -291,7 +314,20 @@ class Pipeline:
 
 API：`model_path(name, root) -> Path`、`is_installed(name, root) -> bool`、`download(name, root, progress=None, proxy=None) -> Path`（httpx 流式下载到临时文件再改名；tar 安全解压；`proxy` 或环境变量 `DISTILL_GITHUB_PROXY` 作为 URL 前缀，供国内镜像使用）。
 
-**stt/sensevoice.py**：`SenseVoiceTranscriber(model_dir, *, language="auto", num_threads=4, vad_model=None)`，`name = "sensevoice"`。`load()` 加锁、幂等，创建 `sherpa_onnx.OfflineRecognizer.from_sense_voice(..., use_itn=True)`。`transcribe()`：音频 > 20 s 且有 VAD 模型时按语音段切分、批量识别后拼接（中文段之间不加空格，拉丁字母段之间加空格）；否则整段识别。
+**stt/sensevoice.py**：`SenseVoiceTranscriber(model_dir, *, language="auto", num_threads=4, vad_model=None, vad_always=True, drop_bgm=True, allowed_languages=("zh","en","yue"), min_relative_level_db=-20)`，`name = "sensevoice"`。`load()` 加锁、幂等，创建 `sherpa_onnx.OfflineRecognizer.from_sense_voice(..., use_itn=True)`。
+
+`transcribe()` 的背景声过滤流程（`[stt]` 的 `vad_always` / `drop_bgm` / `allowed_languages` / `min_relative_level_db`）：
+
+1. 有 VAD 模型且（`vad_always` 或音频 > 20 s）→ 先用 silero VAD 切出人声片段（< 0.1 s 的丢弃；切不出片段返回空串）；否则整段作为唯一片段。
+2. 每个片段单独批量解码，读取 sherpa-onnx 结果对象的 `text`、`lang`、`event`。已用真实 SenseVoice-Small 模型核实：`lang` 形如 `<|zh|>` / `<|en|>` / `<|yue|>` / `<|ja|>` / `<|ko|>`，`event` 形如 `<|Speech|>`（普通人声；词表中另有 `<|BGM|>`、`<|Laughter|>`、`<|nospeech|>` 等），`emotion` 形如 `<|NEUTRAL|>`。比较前去掉 `<|`、`|>` 并转小写。
+3. 判定顺序 quiet → bgm → language，命中即丢弃：
+   - quiet：片段 RMS 比本次最响片段低 `|min_relative_level_db|` dB 以上（需 ≥ 2 个片段；`min_relative_level_db = 0` 关闭）；
+   - bgm：`drop_bgm` 且 `event == "bgm"`；
+   - language：`language = "auto"`、`allowed_languages` 非空，且 `lang` 非空、非 `unknown` / `nospeech`、（按 `/` 拆开后）都不在列表里。
+4. 保留的片段拼接（中文段之间不加空格，拉丁字母段之间加空格）；全部丢弃返回 `""`。
+5. 日志（INFO）：片段总数 / 保留 / 丢弃；每个被丢弃片段的原因、时长、RMS、语言、事件、文字（日志只在本机）。
+
+`Transcriber` 协议不变，`transcribe()` 仍返回 `str`。`make_transcriber` 从 `cfg.stt` 读取上述四个键，与 `language` 同样方式传入。
 
 **stt/whisper_mlx.py**：`MlxWhisperTranscriber(model, *, language="auto")`，`name = "whisper"`；延迟 import `mlx_whisper`；中文时 `initial_prompt="以下是普通话的句子，使用简体中文和标点。"`。
 
