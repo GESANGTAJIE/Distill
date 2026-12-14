@@ -1,0 +1,18 @@
+// Default signing for everyone (and CI): ad-hoc, no certificate needed.
+// With ad-hoc signing macOS identifies the app by its code hash, which changes on every build,
+// so Accessibility / Input Monitoring grants are lost after each rebuild.
+//
+// To keep grants across rebuilds, sign with your own Apple Development certificate:
+// create the git-ignored file mac/Signing.local.xcconfig next to this one with
+//
+//   DEVELOPMENT_TEAM = <your 10-character team id>
+//   CODE_SIGN_IDENTITY = Apple Development
+//   CODE_SIGN_STYLE = Manual
+//
+// (Xcode -> Settings -> Accounts shows the team id; no provisioning profile is needed.)
+
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM =
+
+#include? "Signing.local.xcconfig"

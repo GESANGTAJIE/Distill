@@ -7,3 +7,11 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+
+# Mac app build outputs and local signing config
+mac/DistillKit/.build/
+mac/DistillKit/.swiftpm/
+mac/build/
+mac/Signing.local.xcconfig
+*.xcuserstate
+xcuserdata/

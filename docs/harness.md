@@ -95,6 +95,8 @@
 - `--full`：再跑 `pytest -m integration`（需要已下载的模型；`DISTILL_HOME` 指向模型所在目录）和 `scripts/verify_pyobjc_symbols.py`（需要联网下载 macOS 版 pyobjc 轮子）。
 - 退出码非 0 就不准提交。
 
+**Mac 闸门 `scripts/check-mac.sh`**（改动了 `mac/` 下的文件才需要，只能在装有 Xcode 的 macOS 上跑）：`swift test`（`mac/DistillKit`）→ `xcodebuild build`（`mac/Distill.xcodeproj`，产物在 `mac/build/`，已被 git 忽略）。非 macOS 或找不到 Xcode 时以退出码 3 失败，不会假装通过。签名默认是临时签名；本机的证书配置放在不入库的 `mac/Signing.local.xcconfig`，写法见 `mac/Signing.xcconfig` 的注释。
+
 ## 8. 架构测试守护的规则
 
 `tests/test_architecture.py`：

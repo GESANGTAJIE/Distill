@@ -1,0 +1,48 @@
+import Foundation
+
+/// What the focused element looked like through the accessibility API. Never carries text content.
+public struct FocusSnapshot: Sendable, Equatable {
+    public var role: String?
+    public var subrole: String?
+    public var selectedRangeSettable: Bool
+    public var valueSettable: Bool
+    /// AXError of reading the focused element or its role; 0 means success.
+    public var readError: Int32
+
+    public init(
+        role: String? = nil, subrole: String? = nil,
+        selectedRangeSettable: Bool = false, valueSettable: Bool = false, readError: Int32 = 0
+    ) {
+        self.role = role
+        self.subrole = subrole
+        self.selectedRangeSettable = selectedRangeSettable
+        self.valueSettable = valueSettable
+        self.readError = readError
+    }
+}
+
+public enum FocusVerdict: String, Sendable, Equatable {
+    case editable = "可编辑"
+    case notEditable = "不可编辑"
+    case undetermined = "无法判断"
+    case secure = "密码框"
+}
+
+private let editableRoles: Set<String> = ["AXTextField", "AXTextArea", "AXComboBox"]
+
+private let nonEditableRoles: Set<String> = [
+    "AXButton", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton", "AXSlider",
+    "AXList", "AXTable", "AXOutline", "AXRow", "AXCell", "AXColumn",
+    "AXImage", "AXStaticText", "AXMenu", "AXMenuItem", "AXMenuBar", "AXMenuBarItem",
+    "AXToolbar", "AXTabGroup", "AXTab", "AXSegmentedControl", "AXScrollBar", "AXLink",
+]
+
+/// design.md section 17 N4, items 2-5 (item 1, the app switch, is decided elsewhere).
+public func classifyFocus(_ f: FocusSnapshot) -> FocusVerdict {
+    if f.readError != 0 { return .undetermined }
+    if f.subrole == "AXSecureTextField" { return .secure }
+    if let role = f.role, editableRoles.contains(role) { return .editable }
+    if f.selectedRangeSettable { return .editable }
+    if let role = f.role, nonEditableRoles.contains(role) { return .notEditable }
+    return .undetermined
+}
