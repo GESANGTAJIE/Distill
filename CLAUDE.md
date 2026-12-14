@@ -9,6 +9,7 @@ Distill：macOS 本地语音输入工具。按键说话 → SenseVoice 本地识
 | 路径 | 内容 |
 |---|---|
 | `docs/progress.md` | 进度日志（最新在上）：每个会话从这里开始，也在这里收尾 |
+| `docs/handoff.md` | 交接文档：云端 → 本地 Mac 继续开发的说明、已确认的产品与品牌决定、下一阶段计划 |
 | `docs/features.json` | 功能/缺陷台账，状态的唯一来源 |
 | `docs/plans/` | 执行计划：每个非平凡改动一份，含验收标准与评审结论 |
 | `docs/design.md` | 架构设计、决策、状态机、文件归属表 |

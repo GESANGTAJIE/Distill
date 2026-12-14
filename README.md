@@ -271,4 +271,4 @@ mlx_lm.server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8080
 
 ## 许可证
 
-待定（开源前选择）。
+MIT，见 [LICENSE](LICENSE)。

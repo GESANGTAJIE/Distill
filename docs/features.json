@@ -187,9 +187,9 @@
       "title": "py2app 打包 Distill.app（权限归属到 App）+ 开机自启",
       "area": "install",
       "priority": "P1",
-      "status": "planned",
+      "status": "dropped",
       "plan": null,
-      "notes": ""
+      "notes": "改为 Swift 原生 App（F-107），见 docs/handoff.md §3"
     },
     {
       "id": "F-106",
@@ -204,9 +204,9 @@
     {
       "id": "F-107",
       "type": "feature",
-      "title": "原生 Swift Mac App（v1.0）",
+      "title": "原生 Swift Mac App：主窗口 + 录音浮层 + 首次引导，对标 Typeless 交互，品牌色黑/橘",
       "area": "install",
-      "priority": "P2",
+      "priority": "P1",
       "status": "planned",
       "plan": null,
       "notes": ""
@@ -270,6 +270,16 @@
       "status": "planned",
       "plan": null,
       "notes": "plan 0002 评审遗留"
+    },
+    {
+      "id": "F-112",
+      "type": "feature",
+      "title": "麦克风热插拔：每次录音前重新扫描输入设备（不必重启即可用上新插入的麦克风）",
+      "area": "audio",
+      "priority": "P1",
+      "status": "planned",
+      "plan": null,
+      "notes": "用户 2026-12-14 反馈：大疆 Mic Mini 2 未被使用"
     }
   ]
 }
