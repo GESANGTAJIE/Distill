@@ -282,24 +282,13 @@ function nextFrame() {
   requestAnimationFrame(step);
 }
 
-/* Short filtered-noise ticks instead of tones (G Canvas sound rule). */
-let audio;
+/* Marimba, rendered by sounds/generate.py: up for start, down for stop, two low notes for an error */
+const sounds = Object.fromEntries(["start", "stop", "error"].map((kind) => [kind, new Audio(`sounds/${kind}.wav`)]));
 function tick(kind) {
   if (!ui.sounds) return;
-  audio ??= new AudioContext();
-  const len = audio.sampleRate * 0.05;
-  const buf = audio.createBuffer(1, len, audio.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.14));
-  const src = audio.createBufferSource();
-  const band = audio.createBiquadFilter();
-  const gain = audio.createGain();
-  src.buffer = buf;
-  band.type = "bandpass";
-  band.frequency.value = { start: 2400, stop: 1300, error: 600 }[kind];
-  gain.gain.value = 0.25;
-  src.connect(band).connect(gain).connect(audio.destination);
-  src.start();
+  sounds[kind].volume = 0.7;
+  sounds[kind].currentTime = 0;
+  sounds[kind].play().catch((e) => console.error(`Cannot play the ${kind} sound:`, e));
 }
 
 /* ---------- Views ---------- */
