@@ -248,18 +248,18 @@ private func sample(_ n: Int = 1, status: String = "sent") -> HistoryRecord {
         let store = try HistoryStore(directory: dir)
         let all = try await store.recent(limit: 100).reversed().map { $0 }
         #expect(all.count == 7)
-        #expect(all[0] == HistoryRecord(id: 1, createdAt: "2026-01-01T08:00:00+08:00", mode: "pyramid", status: "sent", rawText: "原文", finalText: "终稿"))
+        #expect(try all.element(0) == HistoryRecord(id: 1, createdAt: "2026-01-01T08:00:00+08:00", mode: "pyramid", status: "sent", rawText: "原文", finalText: "终稿"))
         #expect(
             all[1] == HistoryRecord(
                 id: 2, createdAt: "2026-01-02T08:00:00+00:00", mode: "raw", status: "pasted", rawText: "a", finalText: "b",
                 appName: "备忘录", appBundleID: "com.apple.Notes", audioSeconds: 2.25, error: nil, sttEngine: "sensevoice",
                 sttMs: 120, llmModel: "qwen", llmMs: 340, totalMs: 500, audioPath: "/tmp/x.wav"))
-        #expect(all[2] == HistoryRecord(id: 3, createdAt: "2026-01-03T08:00:00-05:00", mode: "clean", status: "copied"))
-        #expect(all[3].status == "empty" && all[3].error == "没有识别到有效内容" && all[3].audioSeconds == 1.0)
-        #expect(all[4].status == "cancelled" && all[4].rawText == "说到一半")
-        #expect(all[5].status == "failed" && all[5].llmMs == 60000 && all[5].totalMs == 60100)
+        #expect(try all.element(2) == HistoryRecord(id: 3, createdAt: "2026-01-03T08:00:00-05:00", mode: "clean", status: "copied"))
+        #expect(try all.element(3).status == "empty" && all.element(3).error == "没有识别到有效内容" && all.element(3).audioSeconds == 1.0)
+        #expect(try all.element(4).status == "cancelled" && all.element(4).rawText == "说到一半")
+        #expect(try all.element(5).status == "failed" && all.element(5).llmMs == 60000 && all.element(5).totalMs == 60100)
         // The leftover "processing" row is closed; everything else is untouched.
-        #expect(all[6].status == "error" && all[6].error == "上次没有处理完" && all[6].rawText == "没处理完")
+        #expect(try all.element(6).status == "error" && all.element(6).error == "上次没有处理完" && all.element(6).rawText == "没处理完")
         // The other version can still read and add to the same file.
         let path = dir.appendingPathComponent("history.db").path
         try sqlite3(path, "INSERT INTO records (created_at, mode, status) VALUES ('2026-02-01T00:00:00+08:00','pyramid','sent');")
@@ -332,5 +332,55 @@ private func sample(_ n: Int = 1, status: String = "sent") -> HistoryRecord {
         #expect(HistoryStore.createdAt(date, timeZone: try #require(TimeZone(secondsFromGMT: 0))) == "2027-01-15T08:00:00+00:00")
         #expect(HistoryStore.createdAt(date, timeZone: try #require(TimeZone(secondsFromGMT: 8 * 3600))) == "2027-01-15T16:00:00+08:00")
         #expect(HistoryStore.createdAt(date, timeZone: try #require(TimeZone(secondsFromGMT: -(5 * 3600 + 1800)))) == "2027-01-15T02:30:00-05:30")
+    }
+}
+
+/// The week summary counts by moment, not by string, and only records with words.
+@Suite struct WeekSummaryQueryTests {
+    private func add(_ store: HistoryStore, _ createdAt: String, raw: String = "", final: String = "", seconds: Double? = 10) async throws {
+        try await store.insert(
+            HistoryRecord(createdAt: createdAt, mode: "pyramid", status: "sent", rawText: raw, finalText: final, audioSeconds: seconds))
+    }
+
+    @Test func recordsInDifferentOffsetsAreComparedByTheMoment() async throws {
+        let store = try HistoryStore(directory: try makeTempDirectory())
+        // The week started at 2026-12-14T00:00+08:00 = 2026-12-13T16:00Z.
+        let start = ISO8601DateFormatter().date(from: "2026-12-14T00:00:00+08:00")!
+        try await add(store, "2026-12-14T00:30:00+08:00", final: "在周内的话")  // after the start
+        try await add(store, "2026-12-13T16:30:00+00:00", final: "同一时刻，写成世界时")  // 00:30 +08:00, after
+        try await add(store, "2026-12-13T23:30:00+08:00", final: "上周日晚")  // 15:30Z: before, although the string sorts after
+        try await add(store, "2026-12-13T15:59:59+00:00", final: "早一秒")  // before
+        let summary = try await store.weekSummary(since: start)
+        #expect(summary.count == 2)
+        #expect(summary.characters == "在周内的话".count + "同一时刻，写成世界时".count)
+        #expect(summary.seconds == 20)
+    }
+
+    @Test func onlyRecordsWithWordsCountAndOnlyPolishedTextIsCountedAsCharacters() async throws {
+        let store = try HistoryStore(directory: try makeTempDirectory())
+        let start = Date(timeIntervalSince1970: 0)
+        let now = HistoryStore.createdAt()
+        try await add(store, now, raw: "只有原文")  // time counts, characters do not
+        try await add(store, now, raw: "原文", final: "整理后")
+        try await add(store, now, seconds: 99)  // no words: not counted, not its seconds either
+        try await add(store, now, raw: "没有时长", seconds: nil)
+        let summary = try await store.weekSummary(since: start)
+        #expect(summary.count == 3 && summary.characters == 3 && summary.seconds == 20)
+    }
+
+    @Test func anEmptyHistoryHasNothingToSay() async throws {
+        let store = try HistoryStore(directory: try makeTempDirectory())
+        let summary = try await store.weekSummary(since: Date(timeIntervalSince1970: 0))
+        #expect(summary == WeekSummary(seconds: 0, characters: 0, count: 0) && summary.line == nil)
+    }
+
+    @Test func theWeekStartsOnMonday() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
+        // Sunday 2026-12-13 and Wednesday 2026-12-16, both +08:00.
+        let sunday = ISO8601DateFormatter().date(from: "2026-12-13T12:00:00+08:00")!
+        let wednesday = ISO8601DateFormatter().date(from: "2026-12-16T12:00:00+08:00")!
+        #expect(WeekSummary.weekStart(of: wednesday, calendar: calendar) == ISO8601DateFormatter().date(from: "2026-12-14T00:00:00+08:00"))
+        #expect(WeekSummary.weekStart(of: sunday, calendar: calendar) == ISO8601DateFormatter().date(from: "2026-12-07T00:00:00+08:00"))
     }
 }

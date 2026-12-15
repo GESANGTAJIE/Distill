@@ -25,7 +25,7 @@ struct MenuContent: View {
         Divider()
 
         Section("整理模式") {
-            Picker("整理模式", selection: binding(\.output.mode)) {
+            Picker("整理模式", selection: Binding(get: { model.settings.settings.output.mode }, set: { model.setMode($0) })) {
                 ForEach(PolishMode.allCases, id: \.self) { Text(Self.name(of: $0)).tag($0) }
             }
             .pickerStyle(.inline)
@@ -64,6 +64,7 @@ struct MenuContent: View {
             Button("复制诊断信息") { model.copyDiagnostics() }
             Button("浮层演示") { model.playOverlayDemo() }
         }
+        Button("打开 Distill") { model.openMainWindow() }
         Button("打开数据文件夹") { model.openDataFolder() }
         Divider()
         Button("退出 Distill") { NSApp.terminate(nil) }

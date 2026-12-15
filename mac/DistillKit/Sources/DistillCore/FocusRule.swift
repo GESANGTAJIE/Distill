@@ -55,14 +55,21 @@ public func classifyFocus(_ f: FocusSnapshot) -> FocusVerdict {
 public enum DeliveryPlan: String, Sendable, Equatable {
     /// Paste, and press the send key if the settings ask for it.
     case paste
+    /// Paste and never send: the words go into a text box of Distill's own window (N10).
+    case pasteOnly
     case copyOnly
 }
 
-/// design.md section 17 N4, items 1-5 in order; the first hit wins.
+/// design.md section 17 N4, items 1-5 in order; the first hit wins; N10 comes after item 2.
 /// An unknown pid on either side is not a switch (same as paste.py).
-public func planDelivery(target: AppInfo?, frontmost: AppInfo?, focus: FocusSnapshot) -> DeliveryPlan {
+/// `ownPID` is this process: when it is in front, the focus snapshot describes Distill's own window, and only a
+/// clearly editable field gets the words (without the send key). Everything else, including "cannot tell", copies.
+public func planDelivery(target: AppInfo?, frontmost: AppInfo?, focus: FocusSnapshot, ownPID: Int32? = nil) -> DeliveryPlan {
     if let target, let frontmost, target.pid != frontmost.pid { return .copyOnly }
-    switch classifyFocus(focus) {
+    let verdict = classifyFocus(focus)
+    if verdict == .secure { return .copyOnly }
+    if let ownPID, frontmost?.pid == ownPID { return verdict == .editable ? .pasteOnly : .copyOnly }
+    switch verdict {
     case .secure, .notEditable: return .copyOnly
     case .editable, .undetermined: return .paste
     }

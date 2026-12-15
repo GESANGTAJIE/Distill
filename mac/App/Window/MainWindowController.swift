@@ -1,0 +1,92 @@
+import AppKit
+import DistillCore
+import SwiftUI
+
+/// The one main window. AppKit owns it, so the Dock icon, the menu and the overlay can all open it, and closing it
+/// really releases the page: nothing is left running while it is shut. The hotkey, the microphone and the overlay
+/// belong to `AppModel`, not to this window.
+@MainActor
+final class MainWindowController: NSObject, NSWindowDelegate {
+    static let autosaveName = "DistillMainWindow"
+    nonisolated static let defaultSize = NSSize(width: 960, height: 640)
+    nonisolated static let minimumSize = NSSize(width: 820, height: 560)
+
+    let model: WindowModel
+    private let autosaveName: String?
+    private(set) var window: NSWindow?
+
+    /// `autosaveName` is nil for the picture export, which must not touch the saved position of the real window.
+    init(model: WindowModel, autosaveName: String? = MainWindowController.autosaveName) {
+        self.model = model
+        self.autosaveName = autosaveName
+    }
+
+    /// Whether the page is in the window (the window object itself stays after it is closed).
+    var isShown: Bool { window?.contentView is NSHostingView<MainView> }
+
+    /// Brings the window to the front, putting the page in when it was closed, and restoring it when it was minimised.
+    func show() {
+        if window == nil { makeWindow() }
+        guard let window else { return }
+        // A new NSWindow starts with an empty content view of its own, so "nil" is not the test.
+        if !(window.contentView is NSHostingView<MainView>) { attachPage(to: window) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        // activate() may be refused while another app is in front; the window must be visible anyway.
+        window.orderFrontRegardless()
+    }
+
+    func close() { window?.close() }
+
+    /// The NSWindow lives as long as the controller, so its place and size stay; only the page is built and dropped.
+    private func makeWindow() {
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.defaultSize),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.title = "Distill"
+        window.isReleasedWhenClosed = false
+        window.minSize = Self.minimumSize
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.backgroundColor = NSColor(named: "Base")
+        window.delegate = self
+        place(window)
+        self.window = window
+    }
+
+    private func attachPage(to window: NSWindow) {
+        let host = NSHostingView(rootView: MainView(model: model))
+        // The window decides its size, not the page's ideal size.
+        host.sizingOptions = []
+        window.contentView = host
+        model.windowOpened()
+    }
+
+    /// The remembered frame when it can still be reached on a screen; otherwise the default size, in the middle.
+    private func place(_ window: NSWindow) {
+        var restored = false
+        if let autosaveName {
+            restored = window.setFrameUsingName(autosaveName)
+            window.setFrameAutosaveName(autosaveName)
+        }
+        let screens = NSScreen.screens.map(\.visibleFrame)
+        if !restored || !WindowPlacement.isReachable(window.frame, screens: screens) {
+            window.setContentSize(Self.defaultSize)
+            window.center()
+        }
+    }
+
+    // MARK: NSWindowDelegate
+
+    func windowDidBecomeMain(_ notification: Notification) {
+        model.windowBecameCurrent()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        model.windowClosed()
+        // The page goes with the window; the window keeps its frame for the next time.
+        window?.contentView = nil
+    }
+}

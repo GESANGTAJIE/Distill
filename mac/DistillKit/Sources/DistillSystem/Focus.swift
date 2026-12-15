@@ -12,8 +12,13 @@ public enum Focus {
             name: app.localizedName ?? "", bundleID: app.bundleIdentifier ?? "", pid: app.processIdentifier)
     }
 
-    /// Can block for up to 0.4 s when the focused app does not answer.
+    /// Can block for up to 0.4 s when the focused app does not answer. When Distill itself is in front the answer
+    /// comes from its own window's first responder: asking the accessibility API about our own process would wait
+    /// for the main thread, which is the one asking (N10).
     @MainActor public static func snapshot() -> FocusSnapshot {
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier {
+            return ownSnapshot(firstResponder: NSApp.keyWindow?.firstResponder)
+        }
         var s = FocusSnapshot()
         s.secureInput = IsSecureEventInputEnabled()
         let system = AXUIElementCreateSystemWide()
@@ -41,5 +46,15 @@ public enum Focus {
         s.selectedRangeSettable = settable("AXSelectedTextRange")
         s.valueSettable = settable("AXValue")
         return s
+    }
+
+    /// What a first responder of Distill's own window looks like, in the words of the accessibility roles. Only a
+    /// text box that can be typed into is editable; a responder of any other kind cannot be told, which for our own
+    /// window means copy. Roles and flags only, never the text.
+    @MainActor public static func ownSnapshot(firstResponder: NSResponder?) -> FocusSnapshot {
+        guard let text = firstResponder as? NSTextView else { return FocusSnapshot(readError: -1) }
+        if text.delegate is NSSecureTextField { return FocusSnapshot(role: "AXTextField", subrole: "AXSecureTextField") }
+        guard text.isEditable else { return FocusSnapshot(role: "AXStaticText") }
+        return FocusSnapshot(role: text.isFieldEditor ? "AXTextField" : "AXTextArea", valueSettable: true)
     }
 }

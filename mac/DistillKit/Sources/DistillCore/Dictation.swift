@@ -207,6 +207,8 @@ public final class Dictation {
     @ObservationIgnored private var nameUntil: TimeInterval?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
+    /// Starts the `error` column of a record whose polishing failed and fell back to the original words.
+    public nonisolated static let polishFailedPrefix = "整理失败："
     nonisolated static let lowDensityMessage = "识别到的内容太少，可能是背景声，未发送（原文已存入历史）"
     private static let minPeak: Float = 1e-4
     private static let recoverableSeconds: TimeInterval = 10
@@ -799,7 +801,7 @@ public final class Dictation {
         record?.finalText = organized.final
         record?.llmModel = organized.model
         record?.llmMs = organized.milliseconds
-        if organized.fallback { record?.error = "整理失败：\(organized.error ?? "")" }
+        if organized.fallback { record?.error = "\(Self.polishFailedPrefix)\(organized.error ?? "")" }
         if let trace {
             trace.record.organizeMs = organized.usedLLM || organized.fallback ? organized.milliseconds : nil
             trace.record.usedFallback = organized.fallback

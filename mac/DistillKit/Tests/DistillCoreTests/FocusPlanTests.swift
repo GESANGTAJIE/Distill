@@ -6,8 +6,30 @@ import Testing
     private let chat = AppInfo(name: "聊天", bundleID: "c", pid: 10)
     private let other = AppInfo(name: "别的", bundleID: "o", pid: 11)
 
+    private let own = AppInfo(name: "Distill", bundleID: "app.distill", pid: 77)
+
     private func plan(target: AppInfo? = nil, frontmost: AppInfo? = nil, _ focus: FocusSnapshot) -> DeliveryPlan {
         planDelivery(target: target, frontmost: frontmost, focus: focus)
+    }
+
+    private func ownPlan(target: AppInfo? = nil, frontmost: AppInfo?, _ focus: FocusSnapshot) -> DeliveryPlan {
+        planDelivery(target: target, frontmost: frontmost, focus: focus, ownPID: 77)
+    }
+
+    /// N10, after N4 item 2: our own window pastes only into a text box, never sends, and copies when it cannot tell.
+    @Test func n10OwnWindow() {
+        #expect(ownPlan(target: own, frontmost: own, FocusSnapshot(role: "AXTextField")) == .pasteOnly)
+        #expect(ownPlan(target: own, frontmost: own, FocusSnapshot(role: "AXTextArea")) == .pasteOnly)
+        #expect(ownPlan(target: own, frontmost: own, FocusSnapshot(role: "AXButton")) == .copyOnly)
+        #expect(ownPlan(target: own, frontmost: own, FocusSnapshot(readError: -1)) == .copyOnly)
+        #expect(ownPlan(target: own, frontmost: own, FocusSnapshot(role: "AXWebArea")) == .copyOnly)
+        // A password field and secure input still win.
+        #expect(ownPlan(target: own, frontmost: own, FocusSnapshot(role: "AXTextField", subrole: "AXSecureTextField")) == .copyOnly)
+        #expect(ownPlan(target: own, frontmost: own, FocusSnapshot(role: "AXTextField", secureInput: true)) == .copyOnly)
+        // The app changed meanwhile (item 1): copy.
+        #expect(ownPlan(target: chat, frontmost: own, FocusSnapshot(role: "AXTextField")) == .copyOnly)
+        // Other apps are unaffected by the own pid.
+        #expect(ownPlan(target: chat, frontmost: chat, FocusSnapshot(readError: -1)) == .paste)
     }
 
     /// N4 items 1-5, in order.

@@ -203,6 +203,23 @@ public final class HistoryStore: Sendable {
         }
     }
 
+    /// Records with words since `start`, counted by moment (`created_at` carries its own offset, so +00:00 and +08:00
+    /// rows mix), not by string. Characters are those of the polished text only.
+    public func weekSummary(since start: Date) async throws -> WeekSummary {
+        let from = Self.createdAt(start, timeZone: TimeZone(secondsFromGMT: 0)!)
+        return try await pool.read { db in
+            let row = try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) AS n, COALESCE(SUM(audio_seconds), 0) AS seconds,
+                           COALESCE(SUM(LENGTH(final_text)), 0) AS chars
+                    FROM records
+                    WHERE (raw_text != '' OR final_text != '') AND julianday(created_at) >= julianday(?)
+                    """, arguments: [from])
+            return WeekSummary(seconds: row?["seconds"] ?? 0, characters: row?["chars"] ?? 0, count: row?["n"] ?? 0)
+        }
+    }
+
     /// Matches the original or the final text; `%`, `_` and `\` in the query are literal.
     public func search(_ query: String, limit: Int = 50) async throws -> [HistoryRecord] {
         let escaped = query.replacingOccurrences(of: "\\", with: "\\\\")

@@ -32,10 +32,28 @@ public struct Problem: Sendable, Equatable, Identifiable {
     }
 
     public var kind: Kind
-    /// "What happened: what to do".
-    public var text: String
+    /// What happened (and, when no button helps, what to do).
+    public var message: String
+    /// The "click here to ..." half of a menu line; empty when there is nothing to click.
+    public var menuHint: String
+    /// What the button says in the window; nil when there is no action.
+    public var buttonTitle: String?
     public var action: Action?
     public var id: Int { kind.rawValue }
+
+    public init(kind: Kind, message: String, menuHint: String = "", buttonTitle: String? = nil, action: Action? = nil) {
+        self.kind = kind
+        self.message = message
+        self.menuHint = menuHint
+        self.buttonTitle = buttonTitle
+        self.action = action
+    }
+
+    /// The menu line: "what happened: what to do".
+    public var text: String { menuHint.isEmpty ? message : "\(message)：\(menuHint)" }
+
+    /// Problems that stop Distill from working: the ones the window shows and the menu bar dot marks.
+    public var affectsUse: Bool { kind.lightsMenuBarDot }
 }
 
 public func shouldShowMenuBarDot(_ problems: [Problem]) -> Bool {
@@ -76,14 +94,14 @@ public struct ProblemInputs: Sendable, Equatable {
 /// The problems in menu order. Wording follows docs/mac-app/design.md section 4.
 public func menuProblems(_ input: ProblemInputs) -> [Problem] {
     var found: [Problem] = []
-    func add(_ kind: Problem.Kind, _ text: String, _ action: Problem.Action? = nil) {
-        found.append(Problem(kind: kind, text: text, action: action))
+    func add(_ kind: Problem.Kind, _ message: String, hint: String = "", button: String? = nil, _ action: Problem.Action? = nil) {
+        found.append(Problem(kind: kind, message: message, menuHint: hint, buttonTitle: button, action: action))
     }
     if !input.accessibilityGranted {
-        add(.accessibility, "没有辅助功能权限，快捷键不能用：点此打开设置", .openAccessibilitySettings)
+        add(.accessibility, "没有辅助功能权限，快捷键不能用", hint: "点此打开设置", button: "打开设置", .openAccessibilitySettings)
     }
     if input.microphoneDenied {
-        add(.microphone, "没有麦克风权限，不能录音：点此打开设置", .openMicrophoneSettings)
+        add(.microphone, "没有麦克风权限，不能录音", hint: "点此打开设置", button: "打开设置", .openMicrophoneSettings)
     }
     if let problem = input.speechProblem {
         add(.speechModel, "语音模型不可用，说完无法识别：\(problem)")
@@ -96,15 +114,15 @@ public func menuProblems(_ input: ProblemInputs) -> [Problem] {
     case .unknown, .available:
         break
     case .unreachable:
-        let lead = "大模型没开，整理会退回原文："
+        let lead = "大模型没开，整理会退回原文"
         switch (ollama && isLocalURL(input.baseURL) ? input.ollama : .none) {
-        case .homebrew: add(.llm, lead + "点此复制启动命令", .copy("brew services start ollama"))
-        case .app: add(.llm, lead + "点此打开 Ollama", .openOllamaApp)
-        case .none: add(.llm, lead + "连不上 \(input.baseURL)，请先启动它")
+        case .homebrew: add(.llm, lead, hint: "点此复制启动命令", button: "复制启动命令", .copy("brew services start ollama"))
+        case .app: add(.llm, lead, hint: "点此打开 Ollama", button: "打开 Ollama", .openOllamaApp)
+        case .none: add(.llm, lead + "：连不上 \(input.baseURL)，请先启动它")
         }
     case .modelMissing(let name):
         if ollama {
-            add(.llm, "找不到模型 \(name)：点此复制下载命令", .copy("ollama pull \(name)"))
+            add(.llm, "找不到模型 \(name)", hint: "点此复制下载命令", button: "复制下载命令", .copy("ollama pull \(name)"))
         } else {
             add(.llm, "找不到模型 \(name)：请在 \(input.baseURL) 的服务里加载它")
         }
@@ -113,7 +131,7 @@ public func menuProblems(_ input: ProblemInputs) -> [Problem] {
         add(.history, problem)
     }
     if input.notificationsDenied {
-        add(.notifications, "没有通知权限，整理失败时不会提醒你：点此打开设置", .openNotificationSettings)
+        add(.notifications, "没有通知权限，整理失败时不会提醒你", hint: "点此打开设置", button: "打开设置", .openNotificationSettings)
     }
     return found
 }

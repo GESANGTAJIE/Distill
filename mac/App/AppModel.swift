@@ -66,6 +66,8 @@ final class AppModel {
     @ObservationIgnored private let pipeline: Pipeline
     @ObservationIgnored private let vadModel: URL
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
+    @ObservationIgnored private var historyFailure: String?
+    @ObservationIgnored private var mainWindow: MainWindowController?
 
     init() {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -82,6 +84,7 @@ final class AppModel {
         } catch {
             log.error("历史库打不开：\(error.localizedDescription, privacy: .public)")
             history = nil
+            historyFailure = error.localizedDescription
             sink = UnavailableHistory()
             historyProblem = "历史库打不开，这次的话不会存入历史：\(error.localizedDescription)"
         }
@@ -192,7 +195,7 @@ final class AppModel {
             if let notice = summary.successNotice { feedback.notify(title: notice.title, body: notice.body) }
             if let notice = summary.failureNotice { feedback.notify(title: notice.title, body: notice.body) }
             log.info("找回完成：\(summary.recovered.count) 段成功，\(summary.failed) 段失败")
-            refreshRecent()
+            historyChanged()
         }
     }
 
@@ -249,20 +252,39 @@ final class AppModel {
         } else {
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             activity = nil
-            refreshRecent()
+            historyChanged()
         }
     }
 
     // MARK: Menu data
 
     func refreshMenuData() {
+        refreshSystemStatus()
+        historyChanged()
+    }
+
+    /// Permissions, Ollama, the model service, the devices and the notification permission.
+    func refreshSystemStatus() {
         devices = AudioDevices.inputs()
         let microphone = SystemChecks.microphoneStatus()
         microphoneDenied = microphone == .denied || microphone == .restricted
         ollama = OllamaInstall.detect()
         dictation.refreshLLMHealth()
-        refreshRecent()
         Task { await refreshNotificationStatus() }
+    }
+
+    /// The history changed (a dictation ended, a recording was recovered, the menu opened): the menu and the window
+    /// both read it again. Every place that changes the history calls this one.
+    private func historyChanged() {
+        refreshRecent()
+        mainWindow?.model.refresh()
+    }
+
+    /// The default mode, from the menu or the window: saved, and the model service checked again for it.
+    func setMode(_ mode: PolishMode) {
+        guard settings.settings.output.mode != mode else { return }
+        settings.update { $0.output.mode = mode }
+        dictation.refreshLLMHealth()
     }
 
     private func refreshNotificationStatus() async {
@@ -274,7 +296,7 @@ final class AppModel {
         Task {
             do {
                 let rows = try await history.recent(limit: 30)
-                recent = rows.compactMap(Self.recentItem).prefix(10).map { $0 }
+                recent = RecordDisplay.withWords(rows, limit: 10).compactMap(Self.recentItem)
             } catch {
                 log.error("读取最近记录失败：\(error.localizedDescription, privacy: .public)")
             }
@@ -282,11 +304,9 @@ final class AppModel {
     }
 
     private static func recentItem(_ record: HistoryRecord) -> RecentItem? {
-        guard let id = record.id else { return nil }
-        let text = record.finalText.isEmpty ? record.rawText : record.finalText
-        guard let first = text.split(whereSeparator: \.isNewline).first else { return nil }
-        let title = first.count > 30 ? String(first.prefix(30)) + "…" : String(first)
-        return RecentItem(id: id, title: title, time: timeLabel(record.createdAt), text: text)
+        guard let id = record.id, let first = RecordDisplay.firstLine(of: record) else { return nil }
+        let title = first.count > 30 ? String(first.prefix(30)) + "…" : first
+        return RecentItem(id: id, title: title, time: timeLabel(record.createdAt), text: RecordDisplay.text(of: record))
     }
 
     private static func timeLabel(_ createdAt: String) -> String {
@@ -299,6 +319,26 @@ final class AppModel {
     func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// The main window, to the front: from launch, the Dock icon, the menu and the overlay's buttons.
+    func openMainWindow() {
+        if mainWindow == nil {
+            let model = WindowModel(
+                settings: settings, history: history, historyFailure: historyFailure, problems: { [unowned self] in problems },
+                actions: WindowActions(
+                    run: { [unowned self] in run($0) }, pressTrigger: { [unowned self] in pressTriggerFromWindow() },
+                    setMode: { [unowned self] in setMode($0) }, refreshSystem: { [unowned self] in refreshSystemStatus() }))
+            mainWindow = MainWindowController(model: model)
+        }
+        mainWindow?.show()
+    }
+
+    /// The same as pressing the hotkey once. The target is Distill itself, so the words are only copied (N10).
+    private func pressTriggerFromWindow() {
+        let now = ProcessInfo.processInfo.systemUptime
+        dictation.handle(.triggerDown, at: now)
+        dictation.handle(.triggerUp, at: now + 0.01)
     }
 
     func openDataFolder() {

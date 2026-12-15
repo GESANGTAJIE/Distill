@@ -8,6 +8,7 @@ import os
 private final class EventLog: Sendable {
     private let lines = OSAllocatedUnfairLock<[String]>(initialState: [])
     func add(_ line: String) { lines.withLock { $0.append(line) } }
+    func reset() { lines.withLock { $0.removeAll() } }
     var all: [String] { lines.withLock { $0 } }
 }
 
@@ -84,12 +85,12 @@ private final class FakeKeys: KeyPoster {
         keys = FakeKeys(log: log)
     }
 
-    private func makeDelivery() -> Delivery {
+    private func makeDelivery(ownPID: Int32 = 99999) -> Delivery {
         let log = log, gates = gates
         return Delivery(
             pasteboard: board, keys: keys,
             frontmost: { [focusBox] in focusBox.frontmost }, focus: { [focusBox] in focusBox.focus },
-            settings: { [outputBox] in outputBox.value },
+            settings: { [outputBox] in outputBox.value }, ownPID: ownPID,
             sleep: { ms in
                 log.add("sleep \(ms)")
                 if let gate = await MainActor.run(body: { gates.byMs[ms] }) { await gate.pass() }
@@ -175,6 +176,30 @@ private final class FakeKeys: KeyPoster {
         focusBox.focus = FocusSnapshot(role: "AXButton")
         #expect(await makeDelivery().deliver("x", to: chat, autoSend: true, sendKey: .enter) == .copied)
         #expect(!log.all.contains { $0.hasPrefix("key") })
+    }
+
+    /// N10: in Distill's own window, whatever the auto-send settings say, only Command-V is pressed.
+    @Test func ownWindowTextBoxGetsAPasteAndNeverTheSendKey() async {
+        focusBox.frontmost = AppInfo(name: "Distill", bundleID: "app.distill", pid: 77)
+        let own = AppInfo(name: "Distill", bundleID: "app.distill", pid: 77)
+        for key in [SendKey.enter, .cmdEnter] {
+            log.reset()
+            let status = await makeDelivery(ownPID: 77).deliver("你好", to: own, autoSend: true, sendKey: key)
+            #expect(status == .pasted)
+            let keysPressed = log.all.filter { $0.hasPrefix("key ") }
+            #expect(keysPressed == ["key 9 command=true"])
+        }
+    }
+
+    @Test func ownWindowWithoutATextBoxOnlyCopies() async {
+        let own = AppInfo(name: "Distill", bundleID: "app.distill", pid: 77)
+        focusBox.frontmost = own
+        for focus in [FocusSnapshot(role: "AXButton"), FocusSnapshot(readError: -1), FocusSnapshot(role: "AXWebArea")] {
+            focusBox.focus = focus
+            log.reset()
+            #expect(await makeDelivery(ownPID: 77).deliver("x", to: own, autoSend: true, sendKey: .enter) == .copied)
+            #expect(log.all.allSatisfy { !$0.hasPrefix("key ") })
+        }
     }
 
     @Test func aFailedKeyPressFallsBackToCopy() async {

@@ -10,12 +10,12 @@ import Testing
         return menuProblems(input)
     }
 
-    @Test func nothingWrongMeansNoProblems() {
+    @Test func nothingWrongMeansNoProblems() throws {
         #expect(problems { _ in }.isEmpty)
         #expect(problems { $0.llm = .unknown }.isEmpty)
     }
 
-    @Test func theOrderIsAccessibilityMicrophoneModelPythonLLMHistory() {
+    @Test func theOrderIsAccessibilityMicrophoneModelPythonLLMHistory() throws {
         let all = problems {
             $0.historyProblem = "历史库打不开"
             $0.llm = .unreachable
@@ -28,16 +28,16 @@ import Testing
         #expect(all.map(\.id) == Array(0..<6))
     }
 
-    @Test func permissionsOpenTheirSettings() {
+    @Test func permissionsOpenTheirSettings() throws {
         let all = problems {
             $0.accessibilityGranted = false
             $0.microphoneDenied = true
         }
-        #expect(all[0].action == .openAccessibilitySettings && all[0].text == "没有辅助功能权限，快捷键不能用：点此打开设置")
-        #expect(all[1].action == .openMicrophoneSettings)
+        #expect(try all.element(0).action == .openAccessibilitySettings && all.element(0).text == "没有辅助功能权限，快捷键不能用：点此打开设置")
+        #expect(try all.element(1).action == .openMicrophoneSettings)
     }
 
-    @Test func unreachableOllamaOffersTheRightRemedy() {
+    @Test func unreachableOllamaOffersTheRightRemedy() throws {
         let brew = problems { $0.llm = .unreachable; $0.ollama = .homebrew }
         #expect(brew.first?.text == "大模型没开，整理会退回原文：点此复制启动命令")
         #expect(brew.first?.action == .copy("brew services start ollama"))
@@ -49,7 +49,7 @@ import Testing
         #expect(none.first?.action == nil)
     }
 
-    @Test func anotherBackendOrARemoteAddressHasNoAction() {
+    @Test func anotherBackendOrARemoteAddressHasNoAction() throws {
         let other = problems {
             $0.llm = .unreachable
             $0.backend = .openai
@@ -61,7 +61,7 @@ import Testing
         #expect(remote.first?.action == nil)
     }
 
-    @Test func aMissingModelOffersThePullCommandForOllama() {
+    @Test func aMissingModelOffersThePullCommandForOllama() throws {
         let ollama = problems { $0.llm = .modelMissing("qwen2.5:7b") }
         #expect(ollama.first?.text == "找不到模型 qwen2.5:7b：点此复制下载命令")
         #expect(ollama.first?.action == .copy("ollama pull qwen2.5:7b"))
@@ -69,7 +69,7 @@ import Testing
         #expect(other.first?.action == nil)
     }
 
-    @Test func theNotificationProblemComesLastWithItsText() {
+    @Test func theNotificationProblemComesLastWithItsText() throws {
         let all = problems { $0.notificationsDenied = true; $0.historyProblem = "历史库打不开" }
         #expect(all.map(\.kind) == [.history, .notifications])
         #expect(all.last?.text == "没有通知权限，整理失败时不会提醒你：点此打开设置")
@@ -77,14 +77,14 @@ import Testing
         #expect(problems { _ in }.isEmpty)
     }
 
-    @Test func onlyNotificationsDoesNotLightTheDot() {
+    @Test func onlyNotificationsDoesNotLightTheDot() throws {
         #expect(!shouldShowMenuBarDot(problems { $0.notificationsDenied = true }))
         #expect(!shouldShowMenuBarDot([]))
         #expect(shouldShowMenuBarDot(problems { $0.notificationsDenied = true; $0.microphoneDenied = true }))
         #expect(shouldShowMenuBarDot(problems { $0.llm = .unreachable }))
     }
 
-    @Test func installDetectionLooksAtTheUsualPaths() {
+    @Test func installDetectionLooksAtTheUsualPaths() throws {
         #expect(OllamaInstall.detect { $0 == "/opt/homebrew/opt/ollama" } == .homebrew)
         #expect(OllamaInstall.detect { $0 == "/usr/local/opt/ollama" } == .homebrew)
         #expect(OllamaInstall.detect { $0 == "/Applications/Ollama.app" } == .app)
@@ -92,7 +92,30 @@ import Testing
         #expect(OllamaInstall.detect { _ in false } == .none)
     }
 
-    @Test func theReportListsProblemsAndRecords() {
+    /// The window shows `message` and `buttonTitle`; the menu joins `message` and `menuHint` into the old sentence.
+    @Test func theMenuLineIsTheMessageAndTheHintJoined() throws {
+        let access = problems { $0.accessibilityGranted = false }.first
+        #expect(access?.message == "没有辅助功能权限，快捷键不能用")
+        #expect(access?.menuHint == "点此打开设置" && access?.buttonTitle == "打开设置")
+        #expect(access?.text == "没有辅助功能权限，快捷键不能用：点此打开设置")
+        let brew = problems { $0.llm = .unreachable; $0.ollama = .homebrew }.first
+        #expect(brew?.buttonTitle == "复制启动命令" && brew?.message == "大模型没开，整理会退回原文")
+        let app = problems { $0.llm = .unreachable; $0.ollama = .app }.first
+        #expect(app?.buttonTitle == "打开 Ollama")
+        let pull = problems { $0.llm = .modelMissing("qwen2.5:7b") }.first
+        #expect(pull?.buttonTitle == "复制下载命令" && pull?.message == "找不到模型 qwen2.5:7b")
+        // Without a remedy there is no button, and the whole sentence is the message.
+        let none = problems { $0.llm = .unreachable }.first
+        #expect(none?.buttonTitle == nil && none?.menuHint == "" && none?.text == none?.message)
+        #expect(problems { $0.pythonRunning = true }.first?.text == "Python 版还在运行，会重复录音：请先退出它")
+    }
+
+    @Test func onlyProblemsThatBreakUseCountForTheWindow() throws {
+        let all = problems { $0.notificationsDenied = true; $0.microphoneDenied = true }
+        #expect(all.map(\.affectsUse) == [true, false])
+    }
+
+    @Test func theReportListsProblemsAndRecords() throws {
         let record = DiagnosticRecord(time: "2026-12-15T10:00:00+08:00", targetBundleID: "com.x", mode: "pyramid", outcome: .sent)
         let text = DiagnosticsReport.text(
             appVersion: "0.1", build: "7", osVersion: "15.7", problems: problems { $0.llm = .unreachable },

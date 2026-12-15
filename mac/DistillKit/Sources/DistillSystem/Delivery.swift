@@ -98,13 +98,14 @@ public final class Delivery: TextDelivery {
     private let focus: @MainActor () -> FocusSnapshot
     private let settings: @MainActor () -> OutputSettings
     private let sleep: @Sendable (Int) async -> Void
+    private let ownPID: Int32
     /// The clipboard restore of the last paste; tests wait on it.
     private(set) var restoreTask: Task<Void, Never>?
 
     public init(
         pasteboard: any Pasteboard, keys: any KeyPoster,
         frontmost: @escaping @MainActor () -> AppInfo?, focus: @escaping @MainActor () -> FocusSnapshot,
-        settings: @escaping @MainActor () -> OutputSettings,
+        settings: @escaping @MainActor () -> OutputSettings, ownPID: Int32 = ProcessInfo.processInfo.processIdentifier,
         sleep: @escaping @Sendable (Int) async -> Void = { ms in try? await Task.sleep(for: .milliseconds(ms)) }
     ) {
         self.pasteboard = pasteboard
@@ -112,13 +113,15 @@ public final class Delivery: TextDelivery {
         self.frontmost = frontmost
         self.focus = focus
         self.settings = settings
+        self.ownPID = ownPID
         self.sleep = sleep
     }
 
     public func frontmostApp() -> AppInfo? { frontmost() }
 
     public func deliver(_ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey) async -> DeliveryStatus {
-        if planDelivery(target: target, frontmost: frontmost(), focus: focus()) == .copyOnly { return copy(text) }
+        let plan = planDelivery(target: target, frontmost: frontmost(), focus: focus(), ownPID: ownPID)
+        if plan == .copyOnly { return copy(text) }
         let output = settings()
         do {
             let saved = output.restoreClipboard ? pasteboard.snapshot() : nil
@@ -128,7 +131,8 @@ public final class Delivery: TextDelivery {
             await sleep(output.pasteDelayMs)
             var status = DeliveryStatus.pasted
             // Cancelled while waiting: the text is in, but the send key must not follow.
-            if !Task.isCancelled, autoSend {
+            // In Distill's own window (N10) the words are only pasted, whatever the settings say.
+            if !Task.isCancelled, autoSend, plan == .paste {
                 try keys.press(keyCode: KeyCode.returnKey, command: sendKey == .cmdEnter)
                 status = .sent
             }
