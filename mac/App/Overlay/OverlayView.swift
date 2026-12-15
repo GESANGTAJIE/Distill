@@ -4,14 +4,15 @@ import SwiftUI
 
 private struct WidthKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+    // Other parts of the tree contribute the default 0 after the real measurement, so the widest value wins.
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 private struct RGB: Sendable {
     var r: Double, g: Double, b: Double
 
     init(_ name: String) {
-        let color = NSColor(named: name)?.usingColorSpace(.sRGB) ?? .white
+        let color = (NSColor(named: name) ?? .white).usingColorSpace(.sRGB) ?? .white
         (r, g, b) = (Double(color.redComponent), Double(color.greenComponent), Double(color.blueComponent))
     }
 
