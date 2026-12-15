@@ -49,6 +49,8 @@ extension Font {
     static let body13 = Font.system(size: TextSize.body)
     static let title3 = Font.system(size: TextSize.title3, weight: .semibold)
     static let title1 = Font.system(size: TextSize.title1, weight: .semibold)
+    /// Running text that is read, not scanned: the words of a record.
+    static let read = Font.system(size: TextSize.title3)
     static let hero = Font.system(size: TextSize.hero, weight: .semibold)
 }
 

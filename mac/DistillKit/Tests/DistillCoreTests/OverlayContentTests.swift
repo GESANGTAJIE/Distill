@@ -199,14 +199,26 @@ import Testing
             (.noText, "没识别到内容，没有发送"),
             (.recognitionFailed, "识别出错，没有发送"),
             (.tooShort, "太短了，没有录上"),
-            (.backgroundSound(recordID: 1), "没听清，没有发送。原文在历史里"),
-            (.clipboardFailed(recordID: 1), "出错了，没有发送。文字在历史里"),
         ]
         for (notice, text) in cases {
             let c = try idle(notice)
             #expect(c.graphic == .warning && c.text == text)
-            #expect(c.action == nil, "the view button waits for the main window: \(text)")
+            #expect(c.action == nil, "no record to show: \(text)")
         }
+    }
+
+    @Test func viewButtonOpensTheRecord() throws {
+        for (notice, text) in [
+            (Notice.backgroundSound(recordID: 5), "没听清，没有发送。原文在历史里"),
+            (.clipboardFailed(recordID: 5), "出错了，没有发送。文字在历史里"),
+        ] {
+            let c = try idle(notice)
+            #expect(c.graphic == .warning && c.text == text)
+            #expect(c.action == OverlayContent.ActionButton(kind: .view(recordID: 5), title: "查看"))
+        }
+        // Without a record in the history there is nothing to open, and the text does not promise one.
+        #expect(try idle(.backgroundSound(recordID: nil)).action == nil)
+        #expect(try idle(.clipboardFailed(recordID: nil)).action == nil)
     }
 
     @Test func buttonsOnNotices() throws {

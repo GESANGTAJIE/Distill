@@ -24,6 +24,8 @@ final class LiveOverlaySource: OverlaySource {
     private let dictation: Dictation
     private let microphone: Microphone
     private let settings: SettingsStore
+    /// Opens the main window on a record of the history; set by the app once everything is built.
+    var openRecord: (Int64) -> Void = { _ in }
 
     init(dictation: Dictation, microphone: Microphone, settings: SettingsStore) {
         self.dictation = dictation
@@ -51,6 +53,7 @@ final class LiveOverlaySource: OverlaySource {
         case .recover: dictation.recover()
         case .checkMicrophone: SystemChecks.openSettings(.soundInput)
         case .openMicrophoneSettings: SystemChecks.openSettings(.microphone)
+        case .view(let recordID): openRecord(recordID)
         case .switchMicrophone: break
         }
     }

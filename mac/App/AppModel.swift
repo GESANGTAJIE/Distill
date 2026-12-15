@@ -59,6 +59,8 @@ final class AppModel {
     @ObservationIgnored private let feedback: Feedback
     @ObservationIgnored private let hotkey: Hotkey
     @ObservationIgnored private let history: HistoryStore?
+    @ObservationIgnored private let historyServices: HistoryServices?
+    @ObservationIgnored private let player = AVRecordingPlayer()
     @ObservationIgnored private let overlay: OverlayController
     @ObservationIgnored private let overlayDemo: OverlayDemoPlayer
     @ObservationIgnored private let diagnostics: DiagnosticsFile
@@ -121,6 +123,11 @@ final class AppModel {
         self.journal = journal
         let pipeline = Pipeline(transcriber: transcriber, polisher: polisher)
         self.pipeline = pipeline
+        historyServices = history.map { store in
+            HistoryServices(
+                store: store, pending: PendingDeletions(store: store),
+                repolisher: Repolisher(store: store, pipeline: pipeline, settings: { settings.settings }))
+        }
         let dictation = Dictation(
             recorder: microphone, delivery: delivery, feedback: feedback, history: sink,
             pipeline: pipeline, settings: { settings.settings },
@@ -133,6 +140,12 @@ final class AppModel {
         let overlay = OverlayController(source: live)
         self.overlay = overlay
         overlayDemo = OverlayDemoPlayer(controller: overlay, live: live)
+
+        // Everything is built: the pieces can now call back into the model.
+        live.openRecord = { [unowned self] id in openRecord(id) }
+        historyServices?.pending.onChange = { [unowned self] in historyChanged() }
+        historyServices?.pending.onKept = { [unowned self] kept in deletionKept(kept) }
+        historyServices?.repolisher.onChange = { [unowned self] in historyChanged() }
     }
 
     func start() {
@@ -157,7 +170,11 @@ final class AppModel {
         // A recording in progress goes to the disk before the process ends (quit from the menu, logout, shutdown).
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) {
             [weak self] _ in
-            MainActor.assumeIsolated { self?.dictation.prepareToQuit() }
+            MainActor.assumeIsolated {
+                self?.dictation.prepareToQuit()
+                // Whatever was deleted in the last six seconds is really deleted before the process ends.
+                self?.historyServices?.pending.commitNow()
+            }
         }
         NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) {
             [weak self] _ in
@@ -249,6 +266,8 @@ final class AppModel {
                     options: .userInitiatedAllowingIdleSystemSleep, reason: "录音和整理")
             }
             overlayDemo.stop()
+            // The speaker's sound would be recorded with the voice.
+            mainWindow?.model.historyPage.stopPlayback()
         } else {
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             activity = nil
@@ -295,7 +314,7 @@ final class AppModel {
         guard let history else { return }
         Task {
             do {
-                let rows = try await history.recent(limit: 30)
+                let rows = try await history.recent(limit: 30, excluding: historyServices?.pending.hidden ?? [])
                 recent = RecordDisplay.withWords(rows, limit: 10).compactMap(Self.recentItem)
             } catch {
                 log.error("读取最近记录失败：\(error.localizedDescription, privacy: .public)")
@@ -322,16 +341,48 @@ final class AppModel {
     }
 
     /// The main window, to the front: from launch, the Dock icon, the menu and the overlay's buttons.
-    func openMainWindow() {
+    @discardableResult
+    func openMainWindow() -> WindowModel? {
         if mainWindow == nil {
             let model = WindowModel(
-                settings: settings, history: history, historyFailure: historyFailure, problems: { [unowned self] in problems },
+                settings: settings, services: historyServices, historyFailure: historyFailure, player: player,
+                problems: { [unowned self] in problems },
                 actions: WindowActions(
                     run: { [unowned self] in run($0) }, pressTrigger: { [unowned self] in pressTriggerFromWindow() },
-                    setMode: { [unowned self] in setMode($0) }, refreshSystem: { [unowned self] in refreshSystemStatus() }))
+                    setMode: { [unowned self] in setMode($0) }, refreshSystem: { [unowned self] in refreshSystemStatus() },
+                    copy: { [unowned self] in copy($0) },
+                    windowClosed: { [unowned self] in
+                        if let pending = historyServices?.pending { Task { await pending.commit() } }
+                    },
+                    isRecording: { [unowned self] in dictation.phase == .starting || dictation.phase == .recording }))
             mainWindow = MainWindowController(model: model)
         }
         mainWindow?.show()
+        return mainWindow?.model
+    }
+
+    /// The history page on this record: from the overlay's "查看" button.
+    func openRecord(_ id: Int64) {
+        openMainWindow()?.open(recordID: id)
+    }
+
+    func openHistory() {
+        openMainWindow()?.go(.history)
+    }
+
+    /// Command-F: the history page with the cursor in the search box.
+    func findInHistory() {
+        openMainWindow()?.focusSearch()
+    }
+
+    /// Records the app could not delete are back in the lists. The window says why; with no window, a notification does.
+    private func deletionKept(_ kept: [Int64: String]) {
+        log.error("没有删掉 \(kept.count) 条记录")
+        if let page = mainWindow?.model, page.isOpen {
+            page.historyPage.noteDeletionFailure(kept)
+        } else {
+            feedback.notify(title: "有记录没有删掉", body: kept.sorted { $0.key < $1.key }.first?.value ?? "")
+        }
     }
 
     /// The same as pressing the hotkey once. The target is Distill itself, so the words are only copied (N10).

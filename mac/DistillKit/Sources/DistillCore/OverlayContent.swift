@@ -16,6 +16,8 @@ public struct OverlayContent: Sendable, Equatable {
 
     public enum ActionKind: Sendable, Equatable {
         case recover, checkMicrophone, openMicrophoneSettings, switchMicrophone
+        /// Opens the main window on this record of the history.
+        case view(recordID: Int64)
     }
 
     public struct ActionButton: Sendable, Equatable {
@@ -142,8 +144,8 @@ extension OverlayContent {
             case .recover: ActionButton(kind: .recover, title: "恢复")
             case .checkMicrophone: ActionButton(kind: .checkMicrophone, title: "查麦克风")
             case .openMicrophoneSettings: ActionButton(kind: .openMicrophoneSettings, title: "去打开")
-            // The history page arrives with the main window (M3).
-            case .view, nil: nil
+            case .view(let recordID): ActionButton(kind: .view(recordID: recordID), title: "查看")
+            case nil: nil
             }
         return OverlayContent(
             graphic: graphic, text: notice.text, time: nil, action: action, showsCancel: false, showsFinish: false,

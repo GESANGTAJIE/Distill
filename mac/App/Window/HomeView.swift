@@ -113,13 +113,17 @@ struct HomeView: View {
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     ListRow(isLast: index == rows.count - 1) {
-                        // The state is never cut. When the line is too long the words give way first, then the app name.
-                        ViewThatFits(in: .horizontal) {
-                            recentLine(row, capped: false)
-                            recentLine(row, capped: true)
+                        Button { model.open(recordID: row.id) } label: {
+                            // The state is never cut. When the line is too long the words give way first, then the app name.
+                            ViewThatFits(in: .horizontal) {
+                                recentLine(row, capped: false)
+                                recentLine(row, capped: true)
+                            }
+                            .padding(.horizontal, Space.s2)
+                            .accessibilityElement(children: .combine)
                         }
-                        .padding(.horizontal, Space.s2)
-                        .accessibilityElement(children: .combine)
+                        .buttonStyle(RecentRowStyle())
+                        .accessibilityHint("在历史里打开")
                     }
                 }
             }
@@ -143,5 +147,22 @@ struct HomeView: View {
             }
             .font(.callout).foregroundStyle(Palette.text2)
         }
+    }
+}
+
+/// A line of "recent": plain until the pointer is over it, then filled like a list row.
+private struct RecentRowStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minHeight: 28)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .fill(hovering || configuration.isPressed ? Palette.fill : .clear))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .onHover { hovering = $0 }
+            .animation(Motion.tint(reduceMotion: reduceMotion), value: hovering)
     }
 }

@@ -15,10 +15,17 @@ struct WindowActions {
     /// Permissions, Ollama, notifications, the model service and the devices: read again, so a notice goes away once
     /// the user has fixed what it said.
     var refreshSystem: () -> Void
+    /// Puts text on the clipboard.
+    var copy: @MainActor (String) -> Void
+    /// The window was closed: whatever was deleted and is only waiting for its six seconds is deleted now.
+    var windowClosed: () -> Void
+    /// The microphone is open (starting or recording): playing a recording now would be recorded as well.
+    var isRecording: @MainActor () -> Bool = { false }
 }
 
 enum WindowPage: Hashable {
     case home
+    case history
 }
 
 /// The state behind the main window. Works the same for the real app and for `--window-demo`: the demo only hands it
@@ -26,12 +33,16 @@ enum WindowPage: Hashable {
 @MainActor @Observable
 final class WindowModel {
     let settings: SettingsStore
-    var page = WindowPage.home
+    private(set) var page = WindowPage.home
+    /// The history page: its list, search, chosen record, playing and deleting. Cleared when the window closes.
+    let historyPage: HistoryPageModel
+    /// Set by the menu's Find (and the keyboard): the history page puts the cursor in the search box and clears it.
+    var wantsSearchFocus = false
     private(set) var historyLoad = HistoryLoad.loading
     /// The problem whose copy button was just pressed: it says "已复制" for two seconds.
     private(set) var copiedProblemID: Int?
 
-    @ObservationIgnored private let history: HistoryStore?
+    @ObservationIgnored private let services: HistoryServices?
     @ObservationIgnored private let historyFailure: String?
     @ObservationIgnored private let problemsProvider: () -> [Problem]
     @ObservationIgnored private let actions: WindowActions
@@ -40,12 +51,13 @@ final class WindowModel {
     @ObservationIgnored private var copyTask: Task<Void, Never>?
 
     init(
-        settings: SettingsStore, history: HistoryStore?, historyFailure: String?, problems: @escaping () -> [Problem],
-        actions: WindowActions
+        settings: SettingsStore, services: HistoryServices?, historyFailure: String?, player: any RecordingPlayer,
+        problems: @escaping () -> [Problem], actions: WindowActions
     ) {
         self.settings = settings
-        self.history = history
+        self.services = services
         self.historyFailure = historyFailure
+        historyPage = HistoryPageModel(services: services, failure: historyFailure, player: player, isRecording: actions.isRecording, copy: actions.copy)
         problemsProvider = problems
         self.actions = actions
     }
@@ -71,7 +83,7 @@ final class WindowModel {
     }
 
     /// True while the window is shut and nothing of the model is running.
-    var isIdle: Bool { !isOpen && refreshTask == nil && copyTask == nil }
+    var isIdle: Bool { !isOpen && refreshTask == nil && copyTask == nil && historyPage.isIdle }
 
     func windowClosed() {
         isOpen = false
@@ -80,27 +92,58 @@ final class WindowModel {
         copyTask?.cancel()
         copyTask = nil
         copiedProblemID = nil
+        wantsSearchFocus = false
+        historyPage.windowClosed()
+        actions.windowClosed()
     }
 
-    /// Reads the history again: the window opened or became the current one, a dictation ended, the mode changed.
-    /// Does nothing while the window is closed. Returns when the read is done (the demo waits on it).
+    /// Reads what the current page shows again: the window opened or became the current one, a dictation ended, the
+    /// history changed, the mode changed. Does nothing while the window is closed. Returns when the read is done (the
+    /// demo waits on it).
     @discardableResult
     func refresh() -> Task<Void, Never>? {
         guard isOpen else { return nil }
         refreshTask?.cancel()
-        let task = Task { await load() }
+        let task = Task {
+            switch page {
+            case .home: await load()
+            case .history: _ = await historyPage.reload()?.value
+            }
+        }
         refreshTask = task
         return task
     }
 
+    // MARK: Pages
+
+    func go(_ page: WindowPage) {
+        guard page != self.page else { return }
+        self.page = page
+        if page != .history { historyPage.stopPlayback() }
+        refresh()
+    }
+
+    /// One way to a record, for the home page's lines and the overlay's button: no search, this record chosen.
+    func open(recordID: Int64) {
+        page = .history
+        historyPage.open(recordID: recordID)
+    }
+
+    /// The menu's Find and Command-F: the history page, the cursor in the search box.
+    func focusSearch() {
+        go(.history)
+        wantsSearchFocus = true
+    }
+
     private func load() async {
-        guard let history else {
+        guard let store = services?.store else {
             historyLoad = .failed(historyFailure ?? "历史库没有打开")
             return
         }
         do {
-            async let records = history.recent(limit: 30)
-            async let week = history.weekSummary(since: WeekSummary.weekStart(of: Date()))
+            let hidden = services?.pending.hidden ?? []
+            async let records = store.recent(limit: 30, excluding: hidden)
+            async let week = store.weekSummary(since: WeekSummary.weekStart(of: Date()))
             let loaded = try await (records, week)
             guard !Task.isCancelled else { return }
             historyLoad = .loaded(records: loaded.0, summary: loaded.1)

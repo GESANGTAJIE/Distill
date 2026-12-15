@@ -4,10 +4,44 @@ import os
 
 private let log = Logger(subsystem: "app.distill", category: "window-demo")
 
+/// Plays nothing: it only pretends, with the clock where the picture wants it.
+@MainActor
+private final class DemoPlayer: RecordingPlayer {
+    var isPlaying = false
+    var elapsed: TimeInterval = 0
+    var duration: TimeInterval = 21
+
+    func play(_ file: URL) throws { isPlaying = true }
+    func stop() { isPlaying = false }
+}
+
+private struct DemoTranscriber: Transcriber {
+    let name = "demo"
+    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> String { "" }
+}
+
+/// A model service that never answers (organising stays "in progress") or always fails with a given reason.
+private struct DemoPolisher: Polisher {
+    enum Behavior: Sendable { case stalls, fails(String) }
+    let behavior: Behavior
+
+    func polish(_ text: String, mode: PolishMode, settings: AppSettings) async throws -> PolishedText {
+        switch behavior {
+        case .stalls:
+            try await Task.sleep(for: .seconds(3600))
+            throw CancellationError()
+        case .fails(let reason):
+            throw PolishFailure(reason: reason, model: "demo")
+        }
+    }
+
+    func warmup(settings: AppSettings) async {}
+}
+
 /// `--window-demo <directory>`: the real window, model and views, fed with made-up words (from
 /// docs/mac-app/prototype-data.js), an in-memory settings store and a throw-away history in the temporary folder. Saves
-/// each state of the home page in both appearances and prints the application menu. It starts no hotkey, no microphone
-/// and no `AppModel`, and reads nothing of the user's.
+/// each state of the home page and of the history page in both appearances and prints the application menu. It starts no
+/// hotkey, no microphone, no loudspeaker and no `AppModel`, and reads nothing of the user's.
 @MainActor
 final class WindowDemoExport {
     private enum Records { case normal, none, unreadable, longText }
@@ -63,28 +97,99 @@ final class WindowDemoExport {
         }
     }
 
+    /// The thirteen states of the history page.
+    private enum HistoryScene: CaseIterable {
+        case normal, raw, empty, noMatches, unreadable, longText, errorNoWords, noAudio, organizing, organizingFailed
+        case deletedPending, playing, minWindow
+
+        var slug: String {
+            switch self {
+            case .normal: "normal"
+            case .raw: "raw"
+            case .empty: "empty"
+            case .noMatches: "no-matches"
+            case .unreadable: "unreadable"
+            case .longText: "long-text"
+            case .errorNoWords: "error-no-words"
+            case .noAudio: "no-audio"
+            case .organizing: "organizing"
+            case .organizingFailed: "organizing-failed"
+            case .deletedPending: "deleted-pending"
+            case .playing: "playing"
+            case .minWindow: "min-window"
+            }
+        }
+
+        var size: NSSize { self == .minWindow ? MainWindowController.minimumSize : MainWindowController.defaultSize }
+        var hasRecords: Bool { self != .empty && self != .unreadable }
+        var hasAudio: Bool { self != .noAudio }
+
+        var polisher: DemoPolisher {
+            self == .organizingFailed
+                ? DemoPolisher(behavior: .fails("连不上大模型，Ollama 没有启动")) : DemoPolisher(behavior: .stalls)
+        }
+
+        /// Records added to the usual ones.
+        var extra: [Sample] {
+            switch self {
+            case .normal, .raw, .minWindow:
+                [Sample(day: 0, hour: 9, minute: 40, app: "聊天", status: "cancelled", seconds: 3, raw: "", final: "")]
+            case .errorNoWords:
+                [
+                    Sample(
+                        day: 0, hour: 15, minute: 40, app: "聊天", status: "error", seconds: 8, raw: "", final: "",
+                        error: "识别出错：语音模型没有返回结果")
+                ]
+            case .longText:
+                [
+                    Sample(
+                        day: 0, hour: 15, minute: 30, app: "一个名字特别特别长的聊天应用 Pro Max", status: "pasted", seconds: 140,
+                        raw: WindowDemoExport.longSentence, final: WindowDemoExport.longSentence + "\n" + WindowDemoExport.longSentence,
+                        error: "整理失败：" + String(repeating: "原因也写得很长很长，", count: 8))
+                ]
+            default:
+                []
+            }
+        }
+    }
+
     private let directory: URL
     private(set) var menuLines: [String] = []
 
     init(directory: URL) { self.directory = directory }
 
     /// How many pictures a complete run writes: every state in both appearances.
-    static var pictureCount: Int { Scene.allCases.count * 2 }
+    static var pictureCount: Int { (Scene.allCases.count + HistoryScene.allCases.count) * 2 }
 
-    private static func noActions(_ settings: SettingsStore) -> WindowActions {
+    private static func noActions(_ settings: SettingsStore, windowClosed: @escaping () -> Void = {}) -> WindowActions {
         WindowActions(
-            run: { _ in }, pressTrigger: {}, setMode: { mode in settings.update { $0.output.mode = mode } }, refreshSystem: {})
+            run: { _ in }, pressTrigger: {}, setMode: { mode in settings.update { $0.output.mode = mode } }, refreshSystem: {},
+            copy: { _ in }, windowClosed: windowClosed)
+    }
+
+    /// The history the history page works on: pending deletions never expire by themselves, and the model service
+    /// stalls or fails as the scene wants.
+    private static func services(_ store: HistoryStore, polisher: DemoPolisher = DemoPolisher(behavior: .stalls)) -> HistoryServices {
+        HistoryServices(
+            store: store, pending: PendingDeletions(store: store, schedule: { _, _ in {} }),
+            repolisher: Repolisher(
+                store: store, pipeline: Pipeline(transcriber: DemoTranscriber(), polisher: polisher), settings: { AppSettings() }))
+    }
+
+    private static func scratchDirectory() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("distill-window-demo-\(UUID().uuidString)")
     }
 
     /// The window's life, step by step. Each line is `名称：通过` or `名称：不通过`; the caller fails on any of the latter.
     func checkLifecycle() async -> [(name: String, passed: Bool)] {
         var results: [(String, Bool)] = []
-        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("distill-window-demo-\(UUID().uuidString)")
+        let scratch = Self.scratchDirectory()
         defer { try? FileManager.default.removeItem(at: scratch) }
         guard let history = try? HistoryStore(directory: scratch) else { return [("历史库建不起来", false)] }
         let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
         let model = WindowModel(
-            settings: settings, history: history, historyFailure: nil, problems: { [] }, actions: Self.noActions(settings))
+            settings: settings, services: Self.services(history), historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings))
         let controller = MainWindowController(model: model, autosaveName: nil)
 
         controller.show()
@@ -131,6 +236,136 @@ final class WindowDemoExport {
                 && f.minX == tooSmall.minX && f.maxY == tooSmall.maxY
         ))
         small.close()
+        return results + (await checkHistoryLifecycle())
+    }
+
+    /// What the history page leaves running (a playing recording, a waiting search) and where the keyboard goes.
+    private func checkHistoryLifecycle() async -> [(name: String, passed: Bool)] {
+        var results: [(String, Bool)] = []
+        let scratch = Self.scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        guard let store = try? HistoryStore(directory: scratch), (try? await Self.fill(store, extra: [], withAudio: true)) != nil else {
+            return [("历史页自查的历史库建不起来", false)]
+        }
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        let services = Self.services(store)
+        let player = DemoPlayer()
+        let model = WindowModel(
+            settings: settings, services: services, historyFailure: nil, player: player, problems: { [] },
+            actions: Self.noActions(settings) { Task { await services.pending.commit() } })
+        let controller = MainWindowController(model: model, autosaveName: nil)
+
+        // Playing, then closing the window.
+        model.go(.history)
+        controller.show()
+        await model.refresh()?.value
+        model.historyPage.togglePlayback()
+        results.append(("播放前提：开始后确实在播放", player.isPlaying && model.historyPage.playing != nil))
+        controller.close()
+        try? await Task.sleep(for: .milliseconds(300))
+        results.append(("播放中关窗口，播放停止", !player.isPlaying && model.historyPage.playing == nil))
+        results.append(("播放中关窗口，模型空闲", model.isIdle))
+
+        // Searching, then closing the window before the search has run.
+        controller.show()
+        await model.refresh()?.value
+        model.historyPage.setQuery("PR")
+        results.append(("搜索前提：搜索在等待中", !model.historyPage.isIdle))
+        controller.close()
+        try? await Task.sleep(for: .milliseconds(500))
+        results.append(("搜索中关窗口，模型空闲", model.isIdle && model.historyPage.records.isEmpty))
+
+        // Deleting, then closing the window within the six seconds.
+        controller.show()
+        await model.refresh()?.value
+        let doomed = model.historyPage.selectedID
+        model.historyPage.deleteSelected()
+        results.append(("删除前提：记录在等待删除", doomed != nil && services.pending.hidden == Set([doomed].compactMap { $0 })))
+        controller.close()
+        try? await Task.sleep(for: .milliseconds(500))
+        var gone = false
+        if let doomed {
+            do { gone = try await store.record(id: doomed) == nil } catch { log.error("自查读不到记录：\(error.localizedDescription, privacy: .public)") }
+        }
+        results.append(("删除后关窗口，记录真的删了", gone && services.pending.hidden.isEmpty))
+
+        // Command-F: the cursor goes into the search box. From the home page, to be sure the page switches too.
+        model.go(.home)
+        controller.show()
+        try? await Task.sleep(for: .milliseconds(500))
+        func searchBoxHasFocus() -> Bool {
+            guard let editor = controller.window?.firstResponder as? NSTextView, editor.isFieldEditor else { return false }
+            return (editor.delegate as? NSTextField)?.placeholderString == "搜索说过的话"
+        }
+        results.append(("查找前提：光标还不在搜索框", !searchBoxHasFocus()))
+        model.focusSearch()
+        try? await Task.sleep(for: .milliseconds(600))
+        results.append(("⌘F 后焦点在搜索框", model.page == .history && searchBoxHasFocus()))
+        controller.close()
+        return results + (await checkKeyboard(store: store, services: services, settings: settings))
+    }
+
+    /// Real events through the window, the way the keyboard reaches the history page: a click on a row, the down arrow,
+    /// delete, and Escape in the search box.
+    private func checkKeyboard(store: HistoryStore, services: HistoryServices, settings: SettingsStore) async -> [(name: String, passed: Bool)] {
+        let model = WindowModel(
+            settings: settings, services: services, historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings))
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        model.go(.history)
+        controller.show()
+        await model.refresh()?.value
+        try? await Task.sleep(for: .milliseconds(500))
+        guard let window = controller.window, let content = window.contentView else { return [("键盘自查：没有窗口", false)] }
+        let page = model.historyPage
+        func click(x: CGFloat, y: CGFloat) {
+            let point = NSPoint(x: x, y: content.bounds.height - y)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                guard let event = NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                window.sendEvent(event)
+            }
+        }
+        func press(_ keyCode: UInt16, _ character: String) {
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                guard let event = NSEvent.keyEvent(
+                    with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: character, charactersIgnoringModifiers: character,
+                    isARepeat: false, keyCode: keyCode) else { continue }
+                window.sendEvent(event)
+            }
+        }
+        var results: [(String, Bool)] = []
+        let first = page.selectedID
+        log.info("键盘自查：窗口内容 \(content.bounds.width) x \(content.bounds.height)，先选中 \(first ?? -1)")
+        // Scan down the list column for a row below the first one.
+        var clicked: Int64?
+        for y in stride(from: 150, to: 600, by: 12) {
+            click(x: 360, y: CGFloat(y))
+            try? await Task.sleep(for: .milliseconds(50))
+            if let now = page.selectedID, now != first { clicked = now; log.info("键盘自查：点 y=\(y) 选中了 \(now)"); break }
+        }
+        results.append(("键盘：点一行真的选中了它", clicked != nil))
+        if let clicked {
+            press(125, String(UnicodeScalar(NSDownArrowFunctionKey)!))
+            try? await Task.sleep(for: .milliseconds(200))
+            results.append(("键盘：点了列表后，↓ 移动选中", page.selectedID != clicked && page.selectedID != nil))
+            let target = page.selectedID
+            press(51, "\u{7f}")  // what the delete key sends
+            try? await Task.sleep(for: .milliseconds(200))
+            results.append(("键盘：⌫ 删除选中的记录（待删除）", target != nil && services.pending.hidden.contains(target!)))
+        }
+        model.focusSearch()
+        try? await Task.sleep(for: .milliseconds(600))
+        page.setQuery("PR")
+        try? await Task.sleep(for: .milliseconds(400))
+        results.append(("键盘前提：Esc 之前搜索框里有字，且焦点在搜索框", page.query == "PR" && (controller.window?.firstResponder as? NSTextView)?.isFieldEditor == true))
+        press(53, "\u{1b}")
+        try? await Task.sleep(for: .milliseconds(300))
+        results.append(("键盘：搜索框里 Esc 清空搜索", page.query.isEmpty))
+        await services.pending.commit()
+        controller.close()
         return results
     }
 
@@ -142,17 +377,21 @@ final class WindowDemoExport {
             log.error("演示图目录建不了：\(error.localizedDescription, privacy: .public)")
             return 0
         }
-        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("distill-window-demo-\(UUID().uuidString)")
+        let scratch = Self.scratchDirectory()
         defer { try? FileManager.default.removeItem(at: scratch) }
         log.info("SwiftUI 自带的菜单栏：\(NSApp.mainMenu?.items.map(\.title).joined(separator: "、") ?? "无", privacy: .public)")
-        menuLines = MainMenu.describe(MainMenu.make(openHome: {}))
+        menuLines = MainMenu.describe(MainMenu.make(.none))
 
         var written = 0
-        var number = 0
         for (index, scene) in Scene.allCases.enumerated() {
             for (appearance, name) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
-                number += 1
                 let file = String(format: "%02d-home-%@-%@.png", index + 1, scene.slug, name)
+                if await shoot(scene, appearance: appearance, file: file, scratch: scratch) { written += 1 }
+            }
+        }
+        for (index, scene) in HistoryScene.allCases.enumerated() {
+            for (appearance, name) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
+                let file = String(format: "%02d-history-%@-%@.png", index + 1, scene.slug, name)
                 if await shoot(scene, appearance: appearance, file: file, scratch: scratch) { written += 1 }
             }
         }
@@ -178,8 +417,8 @@ final class WindowDemoExport {
         }
 
         let model = WindowModel(
-            settings: settings, history: history, historyFailure: failure, problems: { problems },
-            actions: Self.noActions(settings))
+            settings: settings, services: history.map { Self.services($0) }, historyFailure: failure, player: DemoPlayer(),
+            problems: { problems }, actions: Self.noActions(settings))
         let controller = MainWindowController(model: model, autosaveName: nil)
         controller.show()
         guard let window = controller.window else { return false }
@@ -189,6 +428,67 @@ final class WindowDemoExport {
         await model.refresh()?.value
         // Layout, the first draw and the switch of appearance.
         try? await Task.sleep(for: .milliseconds(700))
+        return await save(window, controller: controller, as: file)
+    }
+
+    private func shoot(_ scene: HistoryScene, appearance: NSAppearance.Name, file: String, scratch: URL) async -> Bool {
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        let history: HistoryStore?
+        do {
+            history = scene == .unreadable ? nil : try HistoryStore(directory: scratch.appendingPathComponent(file))
+            if let history, scene.hasRecords { try await Self.fill(history, extra: scene.extra, withAudio: scene.hasAudio) }
+        } catch {
+            log.error("演示用的历史建不起来：\(error.localizedDescription, privacy: .public)")
+            return false
+        }
+        let services = history.map { Self.services($0, polisher: scene.polisher) }
+        let player = DemoPlayer()
+        let model = WindowModel(
+            settings: settings, services: services, historyFailure: history == nil ? "unable to open database file" : nil,
+            player: player, problems: { [] }, actions: Self.noActions(settings))
+        model.go(.history)
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        controller.show()
+        guard let window = controller.window else { return false }
+        window.appearance = NSAppearance(named: appearance)
+        window.setContentSize(scene.size)
+        window.center()
+        await model.refresh()?.value
+
+        let page = model.historyPage
+        var organizing: Task<Void, Never>?
+        switch scene {
+        case .raw:
+            page.showRaw(true)
+        case .noMatches:
+            page.setQuery("不存在的词")
+            await page.settled()
+        case .longText:
+            if let long = page.records.first(where: { ($0.appName ?? "").hasPrefix("一个名字特别") })?.id { page.select(long) }
+        case .errorNoWords:
+            if let id = page.records.first(where: { $0.status == "error" })?.id { page.select(id) }
+        case .organizing, .organizingFailed:
+            if let id = page.selectedID, let services { organizing = services.repolisher.start(id: id, mode: .clean) }
+            if scene == .organizingFailed { await organizing?.value }
+            try? await Task.sleep(for: .milliseconds(100))
+        case .deletedPending:
+            page.deleteSelected()
+            page.deleteSelected()
+            await page.settled()
+        case .playing:
+            player.elapsed = 12
+            page.togglePlayback()
+        default:
+            break
+        }
+        // Layout, the first draw and the switch of appearance.
+        try? await Task.sleep(for: .milliseconds(700))
+        let saved = await save(window, controller: controller, as: file)
+        organizing?.cancel()
+        return saved
+    }
+
+    private func save(_ window: NSWindow, controller: MainWindowController, as file: String) async -> Bool {
         let png = Self.picture(of: window)
         controller.close()
         try? await Task.sleep(for: .milliseconds(100))
@@ -226,7 +526,10 @@ final class WindowDemoExport {
         var raw: String
         var final: String
         var mode = "pyramid"
+        var error: String?
     }
+
+    private nonisolated static let longSentence = String(repeating: "这是一段特别长的话，用来检查单行省略号会不会把右边的应用名和状态挤掉，", count: 6)
 
     private static let samples: [Sample] = [
         Sample(
@@ -251,25 +554,43 @@ final class WindowDemoExport {
             final: "PR整体没问题，有两个地方要改。\n1. API的timeout太短，只有三秒，建议改成十秒。\n2. retry的逻辑没有加backoff，容易把下游打挂。"),
     ]
 
+    /// The home page's records.
     private static func fill(_ store: HistoryStore, _ kind: Records) async throws {
         guard kind != .none else { return }
-        var calendar = Calendar.current
-        calendar.timeZone = .current
         var all = samples
         if kind == .longText {
-            let long = String(repeating: "这是一段特别长的话，用来检查单行省略号会不会把右边的应用名和状态挤掉，", count: 6)
             all.append(
                 Sample(
-                    day: 0, hour: 15, minute: 30, app: "一个名字特别特别长的聊天应用 Pro Max", status: "pasted", seconds: 140, raw: long,
-                    final: long, mode: "clean"))
+                    day: 0, hour: 15, minute: 30, app: "一个名字特别特别长的聊天应用 Pro Max", status: "pasted", seconds: 140,
+                    raw: longSentence, final: longSentence, mode: "clean"))
         }
-        for sample in all {
+        try await insert(all, into: store, withAudio: false)
+    }
+
+    /// The history page's records: the usual ones and a few more. A recording file exists for each (an empty stand-in),
+    /// unless the scene is the one without recordings.
+    private static func fill(_ store: HistoryStore, extra: [Sample], withAudio: Bool) async throws {
+        try await insert(samples + extra, into: store, withAudio: withAudio)
+    }
+
+    private static func insert(_ all: [Sample], into store: HistoryStore, withAudio: Bool) async throws {
+        var calendar = Calendar.current
+        calendar.timeZone = .current
+        try FileManager.default.createDirectory(at: store.audioDirectory, withIntermediateDirectories: true)
+        for (index, sample) in all.enumerated() {
             let day = calendar.date(byAdding: .day, value: -sample.day, to: Date()) ?? Date()
             let at = calendar.date(bySettingHour: sample.hour, minute: sample.minute, second: 0, of: day) ?? day
+            var audioPath: String?
+            if withAudio {
+                let file = store.audioDirectory.appendingPathComponent("demo-\(index).wav")
+                try Data("RIFF".utf8).write(to: file)
+                audioPath = file.path
+            }
             try await store.insert(
                 HistoryRecord(
                     createdAt: HistoryStore.createdAt(at), mode: sample.mode, status: sample.status, rawText: sample.raw,
-                    finalText: sample.final, appName: sample.app, audioSeconds: sample.seconds))
+                    finalText: sample.final, appName: sample.app, audioSeconds: sample.seconds, error: sample.error,
+                    audioPath: audioPath))
         }
     }
 }

@@ -47,6 +47,8 @@ public final class HistoryStore: Sendable {
         let existed = FileManager.default.fileExists(atPath: dbURL.path)
         var configuration = Configuration()
         configuration.busyMode = .timeout(5)
+        // Without this, SQLite only marks a deleted record's space as free and the words stay in the file.
+        configuration.prepareDatabase { db in try db.execute(sql: "PRAGMA secure_delete = ON") }
         pool = try DatabasePool(path: dbURL.path, configuration: configuration)
 
         let version = try pool.read { try Int.fetchOne($0, sql: "PRAGMA user_version") ?? 0 }
@@ -197,10 +199,22 @@ public final class HistoryStore: Sendable {
         }
     }
 
-    public func recent(limit: Int = 20) async throws -> [HistoryRecord] {
-        try await pool.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM records ORDER BY id DESC LIMIT ?", arguments: [limit]).map(Self.record)
+    /// Newest row first (by id: a record that was just recovered is the first). `excluding` are records waiting to be
+    /// deleted.
+    public func recent(limit: Int = 20, excluding: Set<Int64> = []) async throws -> [HistoryRecord] {
+        let exclusion = Self.exclusion(excluding)
+        return try await pool.read { db in
+            try Row.fetchAll(
+                db, sql: "SELECT * FROM records \(exclusion.sql.isEmpty ? "" : "WHERE " + exclusion.sql) ORDER BY id DESC LIMIT ?",
+                arguments: exclusion.arguments + [limit]
+            ).map(Self.record)
         }
+    }
+
+    /// `id NOT IN (...)` for the given ids; empty when there are none.
+    private static func exclusion(_ ids: Set<Int64>) -> (sql: String, arguments: StatementArguments) {
+        guard !ids.isEmpty else { return ("", StatementArguments()) }
+        return ("id NOT IN (\(ids.map { _ in "?" }.joined(separator: ", ")))", StatementArguments(ids.sorted()))
     }
 
     /// Records with words since `start`, counted by moment (`created_at` carries its own offset, so +00:00 and +08:00
@@ -220,17 +234,125 @@ public final class HistoryStore: Sendable {
         }
     }
 
-    /// Matches the original or the final text; `%`, `_` and `\` in the query are literal.
-    public func search(_ query: String, limit: Int = 50) async throws -> [HistoryRecord] {
-        let escaped = query.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
-        let like = "%\(escaped)%"
-        return try await pool.read { db in
+    /// The history page's one query: browsing (empty `query`) and searching. Newest first by the moment of speaking,
+    /// not by id: a recording found again at launch has the newest id and an old time, and `created_at` carries its own
+    /// offset, so rows with +00:00 and +08:00 mix. A search matches the original or the final text, and `%`, `_` and
+    /// `\` in it are literal. `limit` is the whole page size (loading more asks again with a larger one, so a record
+    /// that arrived meanwhile cannot be listed twice or skipped); `excluding` are records waiting to be deleted.
+    public func list(query: String = "", limit: Int, excluding: Set<Int64> = []) async throws -> [HistoryRecord] {
+        var conditions: [String] = []
+        var arguments = StatementArguments()
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !words.isEmpty {
+            let escaped = words.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
+            conditions.append("(raw_text LIKE ? ESCAPE '\\' OR final_text LIKE ? ESCAPE '\\')")
+            arguments += ["%\(escaped)%", "%\(escaped)%"]
+        }
+        let exclusion = Self.exclusion(excluding)
+        if !exclusion.sql.isEmpty {
+            conditions.append(exclusion.sql)
+            arguments += exclusion.arguments
+        }
+        let filter = conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND ")
+        return try await pool.read { [arguments] db in
             try Row.fetchAll(
                 db,
-                sql: "SELECT * FROM records WHERE raw_text LIKE ? ESCAPE '\\' OR final_text LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ?",
-                arguments: [like, like, limit]
+                sql: "SELECT * FROM records \(filter) ORDER BY julianday(created_at) DESC, id DESC LIMIT ?",
+                arguments: arguments + [limit]
             ).map(Self.record)
+        }
+    }
+
+    /// The polished result of a record, written again after a re-polish: only the mode, the text and what the model
+    /// did change. The status and the error describe the delivery of that time and stay. False when the record is gone
+    /// or still processing.
+    @discardableResult
+    public func replacePolish(id: Int64, mode: String, finalText: String, llmModel: String?, llmMs: Int?) async throws -> Bool {
+        let pool = pool
+        return try await background {
+            try pool.write { db in
+                try db.execute(
+                    sql: "UPDATE records SET mode = ?, final_text = ?, llm_model = ?, llm_ms = ? WHERE id = ? AND status != 'processing'",
+                    arguments: StatementArguments([mode, finalText, llmModel, llmMs, id] as [(any DatabaseValueConvertible)?]))
+                return db.changesCount > 0
+            }
+        }
+    }
+
+    // MARK: Deleting
+
+    /// What a deletion did: the records that are gone, and the ones that were kept with the reason.
+    public struct DeletionReport: Sendable, Equatable {
+        public var removed: [Int64] = []
+        public var kept: [Int64: String] = [:]
+    }
+
+    /// `path` as a file inside `audio/`, with symbolic links and `..` resolved; nil for anything that ends up elsewhere.
+    /// The one rule for what this app may delete or play.
+    func ownedAudioFile(_ path: String) -> URL? {
+        let root = audioDirectory.standardizedFileURL.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        let file = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath().standardizedFileURL
+        let parts = file.pathComponents
+        guard parts.count > root.count, Array(parts.prefix(root.count)) == root else { return nil }
+        return file
+    }
+
+    /// The recording of a record, when its file is in `audio/` and still there.
+    public func playableAudio(of record: HistoryRecord) -> URL? {
+        guard let path = record.audioPath, !path.isEmpty, let file = ownedAudioFile(path) else { return nil }
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory) && !isDirectory.boolValue ? file : nil
+    }
+
+    /// Deletes the records now, and blocks until it is done: the recording first, then the record. A recording that is
+    /// already gone counts as deleted; one that cannot be deleted keeps its record. A path outside `audio/` is never
+    /// touched, only the record goes. Used when the app quits; everything else uses `delete`.
+    public func deleteNow(_ ids: [Int64]) -> DeletionReport {
+        var report = DeletionReport()
+        let manager = FileManager.default
+        for id in ids {
+            do {
+                let row = try pool.read { try Row.fetchOne($0, sql: "SELECT audio_path, status FROM records WHERE id = ?", arguments: [id]) }
+                guard let row else {
+                    report.removed.append(id)
+                    continue
+                }
+                // The state may have changed since the user pressed delete (a recovery took the record up again).
+                if (row["status"] as String?) == "processing" {
+                    report.kept[id] = "还在处理，没有删"
+                    continue
+                }
+                if let path: String = row["audio_path"], !path.isEmpty, let file = ownedAudioFile(path) {
+                    do {
+                        try manager.removeItem(at: file)
+                    } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+                        // Already gone.
+                    } catch {
+                        log.error("could not delete a recording: \(error.localizedDescription, privacy: .public)")
+                        report.kept[id] = "录音文件删不掉：\(error.localizedDescription)"
+                        continue
+                    }
+                }
+                try pool.write { try $0.execute(sql: "DELETE FROM records WHERE id = ?", arguments: [id]) }
+                report.removed.append(id)
+            } catch {
+                log.error("could not delete a record: \(error.localizedDescription, privacy: .public)")
+                report.kept[id] = "记录删不掉：\(error.localizedDescription)"
+            }
+        }
+        if !report.removed.isEmpty {
+            // The write-ahead log still holds the old pages; merge and empty it so the words are not left there.
+            do { _ = try pool.writeWithoutTransaction { try $0.checkpoint(.truncate) } } catch {
+                log.warning("could not empty the write-ahead log: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return report
+    }
+
+    public func delete(_ ids: [Int64]) async -> DeletionReport {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async { continuation.resume(returning: self.deleteNow(ids)) }
         }
     }
 

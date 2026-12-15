@@ -44,7 +44,7 @@ import Testing
         for notice in all { #expect(shown.contains(notice), "\(notice.text)") }
         // The buttons that belong to the rows.
         let titles = Set(contents.compactMap(\.action?.title))
-        #expect(titles == ["换麦克风", "查麦克风", "去打开", "恢复"])
+        #expect(titles == ["换麦克风", "查麦克风", "去打开", "恢复", "查看"])
     }
 
     @Test func theSampleDataIsNotRealUserData() {

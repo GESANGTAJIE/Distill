@@ -10,24 +10,41 @@ enum MainMenu {
         @objc func fire() { run() }
     }
 
+    /// What the menu items that are not the system's do.
+    struct Handlers: Sendable {
+        var openHome: @MainActor () -> Void
+        var openHistory: @MainActor () -> Void
+        var find: @MainActor () -> Void
+
+        static let none = Handlers(openHome: {}, openHistory: {}, find: {})
+    }
+
     /// Menu items keep their target weakly.
     private static var targets: [Target] = []
-    private static var openHome: (() -> Void)?
+    private static var handlers: Handlers?
 
     /// Installs the menu once and keeps it installed: SwiftUI or an activation change may swap it out.
-    static func install(openHome: @escaping () -> Void) {
-        self.openHome = openHome
-        NSApp.mainMenu = make(openHome: openHome)
+    static func install(_ handlers: Handlers) {
+        self.handlers = handlers
+        NSApp.mainMenu = make(handlers)
     }
 
     static func installIfNeeded() {
-        guard let openHome, NSApp.mainMenu?.items.map(\.title) != titles else { return }
-        NSApp.mainMenu = make(openHome: openHome)
+        guard let handlers, NSApp.mainMenu?.items.map(\.title) != titles else { return }
+        NSApp.mainMenu = make(handlers)
     }
 
     private static let titles = ["Distill", "编辑", "前往", "窗口"]
 
-    static func make(openHome: @escaping () -> Void) -> NSMenu {
+    private static func custom(_ title: String, _ key: String, _ run: @escaping () -> Void) -> NSMenuItem {
+        let target = Target(run: run)
+        targets.append(target)
+        let entry = item(title, #selector(Target.fire), key)
+        entry.target = target
+        return entry
+    }
+
+    static func make(_ handlers: Handlers) -> NSMenu {
         targets = []
         let bar = NSMenu()
 
@@ -49,14 +66,13 @@ enum MainMenu {
         edit.addItem(item("拷贝", #selector(NSText.copy(_:)), "c"))
         edit.addItem(item("粘贴", #selector(NSText.paste(_:)), "v"))
         edit.addItem(item("全选", #selector(NSText.selectAll(_:)), "a"))
+        edit.addItem(.separator())
+        edit.addItem(custom("查找", "f", handlers.find))
         add(edit, to: bar)
 
         let go = NSMenu(title: "前往")
-        let home = Target(run: openHome)
-        targets.append(home)
-        let homeItem = item("首页", #selector(Target.fire), "1")
-        homeItem.target = home
-        go.addItem(homeItem)
+        go.addItem(custom("首页", "1", handlers.openHome))
+        go.addItem(custom("历史", "2", handlers.openHistory))
         add(go, to: bar)
 
         let window = NSMenu(title: "窗口")

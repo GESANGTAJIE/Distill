@@ -8,9 +8,10 @@ struct MainView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Panel {
+            Group {
                 switch model.page {
-                case .home: HomeView(model: model)
+                case .home: Panel { HomeView(model: model) }
+                case .history: HistoryView(model: model)
                 }
             }
             .padding(EdgeInsets(top: Space.s2, leading: 0, bottom: Space.s2, trailing: Space.s2))
@@ -22,7 +23,8 @@ struct MainView: View {
     /// The top 44 pt belong to the window's three buttons.
     private var sidebar: some View {
         VStack(spacing: 2) {
-            SidebarButton(title: "首页", icon: "house", isCurrent: model.page == .home) { model.page = .home }
+            SidebarButton(title: "首页", icon: "house", isCurrent: model.page == .home) { model.go(.home) }
+            SidebarButton(title: "历史", icon: "clock-counter-clockwise", isCurrent: model.page == .history) { model.go(.history) }
             Spacer(minLength: 0)
         }
         .padding(EdgeInsets(top: 44, leading: 10, bottom: Space.s2, trailing: 10))

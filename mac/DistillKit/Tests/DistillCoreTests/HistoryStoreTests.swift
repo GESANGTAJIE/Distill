@@ -106,13 +106,13 @@ private func sample(_ n: Int = 1, status: String = "sent") -> HistoryRecord {
         c.rawText = "a_b"
         c.finalText = "axb"
         for r in [a, b, c] { try await store.insert(r) }
-        #expect(try await store.search("开会").count == 1)
-        #expect(try await store.search("吃饭").count == 1)
-        #expect(try await store.search("100%").count == 1)
-        #expect(try await store.search("%").count == 1)
-        #expect(try await store.search("a_b").count == 1)
-        #expect(try await store.search("\\").isEmpty)
-        #expect(try await store.search("没有").isEmpty)
+        #expect(try await store.list(query: "开会", limit: 50).count == 1)
+        #expect(try await store.list(query: "吃饭", limit: 50).count == 1)
+        #expect(try await store.list(query: "100%", limit: 50).count == 1)
+        #expect(try await store.list(query: "%", limit: 50).count == 1)
+        #expect(try await store.list(query: "a_b", limit: 50).count == 1)
+        #expect(try await store.list(query: "\\", limit: 50).isEmpty)
+        #expect(try await store.list(query: "没有", limit: 50).isEmpty)
     }
 
     @Test func usesWALAndSurvivesReopen() async throws {

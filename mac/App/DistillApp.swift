@@ -39,6 +39,9 @@ struct DistillApp: App {
             model.start()
             _model = State(initialValue: model)
             AppDelegate.openMainWindow = { model.openMainWindow() }
+            AppDelegate.menuHandlers = MainMenu.Handlers(
+                openHome: { model.openMainWindow()?.go(.home) }, openHistory: { model.openHistory() },
+                find: { model.findInHistory() })
         }
     }
 

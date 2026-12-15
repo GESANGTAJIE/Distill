@@ -36,24 +36,67 @@ struct KeyCap: View {
     }
 }
 
-/// The quiet button: grey fill, 28 pt high. Orange is not for buttons that only fix something.
-struct QuietButtonStyle: ButtonStyle {
+/// How a button looks: the quiet grey one, the plain one with no fill (the second choice next to it) and the one that
+/// deletes.
+enum ButtonTone { case normal, plain, danger }
+
+/// The look of the quiet button, 28 pt high. A modifier, so a menu can wear it too. Orange is not for buttons that only
+/// fix something.
+struct QuietLook: ViewModifier {
+    var tone = ButtonTone.normal
+    var isPressed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+    private var foreground: Color {
+        if !isEnabled { return Palette.text2 }
+        switch tone {
+        case .normal: return Palette.text
+        case .plain: return hovering || isPressed ? Palette.text : Palette.text2
+        case .danger: return Palette.danger
+        }
+    }
+
+    private var fill: Color {
+        if !isEnabled { return Palette.fill }
+        switch tone {
+        case .normal: return isPressed || hovering ? Palette.text.opacity(0.18) : Palette.fillStrong
+        case .plain, .danger: return isPressed || hovering ? Palette.fill : .clear
+        }
+    }
+
+    func body(content: Content) -> some View {
+        content
             .font(.system(size: TextSize.body, weight: .medium))
-            .foregroundStyle(Palette.text)
+            .foregroundStyle(foreground)
             .padding(.horizontal, Space.s3)
             .frame(height: 28)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                    .fill(configuration.isPressed || hovering ? Palette.text.opacity(0.18) : Palette.fillStrong)
-            )
+            .background(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(fill))
             .contentShape(RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
             .onHover { hovering = $0 }
             .animation(Motion.tint(reduceMotion: reduceMotion), value: hovering)
+    }
+}
+
+struct QuietButtonStyle: ButtonStyle {
+    var tone = ButtonTone.normal
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(QuietLook(tone: tone, isPressed: configuration.isPressed))
+    }
+}
+
+/// An icon (a 16 pt template image from the asset catalog) and its words, side by side.
+struct IconLabel: View {
+    let icon: String
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(icon).resizable().renderingMode(.template).frame(width: 16, height: 16).accessibilityHidden(true)
+            Text(title).lineLimit(1)
+        }
     }
 }
 
@@ -192,5 +235,77 @@ struct BrandSwitchStyle: ToggleStyle {
         }
         .buttonStyle(.plain)
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+    }
+}
+
+/// The search box: a magnifying glass inside a grey field, 28 pt high. The accent ring shows while it has the keyboard.
+struct SearchField: View {
+    let prompt: String
+    @Binding var text: String
+    var focused: FocusState<Bool>.Binding
+    var onExit: () -> Void = {}
+
+    var body: some View {
+        HStack(spacing: Space.s2) {
+            Image("magnifying-glass").resizable().renderingMode(.template).frame(width: 16, height: 16)
+                .foregroundStyle(Palette.text2).accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .font(.body13)
+                .focused(focused)
+                .onExitCommand(perform: onExit)
+                .accessibilityLabel(prompt)
+        }
+        .padding(.horizontal, Space.s2)
+        .frame(height: 28)
+        .background(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(Palette.fill))
+        .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.control + 2, style: .continuous).strokeBorder(Palette.accent, lineWidth: 2)
+                .padding(-2).opacity(focused.wrappedValue ? 1 : 0))
+    }
+}
+
+/// Buttons in a row that wraps when they do not fit; the last one sits at the right end of its line (the delete button).
+struct ButtonRow: Layout {
+    var spacing: CGFloat = Space.s2
+
+    private func lines(_ subviews: Subviews, width: CGFloat) -> [[Int]] {
+        var lines: [[Int]] = [[]]
+        var used: CGFloat = 0
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            if !lines[lines.count - 1].isEmpty, used + spacing + size.width > width {
+                lines.append([])
+                used = 0
+            }
+            used += (lines[lines.count - 1].isEmpty ? 0 : spacing) + size.width
+            lines[lines.count - 1].append(index)
+        }
+        return lines
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = lines(subviews, width: width)
+        let height = subviews.first.map { $0.sizeThatFits(.unspecified).height } ?? 0
+        let widest = rows.map { row in row.reduce(CGFloat(0)) { $0 + subviews[$1].sizeThatFits(.unspecified).width } + spacing * CGFloat(max(0, row.count - 1)) }.max() ?? 0
+        return CGSize(width: proposal.width ?? widest, height: height * CGFloat(rows.count) + spacing * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = lines(subviews, width: bounds.width)
+        let rowHeight = subviews.first.map { $0.sizeThatFits(.unspecified).height } ?? 0
+        let last = subviews.count - 1
+        for (rowIndex, row) in rows.enumerated() {
+            var x = bounds.minX
+            let y = bounds.minY + CGFloat(rowIndex) * (rowHeight + spacing)
+            for index in row {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                let placeX = index == last ? bounds.maxX - size.width : x
+                subviews[index].place(at: CGPoint(x: placeX, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+        }
     }
 }
