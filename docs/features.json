@@ -297,9 +297,9 @@
       "title": "正式 App 图标：分成两块的字母 D（App 图标 + 菜单栏单色版）",
       "area": "ui",
       "priority": "P1",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0009-app-icon.md",
-      "notes": "用户 2026-12-15 定稿 2b；规范见 docs/mac-app/icon/README.md。已接入 App，真机待验证 M-69 至 M-71。公开发布前要查商标近似"
+      "notes": "用户 2026-12-15 定稿 2b；规范见 docs/mac-app/icon/README.md。已接入 App，真机 M-69 至 M-71 通过（用户 2026-12-15 确认）。公开发布前要查商标近似"
     },
     {
       "id": "B-004",
@@ -310,6 +310,16 @@
       "status": "planned",
       "plan": "docs/plans/0008-mac-recording-journal.md",
       "notes": "2026-12-15 在 Mac 闸门发现：整套 Swift 测试跑 15 次失败 1 次，只跑 RecoveryTests 40 次不失败；独立实验证实。草稿不会被删，但要等下次启动才找回，且没有日志。待修：短暂重试加日志，并补并发测试"
+    },
+    {
+      "id": "B-005",
+      "type": "bug",
+      "title": "onnxruntime.framework 里有指向自己的多余链接（Versions/A/A），深度签名检查报错，可能影响公证",
+      "area": "install",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": "2026-12-15 编译 Release 后发现：codesign --verify --deep --strict 报 Too many levels of symbolic links；不加 --deep 时有效，日常使用不受影响。链接来自第三方库，12 月 14 日的成品里已有。对外分发前处理"
     }
   ]
 }
