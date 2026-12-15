@@ -2,6 +2,7 @@ import AVFoundation
 import ApplicationServices
 import AppKit
 import Foundation
+import UserNotifications
 import os
 
 private let log = Logger(subsystem: "app.distill", category: "system")
@@ -11,13 +12,15 @@ public enum MicrophoneStatus: Sendable, Equatable {
 }
 
 public enum SettingsPane: Sendable {
-    case accessibility, microphone, soundInput
+    case accessibility, microphone, soundInput, notifications
 
     var url: String {
         switch self {
         case .accessibility: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         case .microphone: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
         case .soundInput: "x-apple.systempreferences:com.apple.preference.sound?input"
+        case .notifications:
+            "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Bundle.main.bundleIdentifier ?? "")"
         }
     }
 }
@@ -47,6 +50,11 @@ public enum SystemChecks {
         case .notDetermined: return await AVCaptureDevice.requestAccess(for: .audio)
         case .denied, .restricted: return false
         }
+    }
+
+    /// True only when the user has refused notifications; "not asked yet" is not a problem.
+    public static func notificationsDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
     }
 
     @MainActor public static func openSettings(_ pane: SettingsPane) {

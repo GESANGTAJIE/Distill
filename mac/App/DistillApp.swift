@@ -1,4 +1,5 @@
 import SwiftUI
+import DistillCore
 
 @main
 struct DistillApp: App {
@@ -40,6 +41,6 @@ private struct MenuBarLabel: View {
     let model: AppModel?
 
     var body: some View {
-        Image(nsImage: MenuBarIcon.image(hasProblem: !(model?.problems.isEmpty ?? true)))
+        Image(nsImage: MenuBarIcon.image(hasProblem: shouldShowMenuBarDot(model?.problems ?? [])))
     }
 }

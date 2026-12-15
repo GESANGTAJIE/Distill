@@ -15,13 +15,18 @@ public enum OllamaInstall: Sendable, Equatable {
 public struct Problem: Sendable, Equatable, Identifiable {
     /// Declaration order is the order in the menu: the most damaging first.
     public enum Kind: Int, Sendable, Equatable, Comparable {
-        case accessibility, microphone, speechModel, pythonVersion, llm, history
+        case accessibility, microphone, speechModel, pythonVersion, llm, history, notifications
         public static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
+
+        /// Whether this problem puts the dot on the menu bar icon. Notifications may be off on purpose and do not
+        /// affect recording or polishing, so they only show in the menu.
+        public var lightsMenuBarDot: Bool { self != .notifications }
     }
 
     public enum Action: Sendable, Equatable {
         case openAccessibilitySettings
         case openMicrophoneSettings
+        case openNotificationSettings
         case copy(String)
         case openOllamaApp
     }
@@ -31,6 +36,10 @@ public struct Problem: Sendable, Equatable, Identifiable {
     public var text: String
     public var action: Action?
     public var id: Int { kind.rawValue }
+}
+
+public func shouldShowMenuBarDot(_ problems: [Problem]) -> Bool {
+    problems.contains { $0.kind.lightsMenuBarDot }
 }
 
 public struct ProblemInputs: Sendable, Equatable {
@@ -43,11 +52,13 @@ public struct ProblemInputs: Sendable, Equatable {
     public var baseURL: String
     public var ollama: OllamaInstall
     public var historyProblem: String?
+    public var notificationsDenied: Bool
 
     public init(
         accessibilityGranted: Bool = true, microphoneDenied: Bool = false, speechProblem: String? = nil,
         pythonRunning: Bool = false, llm: LLMHealth = .available, backend: LLMBackend = .ollama,
-        baseURL: String = "http://127.0.0.1:11434", ollama: OllamaInstall = .none, historyProblem: String? = nil
+        baseURL: String = "http://127.0.0.1:11434", ollama: OllamaInstall = .none, historyProblem: String? = nil,
+        notificationsDenied: Bool = false
     ) {
         self.accessibilityGranted = accessibilityGranted
         self.microphoneDenied = microphoneDenied
@@ -58,6 +69,7 @@ public struct ProblemInputs: Sendable, Equatable {
         self.baseURL = baseURL
         self.ollama = ollama
         self.historyProblem = historyProblem
+        self.notificationsDenied = notificationsDenied
     }
 }
 
@@ -99,6 +111,9 @@ public func menuProblems(_ input: ProblemInputs) -> [Problem] {
     }
     if let problem = input.historyProblem {
         add(.history, problem)
+    }
+    if input.notificationsDenied {
+        add(.notifications, "没有通知权限，整理失败时不会提醒你：点此打开设置", .openNotificationSettings)
     }
     return found
 }

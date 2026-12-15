@@ -69,6 +69,21 @@ import Testing
         #expect(other.first?.action == nil)
     }
 
+    @Test func theNotificationProblemComesLastWithItsText() {
+        let all = problems { $0.notificationsDenied = true; $0.historyProblem = "历史库打不开" }
+        #expect(all.map(\.kind) == [.history, .notifications])
+        #expect(all.last?.text == "没有通知权限，整理失败时不会提醒你：点此打开设置")
+        #expect(all.last?.action == .openNotificationSettings)
+        #expect(problems { _ in }.isEmpty)
+    }
+
+    @Test func onlyNotificationsDoesNotLightTheDot() {
+        #expect(!shouldShowMenuBarDot(problems { $0.notificationsDenied = true }))
+        #expect(!shouldShowMenuBarDot([]))
+        #expect(shouldShowMenuBarDot(problems { $0.notificationsDenied = true; $0.microphoneDenied = true }))
+        #expect(shouldShowMenuBarDot(problems { $0.llm = .unreachable }))
+    }
+
     @Test func installDetectionLooksAtTheUsualPaths() {
         #expect(OllamaInstall.detect { $0 == "/opt/homebrew/opt/ollama" } == .homebrew)
         #expect(OllamaInstall.detect { $0 == "/usr/local/opt/ollama" } == .homebrew)
@@ -84,6 +99,10 @@ import Testing
             llm: .unreachable, records: [record])
         #expect(text.contains("Distill 0.1（7）") && text.contains("macOS 15.7"))
         #expect(text.contains("大模型：unreachable") && text.contains("- 大模型没开"))
+        let withNotifications = DiagnosticsReport.text(
+            appVersion: "0.1", build: "7", osVersion: "15.7", problems: problems { $0.notificationsDenied = true },
+            llm: .available, records: [])
+        #expect(withNotifications.contains("- 没有通知权限，整理失败时不会提醒你：点此打开设置"))
         #expect(text.contains("最近 1 次录音：") && text.contains("2026-12-15T10:00:00+08:00 | sent | com.x"))
     }
 }

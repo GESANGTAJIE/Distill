@@ -38,6 +38,7 @@ final class AppModel {
     private(set) var historyProblem: String?
     private(set) var pythonRunning = false
     private(set) var microphoneDenied = false
+    private(set) var notificationsDenied = false
     private(set) var ollama = OllamaInstall.none
     private(set) var devices: [AudioDeviceInfo] = []
     private(set) var recent: [RecentItem] = []
@@ -49,7 +50,8 @@ final class AppModel {
             ProblemInputs(
                 accessibilityGranted: accessibilityGranted, microphoneDenied: microphoneDenied, speechProblem: speechProblem,
                 pythonRunning: pythonRunning, llm: dictation.llmHealth, backend: llm.backend, baseURL: llm.baseUrl,
-                ollama: ollama, historyProblem: historyProblem))
+                ollama: ollama, historyProblem: historyProblem,
+                notificationsDenied: notificationsDenied))
     }
 
     @ObservationIgnored private let microphone: Microphone
@@ -133,7 +135,10 @@ final class AppModel {
             while !hotkey.isRunning { try? await Task.sleep(for: .seconds(1)) }
             accessibilityGranted = true
         }
-        Task { await Feedback.requestNotificationPermission() }
+        Task {
+            await Feedback.requestNotificationPermission()
+            await refreshNotificationStatus()
+        }
         dictation.refreshLLMHealth()
         loadSpeechModel()
         pruneOldRecordings()
@@ -227,6 +232,11 @@ final class AppModel {
         ollama = OllamaInstall.detect()
         dictation.refreshLLMHealth()
         refreshRecent()
+        Task { await refreshNotificationStatus() }
+    }
+
+    private func refreshNotificationStatus() async {
+        notificationsDenied = await SystemChecks.notificationsDenied()
     }
 
     private func refreshRecent() {
@@ -269,6 +279,7 @@ final class AppModel {
         switch action {
         case .openAccessibilitySettings: SystemChecks.openSettings(.accessibility)
         case .openMicrophoneSettings: SystemChecks.openSettings(.microphone)
+        case .openNotificationSettings: SystemChecks.openSettings(.notifications)
         case .copy(let text): copy(text)
         case .openOllamaApp: NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Ollama.app"))
         }
