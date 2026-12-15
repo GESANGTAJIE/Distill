@@ -55,7 +55,7 @@
 | 形态 | 完整 App（Dock + 主窗口），不是只有菜单栏图标。主窗口：首页、历史、词典、整理模式、设置；底部居中的录音浮层；首次引导（授权 + 下载模型）；菜单栏图标只作辅助入口 |
 | 对标 | 对标 Typeless 的**交互和信息结构**，依据公开资料（官网、YouTube 教程、评测）。**不逆向、不使用 Typeless 的代码、图片、图标或文案**（法律风险，且项目将开源） |
 | 技术路线（建议，待开工前定稿） | Swift + SwiftUI 重写；语音识别用 sherpa-onnx 的 Swift 接口；大模型仍走 Ollama HTTP。Python 版保留为命令行与评测工具，它的提示词、规则、状态机和测试用例作为 Swift 版的规格 |
-| 不造轮子 | 系统字体 SF Pro / PingFang SC；图标 Phosphor（MIT，用户 2026-12-14 要求统一换用开源图标）；开源组件优先 MIT / Apache：KeyboardShortcuts、Settings、LaunchAtLogin、Sparkle（以上均为 MIT）、GRDB（MIT）、sherpa-onnx（Apache 2.0）。GPL 项目（如 VoiceInk）只参考思路，不复制代码。具体版本与许可证由调研代理核实（`docs/research/`） |
+| 不造轮子 | 系统字体 SF Pro / PingFang SC；界面图标 Phosphor（MIT，用户 2026-12-14 要求统一换用开源图标）；开源组件优先 MIT / Apache：KeyboardShortcuts、Settings、LaunchAtLogin、Sparkle（以上均为 MIT）、GRDB（MIT）、sherpa-onnx（Apache 2.0）。GPL 项目（如 VoiceInk）只参考思路，不复制代码。具体版本与许可证由调研代理核实（`docs/research/`） |
 | 许可证 | MIT（已定） |
 | 视觉 | 遵循 macOS 系统美学（材质、系统字体、标准控件、深浅色自适应），叠加品牌色与标识。录音浮层是品牌辨识度的重点 |
 
@@ -72,6 +72,15 @@
 | glow | `rgba(255,107,44,.10)` | `rgba(255,107,44,.045)` | 强调色光晕 |
 
 规则：黑色背景为默认，白色背景为浅色主题；**橘色只用于焦点、当前状态和关键标注，不做装饰**。品牌色：黑 `#0E0D0C`、橘 `#FF6B2C`、灰白 `#F5F5F3`、纯白 `#FFFFFF`、暖白 `#F7F7F5`。
+
+### 3.1.1 App 图标（已定稿，2026-12-15）
+
+- **方案**：一个被声波分成两块的字母 D，黑底、白竖笔、橘弧面。用户看过六轮后选定 2b，**不再重开概念**，只按用户要求微调。
+- **规范**：`docs/mac-app/icon/README.md`（含义、文件、尺寸、颜色、使用规则、怎么改）。唯一来源是 `docs/mac-app/icon/final/` 的 SVG；`exploration/` 是历史方案，不要使用。
+- **在 App 里**：`mac/App/Assets.xcassets` 的 `AppIcon`（访达、通知、系统设置；有主窗口后也用于程序坞）和 `menubar-icon`（菜单栏单色版，有问题时右下角加小圆点）。改了 SVG 后运行 `scripts/export-icon.sh`，再跑 `scripts/check-mac.sh`。
+- **例外**：图标里的橘色是大色块，这不改变界面「橘色只表示焦点和当前状态」的规则。
+- **未做**：没有查商标近似，公开发布前要查；可点击原型里仍是占位波形。
+- **做后续图形的经验**：前几轮让生图模型出的图都被否决；可行的做法是用代码画矢量，实心块面加一条负形，先在纯黑白和 16 px 下成立。
 
 ### 3.2 建议的推进顺序
 

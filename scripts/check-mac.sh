@@ -41,10 +41,28 @@ run_step() {
   fi
 }
 
+check_icons() {
+  local car info asset rc=0
+  car="mac/build/Build/Products/Debug/Distill.app/Contents/Resources/Assets.car"
+  info=$(xcrun assetutil --info "$car") || { echo "❌ 读不了 $car" >&2; return 1; }
+  for asset in AppIcon menubar-icon; do
+    if ! printf '%s\n' "$info" | grep -q "\"Name\" : \"$asset\""; then
+      echo "❌ 成品里没有图标资源：$asset" >&2; rc=1
+    fi
+  done
+  if ! cmp -s mac/App/Assets.xcassets/menubar-icon.imageset/distill-menubar.svg docs/mac-app/icon/final/distill-menubar.svg; then
+    echo "❌ 菜单栏 SVG 与 docs/mac-app/icon/final/distill-menubar.svg 不一致，请运行 scripts/export-icon.sh" >&2; rc=1
+  fi
+  return "$rc"
+}
+
 run_step "swift test (DistillKit)" bash -c 'cd mac/DistillKit && swift test'
 if [ "$FAILED" -eq 0 ]; then
   run_step "xcodebuild build (Distill)" xcodebuild -project mac/Distill.xcodeproj -scheme Distill \
     -configuration Debug -derivedDataPath mac/build build
+  if [ "$FAILED" -eq 0 ]; then
+    run_step "图标资源" check_icons
+  fi
 fi
 
 echo ""
