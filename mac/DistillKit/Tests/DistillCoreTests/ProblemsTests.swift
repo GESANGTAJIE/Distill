@@ -1,0 +1,89 @@
+import Testing
+
+@testable import DistillCore
+
+/// The menu's problem block (docs/mac-app/design.md section 4, plan 0007 R4).
+@Suite struct ProblemsTests {
+    private func problems(_ change: (inout ProblemInputs) -> Void) -> [Problem] {
+        var input = ProblemInputs()
+        change(&input)
+        return menuProblems(input)
+    }
+
+    @Test func nothingWrongMeansNoProblems() {
+        #expect(problems { _ in }.isEmpty)
+        #expect(problems { $0.llm = .unknown }.isEmpty)
+    }
+
+    @Test func theOrderIsAccessibilityMicrophoneModelPythonLLMHistory() {
+        let all = problems {
+            $0.historyProblem = "历史库打不开"
+            $0.llm = .unreachable
+            $0.pythonRunning = true
+            $0.speechProblem = "找不到语音模型文件"
+            $0.microphoneDenied = true
+            $0.accessibilityGranted = false
+        }
+        #expect(all.map(\.kind) == [.accessibility, .microphone, .speechModel, .pythonVersion, .llm, .history])
+        #expect(all.map(\.id) == Array(0..<6))
+    }
+
+    @Test func permissionsOpenTheirSettings() {
+        let all = problems {
+            $0.accessibilityGranted = false
+            $0.microphoneDenied = true
+        }
+        #expect(all[0].action == .openAccessibilitySettings && all[0].text == "没有辅助功能权限，快捷键不能用：点此打开设置")
+        #expect(all[1].action == .openMicrophoneSettings)
+    }
+
+    @Test func unreachableOllamaOffersTheRightRemedy() {
+        let brew = problems { $0.llm = .unreachable; $0.ollama = .homebrew }
+        #expect(brew.first?.text == "大模型没开，整理会退回原文：点此复制启动命令")
+        #expect(brew.first?.action == .copy("brew services start ollama"))
+        let app = problems { $0.llm = .unreachable; $0.ollama = .app }
+        #expect(app.first?.text == "大模型没开，整理会退回原文：点此打开 Ollama")
+        #expect(app.first?.action == .openOllamaApp)
+        let none = problems { $0.llm = .unreachable; $0.ollama = .none }
+        #expect(none.first?.text == "大模型没开，整理会退回原文：连不上 http://127.0.0.1:11434，请先启动它")
+        #expect(none.first?.action == nil)
+    }
+
+    @Test func anotherBackendOrARemoteAddressHasNoAction() {
+        let other = problems {
+            $0.llm = .unreachable
+            $0.backend = .openai
+            $0.baseURL = "http://127.0.0.1:1234"
+            $0.ollama = .homebrew
+        }
+        #expect(other.first?.action == nil && other.first?.text.contains("http://127.0.0.1:1234") == true)
+        let remote = problems { $0.llm = .unreachable; $0.baseURL = "http://example.com:11434"; $0.ollama = .homebrew }
+        #expect(remote.first?.action == nil)
+    }
+
+    @Test func aMissingModelOffersThePullCommandForOllama() {
+        let ollama = problems { $0.llm = .modelMissing("qwen2.5:7b") }
+        #expect(ollama.first?.text == "找不到模型 qwen2.5:7b：点此复制下载命令")
+        #expect(ollama.first?.action == .copy("ollama pull qwen2.5:7b"))
+        let other = problems { $0.llm = .modelMissing("m"); $0.backend = .openai }
+        #expect(other.first?.action == nil)
+    }
+
+    @Test func installDetectionLooksAtTheUsualPaths() {
+        #expect(OllamaInstall.detect { $0 == "/opt/homebrew/opt/ollama" } == .homebrew)
+        #expect(OllamaInstall.detect { $0 == "/usr/local/opt/ollama" } == .homebrew)
+        #expect(OllamaInstall.detect { $0 == "/Applications/Ollama.app" } == .app)
+        #expect(OllamaInstall.detect { _ in true } == .homebrew)
+        #expect(OllamaInstall.detect { _ in false } == .none)
+    }
+
+    @Test func theReportListsProblemsAndRecords() {
+        let record = DiagnosticRecord(time: "2026-12-15T10:00:00+08:00", targetBundleID: "com.x", mode: "pyramid", outcome: .sent)
+        let text = DiagnosticsReport.text(
+            appVersion: "0.1", build: "7", osVersion: "15.7", problems: problems { $0.llm = .unreachable },
+            llm: .unreachable, records: [record])
+        #expect(text.contains("Distill 0.1（7）") && text.contains("macOS 15.7"))
+        #expect(text.contains("大模型：unreachable") && text.contains("- 大模型没开"))
+        #expect(text.contains("最近 1 次录音：") && text.contains("2026-12-15T10:00:00+08:00 | sent | com.x"))
+    }
+}

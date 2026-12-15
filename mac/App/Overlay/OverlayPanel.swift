@@ -22,20 +22,29 @@ final class OverlayPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Receives mouse enter and exit even though the panel is never key. SwiftUI's own hover does not fire there.
-@MainActor
-final class HoverTracker: NSObject {
-    var onChange: ((Bool) -> Void)?
+/// The first click on a button works at once, without first making the panel key. It also reports the pointer
+/// coming and going, because SwiftUI's own hover does not fire in a panel that is never key.
+final class OverlayHostingView: NSHostingView<OverlayView> {
+    var onHover: ((Bool) -> Void)?
+    private var hoverArea: NSTrackingArea?
 
-    func install(in view: NSView) {
-        view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hoverArea = area
     }
 
-    @objc func mouseEntered(with event: NSEvent) { onChange?(true) }
-    @objc func mouseExited(with event: NSEvent) { onChange?(false) }
-}
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        onHover?(true)
+    }
 
-/// The first click on a button works at once, without first making the panel key.
-final class OverlayHostingView: NSHostingView<OverlayView> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        onHover?(false)
+    }
 }

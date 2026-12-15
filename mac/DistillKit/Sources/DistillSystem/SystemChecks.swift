@@ -73,7 +73,7 @@ public enum SystemChecks {
             }
             return pgrepFoundOthers(String(decoding: data, as: UTF8.self), ownPID: ProcessInfo.processInfo.processIdentifier)
         } catch {
-            log.error("无法运行 pgrep：\(error.localizedDescription)")
+            log.error("无法运行 pgrep：\(error.localizedDescription, privacy: .public)")
             return false
         }
     }

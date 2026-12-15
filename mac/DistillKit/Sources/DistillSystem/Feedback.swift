@@ -28,7 +28,7 @@ public final class Feedback: DictationFeedback {
                 player.prepareToPlay()
                 tones[sound] = Tone(data: data, player: player)
             } catch {
-                log.error("加载提示音失败 \(url.lastPathComponent)：\(error.localizedDescription)")
+                log.error("加载提示音失败 \(url.lastPathComponent, privacy: .public)：\(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -43,7 +43,7 @@ public final class Feedback: DictationFeedback {
                 player.volume = 0.7
                 overlapping.append(player)
             } catch {
-                log.error("提示音播放失败：\(error.localizedDescription)")
+                log.error("提示音播放失败：\(error.localizedDescription, privacy: .public)")
                 return
             }
         } else {
@@ -58,7 +58,7 @@ public final class Feedback: DictationFeedback {
         content.body = body
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { @Sendable error in
-            if let error { log.error("发送通知失败：\(error.localizedDescription)") }
+            if let error { log.error("发送通知失败：\(error.localizedDescription, privacy: .public)") }
         }
     }
 
@@ -67,7 +67,7 @@ public final class Feedback: DictationFeedback {
         do {
             _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
         } catch {
-            log.error("请求通知权限失败：\(error.localizedDescription)")
+            log.error("请求通知权限失败：\(error.localizedDescription, privacy: .public)")
         }
     }
 }

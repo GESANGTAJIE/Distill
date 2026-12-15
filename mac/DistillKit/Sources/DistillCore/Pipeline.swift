@@ -36,6 +36,9 @@ public struct Organized: Sendable, Equatable {
     public var fallback: Bool
     /// Why there is nothing to deliver, or why the model failed (without any "整理失败" prefix).
     public var error: String?
+    /// Why the model failed, when it did; `errorSummary` is `error` without anything the server sent.
+    public var errorKind: LLMError.Kind? = nil
+    public var errorSummary: String? = nil
     /// Time spent in the model.
     public var milliseconds: Int
 }
@@ -110,9 +113,11 @@ public struct Pipeline: Sendable {
             // A failure of another kind that arrives after the task was cancelled is still a cancellation.
             if error is CancellationError || Task.isCancelled { throw CancellationError() }
             let failure = error as? PolishFailure
-            log.warning("polish failed, using the cleaned text")
+            log.warning("polish failed, using the cleaned text: \(failure?.kind.rawValue ?? "other", privacy: .public)")
             organized.fallback = true
             organized.error = failure?.reason ?? error.localizedDescription
+            organized.errorKind = failure?.kind ?? .other
+            organized.errorSummary = failure?.summary
             organized.model = failure?.model
         }
         organized.milliseconds = start.millisecondsUntilNow()

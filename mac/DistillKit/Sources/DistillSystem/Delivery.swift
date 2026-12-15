@@ -135,7 +135,7 @@ public final class Delivery: TextDelivery {
             if let saved { scheduleRestore(saved, ifChangeCountIs: changeCount, after: output.restoreDelayMs) }
             return status
         } catch {
-            log.error("粘贴失败，改为复制：\(error.localizedDescription)")
+            log.error("粘贴失败，改为复制：\(error.localizedDescription, privacy: .public)")
             return copy(text)
         }
     }
@@ -145,7 +145,7 @@ public final class Delivery: TextDelivery {
             _ = try pasteboard.setText(text, transient: false)
             return .copied
         } catch {
-            log.error("复制也失败：\(error.localizedDescription)")
+            log.error("复制也失败：\(error.localizedDescription, privacy: .public)")
             return .failed
         }
     }

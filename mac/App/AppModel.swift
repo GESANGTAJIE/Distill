@@ -37,8 +37,20 @@ final class AppModel {
     private(set) var speechProblem: String?
     private(set) var historyProblem: String?
     private(set) var pythonRunning = false
+    private(set) var microphoneDenied = false
+    private(set) var ollama = OllamaInstall.none
     private(set) var devices: [AudioDeviceInfo] = []
     private(set) var recent: [RecentItem] = []
+
+    /// What is wrong now, most damaging first.
+    var problems: [Problem] {
+        let llm = settings.settings.llm
+        return menuProblems(
+            ProblemInputs(
+                accessibilityGranted: accessibilityGranted, microphoneDenied: microphoneDenied, speechProblem: speechProblem,
+                pythonRunning: pythonRunning, llm: dictation.llmHealth, backend: llm.backend, baseURL: llm.baseUrl,
+                ollama: ollama, historyProblem: historyProblem))
+    }
 
     @ObservationIgnored private let microphone: Microphone
     @ObservationIgnored private let transcriber: SenseVoiceTranscriber
@@ -46,6 +58,8 @@ final class AppModel {
     @ObservationIgnored private let hotkey: Hotkey
     @ObservationIgnored private let history: HistoryStore?
     @ObservationIgnored private let overlay: OverlayController
+    @ObservationIgnored private let overlayDemo: OverlayDemoPlayer
+    @ObservationIgnored private let diagnostics: DiagnosticsFile
     @ObservationIgnored private let vadModel: URL
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
 
@@ -62,7 +76,7 @@ final class AppModel {
             history = store
             sink = store
         } catch {
-            log.error("历史库打不开：\(error.localizedDescription)")
+            log.error("历史库打不开：\(error.localizedDescription, privacy: .public)")
             history = nil
             sink = UnavailableHistory()
             historyProblem = "历史库打不开，这次的话不会存入历史：\(error.localizedDescription)"
@@ -82,7 +96,7 @@ final class AppModel {
             if let url = Bundle.main.url(forResource: name, withExtension: "wav") {
                 sounds[sound] = url
             } else {
-                log.error("安装包里没有提示音 \(name).wav")
+                log.error("安装包里没有提示音 \(name, privacy: .public).wav")
             }
         }
         let feedback = Feedback(sounds: sounds)
@@ -93,14 +107,21 @@ final class AppModel {
         let delivery = Delivery(
             pasteboard: SystemPasteboard(), keys: SystemKeyPoster(), frontmost: { Focus.frontmostApp() },
             focus: { Focus.snapshot() }, settings: { settings.settings.output })
+        let polisher = LLMPolisher()
+        let diagnostics = DiagnosticsFile(dataDirectory: directory)
+        self.diagnostics = diagnostics
         let dictation = Dictation(
             recorder: microphone, delivery: delivery, feedback: feedback, history: sink,
-            pipeline: Pipeline(transcriber: transcriber, polisher: LLMPolisher()), settings: { settings.settings })
+            pipeline: Pipeline(transcriber: transcriber, polisher: polisher), settings: { settings.settings },
+            healthChecker: polisher, diagnostics: diagnostics)
         self.dictation = dictation
         hotkey = Hotkey(
             trigger: { settings.settings.hotkey.trigger }, isBusy: { dictation.phase != .idle },
             onEvent: { event, time in dictation.handle(event, at: time) })
-        overlay = OverlayController(dictation: dictation, microphone: microphone, settings: settings)
+        let live = LiveOverlaySource(dictation: dictation, microphone: microphone, settings: settings)
+        let overlay = OverlayController(source: live)
+        self.overlay = overlay
+        overlayDemo = OverlayDemoPlayer(controller: overlay, live: live)
     }
 
     func start() {
@@ -113,6 +134,7 @@ final class AppModel {
             accessibilityGranted = true
         }
         Task { await Feedback.requestNotificationPermission() }
+        dictation.refreshLLMHealth()
         loadSpeechModel()
         pruneOldRecordings()
         watchPython()
@@ -133,7 +155,7 @@ final class AppModel {
             do {
                 try await transcriber.load()
             } catch {
-                log.error("语音模型加载失败：\(error.localizedDescription)")
+                log.error("语音模型加载失败：\(error.localizedDescription, privacy: .public)")
                 speechProblem = error.localizedDescription
             }
         }
@@ -147,7 +169,7 @@ final class AppModel {
                 let removed = try await history.pruneAudio(olderThanDays: days)
                 log.info("清理了 \(removed) 段过期录音")
             } catch {
-                log.error("清理过期录音失败：\(error.localizedDescription)")
+                log.error("清理过期录音失败：\(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -188,6 +210,7 @@ final class AppModel {
                 activity = ProcessInfo.processInfo.beginActivity(
                     options: .userInitiatedAllowingIdleSystemSleep, reason: "录音和整理")
             }
+            overlayDemo.stop()
         } else {
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             activity = nil
@@ -199,6 +222,10 @@ final class AppModel {
 
     func refreshMenuData() {
         devices = AudioDevices.inputs()
+        let microphone = SystemChecks.microphoneStatus()
+        microphoneDenied = microphone == .denied || microphone == .restricted
+        ollama = OllamaInstall.detect()
+        dictation.refreshLLMHealth()
         refreshRecent()
     }
 
@@ -209,7 +236,7 @@ final class AppModel {
                 let rows = try await history.recent(limit: 30)
                 recent = rows.compactMap(Self.recentItem).prefix(10).map { $0 }
             } catch {
-                log.error("读取最近记录失败：\(error.localizedDescription)")
+                log.error("读取最近记录失败：\(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -236,5 +263,35 @@ final class AppModel {
 
     func openDataFolder() {
         NSWorkspace.shared.open(dataDirectory)
+    }
+
+    func run(_ action: Problem.Action) {
+        switch action {
+        case .openAccessibilitySettings: SystemChecks.openSettings(.accessibility)
+        case .openMicrophoneSettings: SystemChecks.openSettings(.microphone)
+        case .copy(let text): copy(text)
+        case .openOllamaApp: NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Ollama.app"))
+        }
+    }
+
+    // MARK: Diagnostics
+
+    /// The app version, the system, what is wrong now and the last 20 recordings. Nothing the user said.
+    func copyDiagnostics() {
+        Task {
+            let records = await diagnostics.recent(20)
+            let info = Bundle.main.infoDictionary
+            copy(
+                DiagnosticsReport.text(
+                    appVersion: info?["CFBundleShortVersionString"] as? String ?? "?", build: info?["CFBundleVersion"] as? String ?? "?",
+                    osVersion: ProcessInfo.processInfo.operatingSystemVersionString, problems: problems,
+                    llm: dictation.llmHealth, records: records))
+        }
+    }
+
+    /// Plays every overlay state, 2 seconds each. Not while a dictation is running.
+    func playOverlayDemo() {
+        guard dictation.phase == .idle else { return }
+        overlayDemo.start()
     }
 }

@@ -5,9 +5,28 @@ private let log = Logger(subsystem: "app.distill", category: "llm")
 
 /// A failure of the model service. The message is Chinese and can be shown to the user as is.
 public struct LLMError: Error, LocalizedError, Equatable, Sendable {
-    public let message: String
+    public enum Kind: String, Sendable, Equatable, Codable {
+        /// The service cannot be reached.
+        case connection
+        case timeout
+        /// The service answered with an error status or an error body.
+        case http
+        /// The service is there, the model is not.
+        case noModel
+        /// Bad output and everything else.
+        case other
+    }
 
-    public init(_ message: String) { self.message = message }
+    public let message: String
+    public let kind: Kind
+    /// A description without anything the server sent back, so it can go into the diagnostics.
+    public let summary: String
+
+    public init(_ message: String, kind: Kind = .other, summary: String? = nil) {
+        self.message = message
+        self.kind = kind
+        self.summary = summary ?? message
+    }
 
     public var errorDescription: String? { message }
 }
@@ -84,8 +103,8 @@ public struct LLMClient: Sendable {
 
     private var connectError: LLMError {
         isOllama
-            ? LLMError("连不上 Ollama（\(baseURL)），请先启动 Ollama")
-            : LLMError("连不上大模型服务（\(baseURL)），请先启动 LM Studio / llama.cpp / mlx_lm.server")
+            ? LLMError("连不上 Ollama（\(baseURL)），请先启动 Ollama", kind: .connection)
+            : LLMError("连不上大模型服务（\(baseURL)），请先启动 LM Studio / llama.cpp / mlx_lm.server", kind: .connection)
     }
 
     // MARK: Requests
@@ -157,10 +176,12 @@ public struct LLMClient: Sendable {
             throw translate(error, timeoutIsConnect: true)
         }
         if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
-            throw LLMError("大模型服务返回错误（HTTP \(http.statusCode)）：\(Self.errorText(data))")
+            throw LLMError(
+                "大模型服务返回错误（HTTP \(http.statusCode)）：\(Self.errorText(data))", kind: .http,
+                summary: "大模型服务返回错误（HTTP \(http.statusCode)）")
         }
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw LLMError("大模型服务返回了无法解析的内容")
+            throw LLMError("大模型服务返回了无法解析的内容", kind: .http)
         }
         return object
     }
@@ -208,7 +229,7 @@ public struct LLMClient: Sendable {
                 if Self.truthy(object["error"]) {
                     let text = Self.string(object["error"])
                     if text.lowercased().contains("not found") { throw HTTPFailure(status: 404, text: text) }
-                    throw LLMError("Ollama 返回错误：\(text)")
+                    throw LLMError("Ollama 返回错误：\(text)", kind: .http, summary: "Ollama 返回错误")
                 }
                 if let content = (object["message"] as? [String: Any])?["content"] as? String, !content.isEmpty {
                     parts.append(content)
@@ -231,7 +252,9 @@ public struct LLMClient: Sendable {
             guard let object = Self.parse(data) else { return false }
             if Self.truthy(object["error"]) {
                 let error = object["error"]
-                throw LLMError("大模型返回错误：\(Self.string((error as? [String: Any])?["message"] ?? error))")
+                throw LLMError(
+                    "大模型返回错误：\(Self.string((error as? [String: Any])?["message"] ?? error))", kind: .http,
+                    summary: "大模型返回错误")
             }
             if let usage = object["usage"] as? [String: Any] {
                 promptTokens = usage["prompt_tokens"] as? Int ?? promptTokens
@@ -259,14 +282,18 @@ public struct LLMClient: Sendable {
     private func describe(_ failure: HTTPFailure) -> LLMError {
         if isOllama {
             if failure.status == 404 || failure.text.lowercased().contains("not found") {
-                return LLMError("Ollama 里找不到模型 \(model)，请在设置里换一个模型")
+                return LLMError("Ollama 里找不到模型 \(model)，请在设置里换一个模型", kind: .noModel)
             }
-            return LLMError("Ollama 返回错误（HTTP \(failure.status)）：\(failure.text)")
+            return LLMError(
+                "Ollama 返回错误（HTTP \(failure.status)）：\(failure.text)", kind: .http,
+                summary: "Ollama 返回错误（HTTP \(failure.status)）")
         }
         if failure.status == 404 {
-            return LLMError("服务里找不到模型 \(model)，请在设置里检查模型名或换一个模型")
+            return LLMError("服务里找不到模型 \(model)，请在设置里检查模型名或换一个模型", kind: .noModel)
         }
-        return LLMError("大模型服务返回错误（HTTP \(failure.status)）：\(failure.text)")
+        return LLMError(
+            "大模型服务返回错误（HTTP \(failure.status)）：\(failure.text)", kind: .http,
+            summary: "大模型服务返回错误（HTTP \(failure.status)）")
     }
 
     /// Reads the response body and hands one line at a time to `onLine` until it returns true.
@@ -291,7 +318,7 @@ public struct LLMClient: Sendable {
             }
             func handle(_ line: [UInt8]) throws -> Bool {
                 try Task.checkCancellation()
-                if ContinuousClock.now > deadline { throw LLMError("大模型超时") }
+                if ContinuousClock.now > deadline { throw LLMError("大模型超时", kind: .timeout) }
                 let blanks: Set<UInt8> = [0x20, 0x09, 0x0D, 0x0B, 0x0C]
                 var trimmed = line[...]
                 while let first = trimmed.first, blanks.contains(first) { trimmed.removeFirst() }
@@ -322,7 +349,9 @@ public struct LLMClient: Sendable {
         if let urlError = error as? URLError {
             switch urlError.code {
             case .cancelled: return CancellationError()
-            case .timedOut where !timeoutIsConnect: return LLMError("大模型超时")
+            case .timedOut where !timeoutIsConnect: return LLMError("大模型超时", kind: .timeout)
+            // Same text as a refused connection, but the kind says the service was slow, not absent.
+            case .timedOut: return LLMError(connectError.message, kind: .timeout)
             default: return connectError
             }
         }

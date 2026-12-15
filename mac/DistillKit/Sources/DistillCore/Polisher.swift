@@ -19,10 +19,15 @@ public struct PolishedText: Sendable, Equatable {
 public struct PolishFailure: Error, LocalizedError, Sendable, Equatable {
     public let reason: String
     public let model: String?
+    public let kind: LLMError.Kind
+    /// `reason` without anything the server sent; nil when the failure was not an LLMError.
+    public let summary: String?
 
-    public init(reason: String, model: String? = nil) {
+    public init(reason: String, model: String? = nil, kind: LLMError.Kind = .other, summary: String? = nil) {
         self.reason = reason
         self.model = model
+        self.kind = kind
+        self.summary = summary
     }
 
     public var errorDescription: String? { reason }
@@ -98,7 +103,49 @@ public actor LLMPolisher: Polisher {
         self.now = now
     }
 
-    public static let noModelMessage = "没有找到可用的本地模型。请先启动 Ollama 并拉取千问模型（如 ollama pull qwen2.5:7b），然后在设置里选择模型"
+    /// Named in the "pull" command when nothing fits and no model is configured.
+    public static let suggestedModel = "qwen2.5:7b"
+    public static let noModelMessage = "没有找到可用的本地模型。请先启动 Ollama 并拉取千问模型（如 ollama pull \(suggestedModel)），然后在设置里选择模型"
+
+    /// The configured service first, then the usual local ones. `unreachable` is true when the configured service
+    /// could not be reached, so a "nothing found" result can be told apart from "nothing to connect to".
+    private func discover(_ llm: LLMSettings, listTimeout: TimeInterval) async -> (found: Pick?, failure: LLMError.Kind?) {
+        var failure: LLMError.Kind?
+        do {
+            if let model = pickModel(try await LLMClient(settings: llm, model: "").listModels(timeout: listTimeout)) {
+                return (
+                    Pick(configuredBackend: llm.backend, configuredURL: llm.baseUrl, backend: llm.backend, baseURL: llm.baseUrl, model: model),
+                    nil
+                )
+            }
+        } catch let error as LLMError {
+            // The message may quote the server's reply, so it is not logged.
+            log.info("configured model service is not usable")
+            failure = error.kind
+        } catch {
+            log.info("configured model service is not usable")
+        }
+        for candidate in candidates {
+            var probe = llm
+            probe.backend = candidate.backend
+            probe.baseUrl = candidate.baseURL
+            do {
+                let models = try await LLMClient(settings: probe, model: "").listModels(timeout: probeTimeout)
+                if let model = pickModel(models) {
+                    return (
+                        Pick(
+                            configuredBackend: llm.backend, configuredURL: llm.baseUrl,
+                            backend: candidate.backend, baseURL: candidate.baseURL, model: model), nil
+                    )
+                }
+            } catch is LLMError {
+                continue
+            } catch {
+                continue
+            }
+        }
+        return (nil, failure)
+    }
 
     /// The client and model for this call.
     private func resolve(_ settings: AppSettings) async throws -> (client: LLMClient, model: String) {
@@ -107,34 +154,9 @@ public actor LLMPolisher: Polisher {
         if let pick, pick.configuredBackend == llm.backend, pick.configuredURL == llm.baseUrl {
             return (client(llm, pick), pick.model)
         }
-        var found: Pick?
-        do {
-            if let model = pickModel(try await LLMClient(settings: llm, model: "").listModels()) {
-                found = Pick(configuredBackend: llm.backend, configuredURL: llm.baseUrl, backend: llm.backend, baseURL: llm.baseUrl, model: model)
-            }
-        } catch is LLMError {
-            // The message may quote the server's reply, so it is not logged.
-            log.info("configured model service is not usable")
-        }
-        if found == nil {
-            for candidate in candidates {
-                var probe = llm
-                probe.backend = candidate.backend
-                probe.baseUrl = candidate.baseURL
-                do {
-                    let models = try await LLMClient(settings: probe, model: "").listModels(timeout: probeTimeout)
-                    if let model = pickModel(models) {
-                        found = Pick(
-                            configuredBackend: llm.backend, configuredURL: llm.baseUrl,
-                            backend: candidate.backend, baseURL: candidate.baseURL, model: model)
-                        break
-                    }
-                } catch is LLMError {
-                    continue
-                }
-            }
-        }
-        guard let found else { throw LLMError(Self.noModelMessage) }
+        let (found, failure) = await discover(llm, listTimeout: 3)
+        let unreachable = failure == .connection || failure == .timeout
+        guard let found else { throw LLMError(Self.noModelMessage, kind: unreachable ? .connection : .noModel) }
         pick = found
         return (client(llm, found), found.model)
     }
@@ -162,7 +184,9 @@ public actor LLMPolisher: Polisher {
             if error is CancellationError || Task.isCancelled { throw CancellationError() }
             // A failed call may mean the service or model went away: pick again next time.
             pick = nil
-            throw PolishFailure(reason: error.localizedDescription, model: model)
+            let failure = error as? LLMError
+            throw PolishFailure(
+                reason: error.localizedDescription, model: model, kind: failure?.kind ?? .other, summary: failure?.summary)
         }
     }
 
@@ -178,6 +202,46 @@ public actor LLMPolisher: Polisher {
             if error is CancellationError || Task.isCancelled { return }
             pick = nil
             log.info("warmup failed (ignored)")
+        }
+    }
+}
+
+extension LLMPolisher: LLMHealthChecker {
+    /// Whether organizing would work right now: the same model choice as `resolve`, so a model that is picked
+    /// automatically counts as available. Never throws.
+    public func check(settings: AppSettings) async -> LLMHealth {
+        let llm = settings.llm
+        let timeout = isLocalURL(llm.baseUrl) ? LLMHealth.localTimeout : 3
+        if llm.model.isEmpty {
+            if let cached = pick, cached.configuredBackend == llm.backend, cached.configuredURL == llm.baseUrl {
+                // The pick may be stale: ask the service it came from.
+                var own = llm
+                own.backend = cached.backend
+                own.baseUrl = cached.baseURL
+                let ownTimeout = isLocalURL(own.baseUrl) ? LLMHealth.localTimeout : 3
+                do {
+                    let models = try await LLMClient(settings: own, model: "").listModels(timeout: ownTimeout)
+                    if hasModel(models, cached.model) { return .available }
+                } catch let error as LLMError where error.kind == .timeout {
+                    return .unknown
+                } catch {}
+                pick = nil
+            }
+            let (found, failure) = await discover(llm, listTimeout: timeout)
+            if found != nil { return .available }
+            switch failure {
+            case .connection: return .unreachable
+            // Slow is not absent: no answer, the caller keeps what it knew.
+            case .timeout: return .unknown
+            default: return .modelMissing(Self.suggestedModel)
+            }
+        }
+        do {
+            let models = try await LLMClient(settings: llm, model: "").listModels(timeout: timeout)
+            return hasModel(models, llm.model) ? .available : .modelMissing(llm.model)
+        } catch {
+            log.info("model service check failed")
+            return (error as? LLMError)?.kind == .timeout ? .unknown : .unreachable
         }
     }
 }

@@ -20,8 +20,8 @@ struct MenuContent: View {
     }
 
     var body: some View {
-        Text(status)
         problems
+        Text(status)
         Divider()
 
         Section("整理模式") {
@@ -60,19 +60,26 @@ struct MenuContent: View {
                 Button("\(item.title)　\(item.time)") { model.copy(item.text) }
             }
         }
+        Menu("诊断") {
+            Button("复制诊断信息") { model.copyDiagnostics() }
+            Button("浮层演示") { model.playOverlayDemo() }
+        }
         Button("打开数据文件夹") { model.openDataFolder() }
         Divider()
         Button("退出 Distill") { NSApp.terminate(nil) }
     }
 
+    /// The first thing in the menu: one line per problem, and clicking it does what the line says.
     @ViewBuilder private var problems: some View {
-        if !model.accessibilityGranted {
-            Text("没有辅助功能权限，快捷键不能用")
-            Button("打开辅助功能设置…") { SystemChecks.openSettings(.accessibility) }
+        let all = model.problems
+        ForEach(all) { problem in
+            if let action = problem.action {
+                Button(problem.text) { model.run(action) }
+            } else {
+                Text(problem.text)
+            }
         }
-        if let problem = model.speechProblem { Text(problem) }
-        if let problem = model.historyProblem { Text(problem) }
-        if model.pythonRunning { Text("Python 版还在运行，会重复录音，请先退出它") }
+        if !all.isEmpty { Divider() }
     }
 
     private static func name(of mode: PolishMode) -> String {

@@ -215,6 +215,8 @@ final class FakePolisher: Polisher {
     struct State {
         var text = "方案没有问题，按计划推进。"
         var failure: String?
+        var failureKind = LLMError.Kind.other
+        var failureSummary: String?
         var gate: Gate?
         var beforeReturning: (@Sendable () async -> Void)?
         var warmups = 0
@@ -231,11 +233,39 @@ final class FakePolisher: Polisher {
         state.withLock { $0.polishes += 1 }
         if let gate = state.withLock({ $0.gate }) { await gate.pass() }
         if let hook = state.withLock({ $0.beforeReturning }) { await hook() }
-        if let reason = state.withLock({ $0.failure }) { throw PolishFailure(reason: reason, model: "fake-llm") }
+        if let reason = state.withLock({ $0.failure }) { 
+            let (kind, summary) = state.withLock { ($0.failureKind, $0.failureSummary) }
+            throw PolishFailure(reason: reason, model: "fake-llm", kind: kind, summary: summary)
+        }
         return PolishedText(text: state.withLock { $0.text }, model: "fake-llm")
     }
 
     func warmup(settings: AppSettings) async { state.withLock { $0.warmups += 1 } }
+}
+
+final class FakeDiagnostics: DiagnosticsSink {
+    private let lines = OSAllocatedUnfairLock<[DiagnosticRecord]>(initialState: [])
+    func record(_ record: DiagnosticRecord) { lines.withLock { $0.append(record) } }
+    var records: [DiagnosticRecord] { lines.withLock { $0 } }
+}
+
+final class FakeHealth: LLMHealthChecker {
+    struct State {
+        var result = LLMHealth.available
+        var gate: Gate?
+        var checks = 0
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func set(_ change: (inout State) -> Void) { state.withLockUnchecked { change(&$0) } }
+    var checks: Int { state.withLock { $0.checks } }
+
+    func check(settings: AppSettings) async -> LLMHealth {
+        state.withLock { $0.checks += 1 }
+        if let gate = state.withLock({ $0.gate }) { await gate.pass() }
+        return state.withLock { $0.result }
+    }
 }
 
 /// Everything a Dictation test needs, wired together.
@@ -249,6 +279,8 @@ final class FakePolisher: Polisher {
     let fakeHistory: FakeHistory
     let transcriber = FakeTranscriber()
     let polisher = FakePolisher()
+    let diagnostics = FakeDiagnostics()
+    let health = FakeHealth()
     let dictation: Dictation
 
     var settings: AppSettings {
@@ -256,7 +288,7 @@ final class FakePolisher: Polisher {
         set { box.value = newValue }
     }
 
-    init(history: (any HistorySink)? = nil, autoTick: Bool = false) {
+    init(history: (any HistorySink)? = nil, autoTick: Bool = false, recheckInterval: Duration = .seconds(10)) {
         delivery = FakeDelivery(log: log)
         fakeHistory = FakeHistory(log: log)
         let box = box
@@ -264,7 +296,8 @@ final class FakePolisher: Polisher {
         dictation = Dictation(
             recorder: recorder, delivery: delivery, feedback: feedback, history: history ?? fakeHistory,
             pipeline: Pipeline(transcriber: transcriber, polisher: polisher),
-            settings: { box.value }, now: { clock.time }, autoTick: autoTick)
+            settings: { box.value }, now: { clock.time }, autoTick: autoTick, healthChecker: health,
+            diagnostics: diagnostics, recheckInterval: recheckInterval)
     }
 
     /// Lets tasks that are ready run. Enough for a fake that never suspends on its own.

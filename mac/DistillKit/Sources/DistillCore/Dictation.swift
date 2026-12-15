@@ -141,6 +141,14 @@ public final class Dictation {
     public private(set) var showsMicrophoneName = false
     public private(set) var phaseStartedAt: TimeInterval = 0
     public private(set) var lastText: String?
+    /// The model service as last checked; the overlay and the menu read it.
+    public private(set) var llmHealth = LLMHealth.unknown
+
+    /// Organizing is known to fail for the next recording, so the words will only be pasted as they are.
+    public var organizingWillFail: Bool {
+        let current = settings()
+        return llmHealth.isProblem && current.llm.enabled && current.effective(bundleID: target?.bundleID).mode != .raw
+    }
 
     // MARK: Internals
 
@@ -148,6 +156,20 @@ public final class Dictation {
         var recording: Recording
         var target: AppInfo?
         var until: TimeInterval
+        var peak: Float
+        var stats: InputStats
+    }
+
+    /// What one recording looks like in the diagnostics; written once, by whichever path ends the recording.
+    private final class Trace {
+        var record: DiagnosticRecord
+        var isWritten = false
+
+        init(target: AppInfo?, mode: PolishMode, health: LLMHealth) {
+            record = DiagnosticRecord(
+                time: HistoryStore.createdAt(), targetBundleID: target?.bundleID, mode: mode.rawValue, outcome: .cancelled,
+                llmHealth: health.diagnosticName)
+        }
     }
 
     @ObservationIgnored private let recorder: any MicRecorder
@@ -158,6 +180,12 @@ public final class Dictation {
     @ObservationIgnored private let settings: @MainActor () -> AppSettings
     @ObservationIgnored private let now: @MainActor () -> TimeInterval
     @ObservationIgnored private let autoTick: Bool
+    @ObservationIgnored private let healthChecker: (any LLMHealthChecker)?
+    @ObservationIgnored private let diagnostics: (any DiagnosticsSink)?
+    @ObservationIgnored private var healthCheckID = 0
+    @ObservationIgnored private let recheckInterval: Duration
+    @ObservationIgnored private var recheckTask: Task<Void, Never>?
+    @ObservationIgnored private var trace: Trace?
 
     @ObservationIgnored private var downAt: TimeInterval = 0
     @ObservationIgnored private var ignoreNextUp = false
@@ -182,8 +210,10 @@ public final class Dictation {
         history: any HistorySink, pipeline: Pipeline,
         settings: @escaping @MainActor () -> AppSettings,
         now: @escaping @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
-        autoTick: Bool = true
+        autoTick: Bool = true, healthChecker: (any LLMHealthChecker)? = nil, diagnostics: (any DiagnosticsSink)? = nil,
+        recheckInterval: Duration = .seconds(10)
     ) {
+        self.recheckInterval = recheckInterval
         self.recorder = recorder
         self.delivery = delivery
         self.feedback = feedback
@@ -192,6 +222,8 @@ public final class Dictation {
         self.settings = settings
         self.now = now
         self.autoTick = autoTick
+        self.healthChecker = healthChecker
+        self.diagnostics = diagnostics
     }
 
     // MARK: Small helpers
@@ -252,6 +284,72 @@ public final class Dictation {
 
     private func round2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
 
+    // MARK: Model service health
+
+    /// Checks the model service in the background and returns at once. The old state stays until the answer arrives.
+    /// With a raw mode nothing is checked. At launch and menu opening (`keepsStateWhenSkipped` false) that resets the
+    /// state to unknown; at a recording start it leaves what is known alone.
+    public func refreshLLMHealth(bundleID: String? = nil, keepsStateWhenSkipped: Bool = false) {
+        guard let healthChecker else { return }
+        let current = settings()
+        guard current.llm.enabled, current.effective(bundleID: bundleID).mode != .raw else {
+            if !keepsStateWhenSkipped {
+                healthCheckID += 1
+                setHealth(.unknown)
+            }
+            return
+        }
+        healthCheckID += 1
+        let id = healthCheckID
+        Task {
+            let result = await healthChecker.check(settings: current)
+            // "No answer" (a timeout) keeps the old state.
+            guard id == healthCheckID, result != .unknown else { return }
+            setHealth(result)
+        }
+    }
+
+    private func setHealth(_ new: LLMHealth) {
+        assign(\.llmHealth, new)
+        guard new.isProblem, recheckTask == nil, healthChecker != nil else { return }
+        // While the service is known to be down, look again now and then so the warning goes away by itself.
+        recheckTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: self?.recheckInterval ?? .seconds(10))
+                guard let self, llmHealth.isProblem else { break }
+                if phase == .idle { refreshLLMHealth() }
+            }
+            self?.recheckTask = nil
+        }
+    }
+
+    // MARK: Diagnostics
+
+    private func makeTrace(target: AppInfo?) -> Trace {
+        Trace(target: target, mode: settings().effective(bundleID: target?.bundleID).mode, health: llmHealth)
+    }
+
+    /// Fills in what the input looked like. `recording` is nil when no samples were kept.
+    private func capture(_ trace: Trace?, recording: Recording?, peak: Float, stats: InputStats? = nil) {
+        guard let trace, diagnostics != nil else { return }
+        trace.record.input = stats ?? recorder.stats
+        trace.record.peakDbfs = Levels.dbfs(Double(peak))
+        if let recording {
+            let rate = max(1, recording.sampleRate)
+            trace.record.recordedSeconds = round2(Double(recording.samples.count) / Double(rate))
+            trace.record.averageDbfs = Levels.averageDbfs(recording.samples)
+        } else {
+            trace.record.recordedSeconds = round2(recorder.elapsed)
+        }
+    }
+
+    private func endTrace(_ trace: Trace?, _ outcome: DiagnosticOutcome) {
+        guard let trace, !trace.isWritten else { return }
+        trace.isWritten = true
+        trace.record.outcome = outcome
+        diagnostics?.record(trace.record)
+    }
+
     // MARK: Input
 
     public func handle(_ event: DictationEvent, at time: TimeInterval) {
@@ -297,7 +395,9 @@ public final class Dictation {
         case .otherKey:
             guard !toggle, phase == .starting || phase == .recording, !isLocked else { return }
             // Part of a key combination: drop the recording quietly.
+            capture(trace, recording: nil, peak: recorder.peak)
             recorder.cancel()
+            endTrace(trace, .abandoned)
             recordingID += 1
             ignoreNextUp = true
             setPhase(.idle)
@@ -322,14 +422,21 @@ public final class Dictation {
             abortStarting(.cancelled(canRecover: false))
         case .recording:
             let elapsed = recorder.elapsed
-            if elapsed >= Self.recoverableSeconds, recorder.peak >= Self.minPeak {
+            let peak = recorder.peak
+            if elapsed >= Self.recoverableSeconds, peak >= Self.minPeak {
                 let notice = Notice.cancelled(canRecover: true)
-                recoverable = Recoverable(recording: recorder.stop(), target: target, until: now() + notice.seconds)
+                let stats = recorder.stats
+                let recording = recorder.stop()
+                capture(trace, recording: recording, peak: peak, stats: stats)
+                recoverable = Recoverable(
+                    recording: recording, target: target, until: now() + notice.seconds, peak: peak, stats: stats)
                 show(notice)
             } else {
+                capture(trace, recording: nil, peak: peak)
                 recorder.cancel()
                 show(.cancelled(canRecover: false))
             }
+            endTrace(trace, .cancelled)
             recordingID += 1
             ignoreNextUp = false
             setPhase(.idle)
@@ -348,7 +455,9 @@ public final class Dictation {
         recoverable = nil
         clearMessages()
         assign(\.target, saved.target)
-        process(saved.recording, target: saved.target)
+        let recovered = makeTrace(target: saved.target)
+        capture(recovered, recording: saved.recording, peak: saved.peak, stats: saved.stats)
+        process(saved.recording, target: saved.target, trace: recovered)
     }
 
     public func switchMicrophone(to deviceID: String) async {
@@ -428,6 +537,8 @@ public final class Dictation {
         recoverable = nil
         clearMessages()
         assign(\.target, delivery.frontmostApp())
+        trace = makeTrace(target: target)
+        refreshLLMHealth(bundleID: target?.bundleID, keepsStateWhenSkipped: true)
         assign(\.isLocked, toggle)
         assign(\.isSilent, false)
         downAt = time
@@ -459,9 +570,12 @@ public final class Dictation {
             return
         }
         if let error {
-            log.warning("microphone failed to open")
+            log.warning("microphone failed to open: \(error.localizedDescription, privacy: .public)")
+            let denied = error as? MicrophoneError == .permissionDenied
+            capture(trace, recording: nil, peak: 0)
+            endTrace(trace, denied ? .microphoneDenied : .microphoneFailed)
             setPhase(.idle)
-            fail(error as? MicrophoneError == .permissionDenied ? .microphoneDenied : .microphoneFailed)
+            fail(denied ? .microphoneDenied : .microphoneFailed)
             return
         }
         setPhase(.recording)
@@ -473,6 +587,8 @@ public final class Dictation {
     }
 
     private func abortStarting(_ message: Notice) {
+        capture(trace, recording: nil, peak: 0)
+        endTrace(trace, message == .tooShort ? .tooShort : .cancelled)
         recorder.cancel()
         recordingID += 1
         setPhase(.idle)
@@ -482,19 +598,25 @@ public final class Dictation {
     /// `microphoneStopped`: the watchdog gave up; what was recorded is used if it is long enough and has a signal.
     private func finishRecording(microphoneStopped: Bool = false) {
         let peak = recorder.peak
+        let stats = recorder.stats
         let recording = recorder.stop()
         recordingID += 1
         let seconds = recording.sampleRate > 0 ? Double(recording.samples.count) / Double(recording.sampleRate) : 0
+        let current = trace
+        capture(current, recording: recording, peak: peak, stats: stats)
         if microphoneStopped, seconds < settings().audio.minSeconds || peak < Self.minPeak {
             log.info("microphone stopped, nothing usable")
+            endTrace(current, .microphoneStopped)
             setPhase(.idle)
             fail(.microphoneStopped)
         } else if seconds < settings().audio.minSeconds {
             log.info("recording too short")
+            endTrace(current, .tooShort)
             setPhase(.idle)
             fail(.tooShort)
         } else if peak < Self.minPeak {
             log.info("recording has no signal")
+            endTrace(current, .noSignal)
             setPhase(.idle)
             fail(.noSignal)
         } else {
@@ -503,17 +625,17 @@ public final class Dictation {
             if microphoneStopped {
                 feedback.notify(title: "麦克风中途停止工作，只录到前 \(OverlayContent.clock(seconds))", body: "已录到的部分照常处理")
             }
-            process(recording, target: target)
+            process(recording, target: target, trace: current)
         }
     }
 
     // MARK: Processing
 
-    private func process(_ recording: Recording, target: AppInfo?) {
+    private func process(_ recording: Recording, target: AppInfo?, trace: Trace?) {
         currentJob += 1
         let job = currentJob
         setPhase(.transcribing)
-        jobTasks[job] = Task { await run(job, recording, target) }
+        jobTasks[job] = Task { await run(job, recording, target, trace) }
     }
 
     private func isCurrent(_ job: Int) -> Bool { job == currentJob && !Task.isCancelled }
@@ -529,12 +651,12 @@ public final class Dictation {
                 try await history.update(record)
             }
         } catch {
-            log.error("history write failed: \(error.localizedDescription)")
+            log.error("history write failed: \(error.localizedDescription, privacy: .public)")
         }
         return record
     }
 
-    private func run(_ job: Int, _ recording: Recording, _ target: AppInfo?) async {
+    private func run(_ job: Int, _ recording: Recording, _ target: AppInfo?, _ trace: Trace?) async {
         defer { jobTasks[job] = nil }
         let started = ContinuousClock.now
         let current = settings()
@@ -552,7 +674,7 @@ public final class Dictation {
                 do {
                     audioPath = try await history.saveAudio(samples, sampleRate: Pipeline.sampleRate, at: Date())
                 } catch {
-                    log.error("saving the recording failed: \(error.localizedDescription)")
+                    log.error("saving the recording failed: \(error.localizedDescription, privacy: .public)")
                 }
             }
             record = await write(
@@ -566,6 +688,7 @@ public final class Dictation {
         func markCancelled() async {
             record?.status = "cancelled"
             record = await write(record)
+            endTrace(trace, .cancelled)
         }
 
         guard isCurrent(job) else { return await markCancelled() }
@@ -576,10 +699,11 @@ public final class Dictation {
         } catch is CancellationError {
             return await markCancelled()
         } catch {
-            log.error("recognition failed")
+            log.error("recognition failed: \(error.localizedDescription, privacy: .public)")
             record?.status = "error"
             record?.error = error.localizedDescription
             record = await write(record)
+            endTrace(trace, .recognitionFailed)
             if isCurrent(job) {
                 setPhase(.idle)
                 fail(.recognitionFailed)
@@ -591,6 +715,7 @@ public final class Dictation {
         // Keep the words first, then look at whether anyone still wants them.
         record?.rawText = transcript.raw
         record?.sttMs = transcript.milliseconds
+        trace?.record.sttMs = transcript.milliseconds
         record?.audioSeconds = round2(transcript.audioSeconds)
         record = await write(record)
         guard isCurrent(job) else { return await markCancelled() }
@@ -601,6 +726,7 @@ public final class Dictation {
                 transcript.kind == .lowDensity
                 ? Self.lowDensityMessage : (transcript.raw.isEmpty ? "没有识别到语音内容" : "没有识别到有效内容")
             record = await write(record)
+            endTrace(trace, transcript.kind == .lowDensity ? .backgroundNoise : .noText)
             if isCurrent(job) {
                 setPhase(.idle)
                 fail(transcript.kind == .lowDensity ? .backgroundSound(recordID: record?.id) : .noText)
@@ -621,11 +747,24 @@ public final class Dictation {
         record?.llmModel = organized.model
         record?.llmMs = organized.milliseconds
         if organized.fallback { record?.error = "整理失败：\(organized.error ?? "")" }
+        if let trace {
+            trace.record.organizeMs = organized.usedLLM || organized.fallback ? organized.milliseconds : nil
+            trace.record.usedFallback = organized.fallback
+            // The kind and the error's own description; the full message may quote the server's reply.
+            trace.record.fallbackReason =
+                organized.fallback ? [organized.errorKind?.rawValue, organized.errorSummary].compactMap { $0 }.joined(separator: "：") : nil
+        }
+        if organized.fallback, organized.errorKind == .connection {
+            setHealth(.unreachable)
+        } else if organized.usedLLM, !organized.fallback {
+            setHealth(.available)
+        }
 
         if organized.final.isEmpty {
             record?.status = "empty"
             record?.error = organized.error
             record = await write(record)
+            endTrace(trace, .noText)
             if isCurrent(job) {
                 setPhase(.idle)
                 fail(.noText)
@@ -638,11 +777,22 @@ public final class Dictation {
 
         // Like Python's total_ms: without the wait for the paste.
         record?.totalMs = started.millisecondsUntilNow()
+        let deliveryStarted = ContinuousClock.now
         let status = await delivery.deliver(
             organized.final, to: target, autoSend: eff.autoSend && !organized.fallback, sendKey: eff.sendKey)
+        trace?.record.deliveryMs = deliveryStarted.millisecondsUntilNow()
+        trace?.record.delivery = status.rawValue
         record?.status = status.rawValue
         record = await write(record)
-        log.info("delivered: \(status.rawValue), \(visibleLength(organized.final)) characters, \(started.millisecondsUntilNow()) ms")
+        switch status {
+        case .sent: endTrace(trace, .sent)
+        case .pasted: endTrace(trace, .pasted)
+        case .copied: endTrace(trace, .copied)
+        case .failed: endTrace(trace, .deliveryFailed)
+        }
+        log.info(
+            "delivered: \(status.rawValue, privacy: .public), \(visibleLength(organized.final)) characters, \(started.millisecondsUntilNow()) ms"
+        )
         guard isCurrent(job) else { return }
 
         assign(\.lastText, organized.final)
@@ -654,7 +804,8 @@ public final class Dictation {
             fail(failed)
             feedback.notify(title: failed.text, body: "剪贴板写不进去")
         } else if organized.fallback {
-            let failed = status == .copied ? Notice.fallbackCopied : Notice.fallbackPasted
+            let off = organized.errorKind == .connection
+            let failed = status == .copied ? (off ? Notice.llmOffCopied : .fallbackCopied) : (off ? .llmOffPasted : .fallbackPasted)
             fail(failed)
             feedback.notify(title: failed.text, body: organized.error ?? "")
         } else {

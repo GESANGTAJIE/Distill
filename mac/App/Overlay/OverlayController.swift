@@ -4,6 +4,62 @@ import DistillSystem
 import Observation
 import SwiftUI
 
+/// What the overlay shows and what its buttons do. The real one reads the state machine; the demo plays samples.
+@MainActor
+protocol OverlaySource: AnyObject {
+    /// 0...1, for the moving bars.
+    var level: Double { get }
+    var deviceName: String { get }
+    func content(isHovering: Bool) -> OverlayContent?
+    func cancel()
+    func finish()
+    /// Every action except opening the microphone menu, which the controller does itself.
+    func perform(_ action: OverlayContent.ActionKind)
+    func switchMicrophone(to name: String)
+}
+
+/// The overlay of the running app.
+@MainActor
+final class LiveOverlaySource: OverlaySource {
+    private let dictation: Dictation
+    private let microphone: Microphone
+    private let settings: SettingsStore
+
+    init(dictation: Dictation, microphone: Microphone, settings: SettingsStore) {
+        self.dictation = dictation
+        self.microphone = microphone
+        self.settings = settings
+    }
+
+    var level: Double { Double(microphone.level) }
+    var deviceName: String { microphone.deviceName }
+
+    func content(isHovering: Bool) -> OverlayContent? {
+        let current = settings.settings
+        return OverlayContent.make(
+            OverlayInput(
+                dictation, now: ProcessInfo.processInfo.systemUptime, elapsed: microphone.elapsed,
+                deviceName: microphone.deviceName, maxSeconds: current.audio.maxSeconds,
+                triggerLabel: current.hotkey.trigger.label, isHovering: isHovering))
+    }
+
+    func cancel() { dictation.cancel() }
+    func finish() { dictation.finish() }
+
+    func perform(_ action: OverlayContent.ActionKind) {
+        switch action {
+        case .recover: dictation.recover()
+        case .checkMicrophone: SystemChecks.openSettings(.soundInput)
+        case .openMicrophoneSettings: SystemChecks.openSettings(.microphone)
+        case .switchMicrophone: break
+        }
+    }
+
+    func switchMicrophone(to name: String) {
+        Task { await dictation.switchMicrophone(to: name) }
+    }
+}
+
 /// Owns the overlay window and decides when it is on screen. Appearing, disappearing and every animation frame
 /// come from `OverlayMotion`; this class feeds it the current content and puts the window where it says.
 @MainActor @Observable
@@ -12,30 +68,23 @@ final class OverlayController {
     private(set) var isRunning = false
     @ObservationIgnored var isHovering = false
 
-    @ObservationIgnored private let dictation: Dictation
-    @ObservationIgnored private let microphone: Microphone
-    @ObservationIgnored private let settings: SettingsStore
+    /// Where the content comes from; the menu's demo swaps it for a while.
+    var source: any OverlaySource
     @ObservationIgnored private let panel = OverlayPanel()
-    @ObservationIgnored private let hover = HoverTracker()
     @ObservationIgnored private let menuTarget = DeviceMenuTarget()
+    @ObservationIgnored private var lastFrame: OverlayMotion.Frame?
     @ObservationIgnored private var hostingView: NSView?
     @ObservationIgnored private var motion = OverlayMotion()
     @ObservationIgnored private var lastDate: Date?
     @ObservationIgnored private var contentWidth = 0.0
     @ObservationIgnored private var spoken = ""
 
-    init(dictation: Dictation, microphone: Microphone, settings: SettingsStore) {
-        self.dictation = dictation
-        self.microphone = microphone
-        self.settings = settings
+    init(source: any OverlaySource) {
+        self.source = source
         let host = OverlayHostingView(rootView: OverlayView(controller: self))
         host.sizingOptions = []
-        hover.onChange = { [weak self] in self?.isHovering = $0 }
-        hover.install(in: host)
-        menuTarget.onPick = { [weak self] name in
-            guard let self else { return }
-            Task { await self.dictation.switchMicrophone(to: name) }
-        }
+        host.onHover = { [weak self] in self?.isHovering = $0 }
+        menuTarget.onPick = { [weak self] name in self?.source.switchMicrophone(to: name) }
         panel.contentView = host
         hostingView = host
         watch()
@@ -43,14 +92,7 @@ final class OverlayController {
 
     // MARK: Showing
 
-    private func content() -> OverlayContent? {
-        let current = settings.settings
-        return OverlayContent.make(
-            OverlayInput(
-                dictation, now: ProcessInfo.processInfo.systemUptime, elapsed: microphone.elapsed,
-                deviceName: microphone.deviceName, maxSeconds: current.audio.maxSeconds,
-                triggerLabel: current.hotkey.trigger.label, isHovering: isHovering))
-    }
+    private func content() -> OverlayContent? { source.content(isHovering: isHovering) }
 
     /// Looks at what the state machine shows; when something appears while the window is away, brings it up.
     private func watch() {
@@ -90,8 +132,9 @@ final class OverlayController {
         let dt = min(0.05, date.timeIntervalSince(lastDate ?? date))
         lastDate = date
         let frame = motion.step(
-            dt: dt, content: content(), level: Double(microphone.level), contentWidth: contentWidth,
+            dt: dt, content: content(), level: source.level, contentWidth: contentWidth,
             reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        lastFrame = frame
         // The window is changed after this view update, never during it.
         Task { @MainActor in self.apply(frame) }
         return frame
@@ -119,18 +162,50 @@ final class OverlayController {
 
     func setContentWidth(_ width: Double) { contentWidth = width }
 
+    // MARK: Pictures
+
+    /// True once the width, the fade and the entrance have finished moving.
+    var isSettled: Bool {
+        guard let lastFrame, !lastFrame.isHidden else { return false }
+        return abs(lastFrame.width - contentWidth) < 0.5 && lastFrame.presence == 1 && lastFrame.textOpacity >= 1
+    }
+
+    /// The capsule as it is now, at 2x, on a mid-grey background with a margin.
+    func snapshot() -> NSBitmapImageRep? {
+        guard let view = panel.contentView else { return nil }
+        let size = view.bounds.size
+        guard size.width > 0, let capsule = bitmap(size: size, scale: 2) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: capsule)
+        let margin = 24.0
+        let full = NSSize(width: size.width + 2 * margin, height: size.height + 2 * margin)
+        guard let picture = bitmap(size: full, scale: 2), let context = NSGraphicsContext(bitmapImageRep: picture) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        NSColor(white: 0.5, alpha: 1).setFill()
+        NSRect(origin: .zero, size: full).fill()
+        // The captured view has a white background behind the rounded ends; keep only the capsule.
+        let frame = NSRect(x: margin, y: margin, width: size.width, height: size.height)
+        NSBezierPath(roundedRect: frame, xRadius: size.height / 2, yRadius: size.height / 2).addClip()
+        capsule.draw(in: frame)
+        NSGraphicsContext.restoreGraphicsState()
+        return picture
+    }
+
+    private func bitmap(size: NSSize, scale: Double) -> NSBitmapImageRep? {
+        let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale), bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        rep?.size = size
+        return rep
+    }
+
     // MARK: Buttons
 
-    func cancel() { dictation.cancel() }
-    func finish() { dictation.finish() }
+    func cancel() { source.cancel() }
+    func finish() { source.finish() }
 
     func perform(_ action: OverlayContent.ActionKind) {
-        switch action {
-        case .recover: dictation.recover()
-        case .checkMicrophone: SystemChecks.openSettings(.soundInput)
-        case .openMicrophoneSettings: SystemChecks.openSettings(.microphone)
-        case .switchMicrophone: showDeviceMenu()
-        }
+        if action == .switchMicrophone { showDeviceMenu() } else { source.perform(action) }
     }
 
     /// A menu at the pointer. Menus do not activate the app, so the focused field underneath keeps its focus.
@@ -143,7 +218,7 @@ final class OverlayController {
                 action: #selector(DeviceMenuTarget.choose(_:)), keyEquivalent: "")
             item.target = menuTarget
             item.representedObject = device.name
-            item.state = device.name == microphone.deviceName ? .on : .off
+            item.state = device.name == source.deviceName ? .on : .off
             menu.addItem(item)
         }
         menu.popUp(positioning: nil, at: hostingView.convert(panel.mouseLocationOutsideOfEventStream, from: nil), in: hostingView)

@@ -39,6 +39,9 @@ public struct Notice: Sendable, Equatable {
 
     public static let fallbackPasted = Notice(icon: .warning, text: "整理失败，已粘贴原文，没有发送", action: nil, seconds: 4)
     public static let fallbackCopied = Notice(icon: .warning, text: "整理失败，原文已复制，按 ⌘V 粘贴", action: nil, seconds: 4)
+    /// The fallback when the model service cannot be reached.
+    public static let llmOffPasted = Notice(icon: .warning, text: "大模型没开，已粘贴原文，没有发送", action: nil, seconds: 4)
+    public static let llmOffCopied = Notice(icon: .warning, text: "大模型没开，原文已复制，按 ⌘V 粘贴", action: nil, seconds: 4)
 
     // MARK: Nothing delivered
 

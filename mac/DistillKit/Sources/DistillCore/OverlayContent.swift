@@ -53,12 +53,14 @@ public struct OverlayInput: Sendable, Equatable {
     public var maxSeconds: Double
     public var triggerLabel: String
     public var isHovering: Bool
+    /// The model service state while organizing is known to fail; `.unknown` shows nothing.
+    public var llmHealth: LLMHealth
 
     public init(
         phase: DictationPhase, target: AppInfo? = nil, notice: Notice? = nil, hint: String? = nil, isSilent: Bool = false,
         isReopening: Bool = false, showsMicrophoneName: Bool = false, phaseStartedAt: TimeInterval = 0, now: TimeInterval = 0,
         elapsed: TimeInterval = 0, deviceName: String = "", maxSeconds: Double = 300, triggerLabel: String = "右⌥",
-        isHovering: Bool = false
+        isHovering: Bool = false, llmHealth: LLMHealth = .unknown
     ) {
         self.phase = phase
         self.target = target
@@ -74,6 +76,7 @@ public struct OverlayInput: Sendable, Equatable {
         self.maxSeconds = maxSeconds
         self.triggerLabel = triggerLabel
         self.isHovering = isHovering
+        self.llmHealth = llmHealth
     }
 
     @MainActor
@@ -86,7 +89,8 @@ public struct OverlayInput: Sendable, Equatable {
             isSilent: dictation.isSilent, isReopening: dictation.isReopening,
             showsMicrophoneName: dictation.showsMicrophoneName,
             phaseStartedAt: dictation.phaseStartedAt, now: now, elapsed: elapsed, deviceName: deviceName,
-            maxSeconds: maxSeconds, triggerLabel: triggerLabel, isHovering: isHovering)
+            maxSeconds: maxSeconds, triggerLabel: triggerLabel, isHovering: isHovering,
+            llmHealth: dictation.organizingWillFail ? dictation.llmHealth : .unknown)
     }
 }
 
@@ -163,7 +167,12 @@ extension OverlayContent {
         } else if remaining <= countdownSeconds {
             content.text = "还能说 \(max(0, Int(remaining.rounded(.up)))) 秒"
         } else {
-            let base = app.map { "发到 \($0)" } ?? "正在录音"
+            let base: String =
+                switch input.llmHealth {
+                case .unreachable: "大模型没开，说完只粘贴原文"
+                case .modelMissing: "找不到模型，说完只粘贴原文"
+                case .unknown, .available: app.map { "发到 \($0)" } ?? "正在录音"
+                }
             content.text = input.showsMicrophoneName ? "\(base) · \(input.deviceName)" : base
         }
         return content

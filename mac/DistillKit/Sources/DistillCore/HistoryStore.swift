@@ -232,7 +232,7 @@ public final class HistoryStore: Sendable {
                     try manager.removeItem(at: file)
                     removed += 1
                 } catch {
-                    log.warning("could not delete an old recording: \(error.localizedDescription)")
+                    log.warning("could not delete an old recording: \(error.localizedDescription, privacy: .public)")
                 }
             }
             try pool.write { db in

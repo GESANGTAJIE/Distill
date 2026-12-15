@@ -1,0 +1,104 @@
+import Foundation
+
+/// Which Ollama is installed on this Mac, if any.
+public enum OllamaInstall: Sendable, Equatable {
+    case homebrew, app, none
+
+    public static func detect(exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> OllamaInstall {
+        if exists("/opt/homebrew/opt/ollama") || exists("/usr/local/opt/ollama") { return .homebrew }
+        if exists("/Applications/Ollama.app") { return .app }
+        return .none
+    }
+}
+
+/// One thing that stops Distill from working fully: shown at the top of the menu, one button each.
+public struct Problem: Sendable, Equatable, Identifiable {
+    /// Declaration order is the order in the menu: the most damaging first.
+    public enum Kind: Int, Sendable, Equatable, Comparable {
+        case accessibility, microphone, speechModel, pythonVersion, llm, history
+        public static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    public enum Action: Sendable, Equatable {
+        case openAccessibilitySettings
+        case openMicrophoneSettings
+        case copy(String)
+        case openOllamaApp
+    }
+
+    public var kind: Kind
+    /// "What happened: what to do".
+    public var text: String
+    public var action: Action?
+    public var id: Int { kind.rawValue }
+}
+
+public struct ProblemInputs: Sendable, Equatable {
+    public var accessibilityGranted: Bool
+    public var microphoneDenied: Bool
+    public var speechProblem: String?
+    public var pythonRunning: Bool
+    public var llm: LLMHealth
+    public var backend: LLMBackend
+    public var baseURL: String
+    public var ollama: OllamaInstall
+    public var historyProblem: String?
+
+    public init(
+        accessibilityGranted: Bool = true, microphoneDenied: Bool = false, speechProblem: String? = nil,
+        pythonRunning: Bool = false, llm: LLMHealth = .available, backend: LLMBackend = .ollama,
+        baseURL: String = "http://127.0.0.1:11434", ollama: OllamaInstall = .none, historyProblem: String? = nil
+    ) {
+        self.accessibilityGranted = accessibilityGranted
+        self.microphoneDenied = microphoneDenied
+        self.speechProblem = speechProblem
+        self.pythonRunning = pythonRunning
+        self.llm = llm
+        self.backend = backend
+        self.baseURL = baseURL
+        self.ollama = ollama
+        self.historyProblem = historyProblem
+    }
+}
+
+/// The problems in menu order. Wording follows docs/mac-app/design.md section 4.
+public func menuProblems(_ input: ProblemInputs) -> [Problem] {
+    var found: [Problem] = []
+    func add(_ kind: Problem.Kind, _ text: String, _ action: Problem.Action? = nil) {
+        found.append(Problem(kind: kind, text: text, action: action))
+    }
+    if !input.accessibilityGranted {
+        add(.accessibility, "没有辅助功能权限，快捷键不能用：点此打开设置", .openAccessibilitySettings)
+    }
+    if input.microphoneDenied {
+        add(.microphone, "没有麦克风权限，不能录音：点此打开设置", .openMicrophoneSettings)
+    }
+    if let problem = input.speechProblem {
+        add(.speechModel, "语音模型不可用，说完无法识别：\(problem)")
+    }
+    if input.pythonRunning {
+        add(.pythonVersion, "Python 版还在运行，会重复录音：请先退出它")
+    }
+    let ollama = input.backend == .ollama
+    switch input.llm {
+    case .unknown, .available:
+        break
+    case .unreachable:
+        let lead = "大模型没开，整理会退回原文："
+        switch (ollama && isLocalURL(input.baseURL) ? input.ollama : .none) {
+        case .homebrew: add(.llm, lead + "点此复制启动命令", .copy("brew services start ollama"))
+        case .app: add(.llm, lead + "点此打开 Ollama", .openOllamaApp)
+        case .none: add(.llm, lead + "连不上 \(input.baseURL)，请先启动它")
+        }
+    case .modelMissing(let name):
+        if ollama {
+            add(.llm, "找不到模型 \(name)：点此复制下载命令", .copy("ollama pull \(name)"))
+        } else {
+            add(.llm, "找不到模型 \(name)：请在 \(input.baseURL) 的服务里加载它")
+        }
+    }
+    if let problem = input.historyProblem {
+        add(.history, problem)
+    }
+    return found
+}
