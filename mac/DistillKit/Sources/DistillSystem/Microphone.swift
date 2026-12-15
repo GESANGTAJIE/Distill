@@ -158,6 +158,13 @@ final class SampleBox: Sendable {
 
     var count: Int { state.withLock { $0.samples.count } }
     var samples: [Float] { state.withLock { $0.samples } }
+    /// Only `range`, clamped to what has arrived; the rest stays where it is.
+    func samples(from start: Int, to end: Int) -> [Float] {
+        state.withLock { s in
+            let upper = min(end, s.samples.count)
+            return start < upper ? Array(s.samples[start..<upper]) : []
+        }
+    }
     var level: Float { state.withLock { $0.level } }
     var peak: Float { state.withLock { $0.peak } }
     var buffers: Int { state.withLock { $0.buffers } }
@@ -238,6 +245,9 @@ public final class Microphone: MicRecorder {
 
     private var current: Segment?
     private var retired: [Retired] = []
+    /// For `takeNewSamples`: how much of the running input has been handed out, and what a switch left behind.
+    private var takenFrom = 0
+    private var untaken: [Recording] = []
     private var peakCarry: Float = 0
     private var openedAt: TimeInterval = 0
     /// Bumped by every start, stop and cancel. A start or switch that finds it changed belongs to a dead recording.
@@ -379,6 +389,21 @@ public final class Microphone: MicRecorder {
 
     public func cancel() { teardown() }
 
+    public func takeNewSamples() -> [Recording] {
+        var parts = untaken
+        untaken = []
+        if let current {
+            // Read the count before the cut: a cut that appears in between can only be at or after this count.
+            var end = current.box.count
+            if let cut = pendingSwitch?.box.cutOld { end = min(end, cut) }  // what follows the cut is dropped by the switch
+            if end > takenFrom {
+                parts.append(Recording(samples: current.box.samples(from: takenFrom, to: end), sampleRate: current.rate))
+                takenFrom = end
+            }
+        }
+        return parts
+    }
+
     private func collect() -> Recording {
         guard let current else { return Recording(samples: [], sampleRate: 16000) }
         let rate = current.rate
@@ -409,6 +434,8 @@ public final class Microphone: MicRecorder {
         current = nil
         retired = []
         peakCarry = 0
+        takenFrom = 0
+        untaken = []
     }
 
     // MARK: Watchdog
@@ -564,6 +591,11 @@ public final class Microphone: MicRecorder {
         restartBase += old.input.restarts
         let part = Retired(samples: Array(old.box.samples.prefix(cut)), rate: old.rate)
         retired.append(part)
+        // What of the old device's part has not been handed out yet goes out before the new device's samples.
+        if takenFrom < cut {
+            untaken.append(Recording(samples: old.box.samples(from: takenFrom, to: cut), sampleRate: old.rate))
+        }
+        takenFrom = 0
         let (kept, from, to) = (part.value.samples, old.rate, input.sampleRate)
         Task.detached(priority: .utility) { part.replace(resample(kept, from: from, to: to), rate: to) }
         current = Segment(input: input, box: pending.box, route: pending.route)

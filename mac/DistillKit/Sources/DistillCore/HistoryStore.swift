@@ -15,9 +15,21 @@ public enum HistoryError: Error, LocalizedError {
 public final class HistoryStore: Sendable {
     public static let userVersion = 1
     public static let interruptedMessage = "上次没有处理完"
+    /// A recovery that started: if it is still there at the next open, recognising it took the app down.
+    public static let recoveringMessage = "正在找回"
+    public static let recoveryFailedMessage = "找回失败，录音文件还在"
+    public static let recoveredMessage = "录音中断，已找回原文，没有整理"
 
     public let directory: URL
     public var audioDirectory: URL { directory.appendingPathComponent("audio", isDirectory: true) }
+
+    /// Rows this open closed because the app went away while they were processing.
+    public let interrupted: [HistoryRecord]
+    /// Rows this open closed because a recovery of them never finished. They are never tried again.
+    public let recoveryFailed: [HistoryRecord]
+    /// Rows an earlier open closed as interrupted that still have no words and still have their recording: the
+    /// recovery has not tried them yet (the model did not load, or the app quit first). A try changes `error`.
+    public let untried: [HistoryRecord]
 
     private let pool: DatabasePool
 
@@ -39,17 +51,35 @@ public final class HistoryStore: Sendable {
 
         let version = try pool.read { try Int.fetchOne($0, sql: "PRAGMA user_version") ?? 0 }
         if version == 0, existed { try Self.backUp(pool, in: directory) }
-        try pool.write { db in
+        let (closed, older) = try pool.write { db -> ([HistoryRecord], [HistoryRecord]) in
             try db.execute(sql: Self.createTable)
             try db.execute(sql: "CREATE INDEX IF NOT EXISTS idx_records_created_at ON records(created_at)")
             // A newer version of the app may have raised it: never lower it.
             if version < Self.userVersion { try db.execute(sql: "PRAGMA user_version = \(Self.userVersion)") }
             // Every start: whatever was still processing was cut off by a quit or crash (of either version).
-            try db.execute(
-                sql: "UPDATE records SET status = 'error', error = ? WHERE status = 'processing'",
-                arguments: [Self.interruptedMessage])
-            log.info("history opened, \(db.changesCount) interrupted records closed")
+            let older = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT * FROM records WHERE status = 'error' AND error = ? AND raw_text = ''
+                    AND audio_path IS NOT NULL AND audio_path != '' ORDER BY id
+                    """, arguments: [Self.interruptedMessage]
+            ).map(Self.record)
+            var closed: [HistoryRecord] = []
+            for row in try Row.fetchAll(db, sql: "SELECT * FROM records WHERE status = 'processing' ORDER BY id") {
+                var record = Self.record(row)
+                record.status = "error"
+                record.error = record.error == Self.recoveringMessage ? Self.recoveryFailedMessage : Self.interruptedMessage
+                try db.execute(
+                    sql: "UPDATE records SET status = 'error', error = ? WHERE id = ?",
+                    arguments: StatementArguments([record.error, record.id] as [(any DatabaseValueConvertible)?]))
+                closed.append(record)
+            }
+            log.info("history opened, \(closed.count) interrupted records closed")
+            return (closed, older)
         }
+        interrupted = closed.filter { $0.error == Self.interruptedMessage }
+        recoveryFailed = closed.filter { $0.error == Self.recoveryFailedMessage }
+        untried = older
     }
 
     private static let createTable = """

@@ -83,6 +83,9 @@ public protocol MicRecorder: AnyObject {
     func cancel()
     /// Keeps recording on the old device until the new one delivers sound. Throws if the switch fails.
     func switchInput(to deviceID: String) async throws
+    /// What was recorded since the last call (several parts when the device changed in between, each at its own
+    /// rate). Reset by `start()`.
+    func takeNewSamples() -> [Recording]
 }
 
 @MainActor
@@ -164,6 +167,10 @@ public final class Dictation {
     private final class Trace {
         var record: DiagnosticRecord
         var isWritten = false
+        /// The recording's draft on disk (docs/plans/0008). It belongs to this recording, not to the dictation, so
+        /// a newer recording cannot take it over.
+        var draft: (any RecordingDraft)?
+        var lastAppend: TimeInterval = 0
 
         init(target: AppInfo?, mode: PolishMode, health: LLMHealth) {
             record = DiagnosticRecord(
@@ -182,6 +189,7 @@ public final class Dictation {
     @ObservationIgnored private let autoTick: Bool
     @ObservationIgnored private let healthChecker: (any LLMHealthChecker)?
     @ObservationIgnored private let diagnostics: (any DiagnosticsSink)?
+    @ObservationIgnored private let journal: (any RecordingJournal)?
     @ObservationIgnored private var healthCheckID = 0
     @ObservationIgnored private let recheckInterval: Duration
     @ObservationIgnored private var recheckTask: Task<Void, Never>?
@@ -199,7 +207,7 @@ public final class Dictation {
     @ObservationIgnored private var nameUntil: TimeInterval?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
-    private static let lowDensityMessage = "识别到的内容太少，可能是背景声，未发送（原文已存入历史）"
+    nonisolated static let lowDensityMessage = "识别到的内容太少，可能是背景声，未发送（原文已存入历史）"
     private static let minPeak: Float = 1e-4
     private static let recoverableSeconds: TimeInterval = 10
 
@@ -211,7 +219,7 @@ public final class Dictation {
         settings: @escaping @MainActor () -> AppSettings,
         now: @escaping @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
         autoTick: Bool = true, healthChecker: (any LLMHealthChecker)? = nil, diagnostics: (any DiagnosticsSink)? = nil,
-        recheckInterval: Duration = .seconds(10)
+        recheckInterval: Duration = .seconds(10), journal: (any RecordingJournal)? = nil
     ) {
         self.recheckInterval = recheckInterval
         self.recorder = recorder
@@ -224,6 +232,7 @@ public final class Dictation {
         self.autoTick = autoTick
         self.healthChecker = healthChecker
         self.diagnostics = diagnostics
+        self.journal = journal
     }
 
     // MARK: Small helpers
@@ -397,6 +406,7 @@ public final class Dictation {
             // Part of a key combination: drop the recording quietly.
             capture(trace, recording: nil, peak: recorder.peak)
             recorder.cancel()
+            trace?.draft?.discard()
             endTrace(trace, .abandoned)
             recordingID += 1
             ignoreNextUp = true
@@ -436,6 +446,7 @@ public final class Dictation {
                 recorder.cancel()
                 show(.cancelled(canRecover: false))
             }
+            trace?.draft?.discard()  // what the user did not want does not stay on the disk
             endTrace(trace, .cancelled)
             recordingID += 1
             ignoreNextUp = false
@@ -495,6 +506,7 @@ public final class Dictation {
         }
         if let saved = recoverable, t >= saved.until { recoverable = nil }
         if phase == .recording {
+            if let trace, trace.draft != nil, t - trace.lastAppend >= 1 { journalNewSamples(trace) }
             let elapsed = recorder.elapsed
             let health = recorder.health
             assign(\.isReopening, health == .reopening)
@@ -579,6 +591,10 @@ public final class Dictation {
             return
         }
         setPhase(.recording)
+        if let journal, let trace, settings().history.enabled {
+            trace.draft = journal.begin(DraftInfo(record: trace.record, appName: target?.name))
+            trace.lastAppend = now()
+        }
         silence = SilenceDetector(at: recorder.elapsed)
         assign(\.showsMicrophoneName, true)
         nameUntil = now() + 2
@@ -599,6 +615,7 @@ public final class Dictation {
     private func finishRecording(microphoneStopped: Bool = false) {
         let peak = recorder.peak
         let stats = recorder.stats
+        journalNewSamples(trace)
         let recording = recorder.stop()
         recordingID += 1
         let seconds = recording.sampleRate > 0 ? Double(recording.samples.count) / Double(recording.sampleRate) : 0
@@ -606,16 +623,19 @@ public final class Dictation {
         capture(current, recording: recording, peak: peak, stats: stats)
         if microphoneStopped, seconds < settings().audio.minSeconds || peak < Self.minPeak {
             log.info("microphone stopped, nothing usable")
+            current?.draft?.discard()
             endTrace(current, .microphoneStopped)
             setPhase(.idle)
             fail(.microphoneStopped)
         } else if seconds < settings().audio.minSeconds {
             log.info("recording too short")
+            current?.draft?.discard()
             endTrace(current, .tooShort)
             setPhase(.idle)
             fail(.tooShort)
         } else if peak < Self.minPeak {
             log.info("recording has no signal")
+            current?.draft?.discard()
             endTrace(current, .noSignal)
             setPhase(.idle)
             fail(.noSignal)
@@ -627,6 +647,20 @@ public final class Dictation {
             }
             process(recording, target: target, trace: current)
         }
+    }
+
+    /// Hands what the microphone recorded since the last time to the draft (which writes it elsewhere).
+    private func journalNewSamples(_ trace: Trace?) {
+        guard let trace, let draft = trace.draft else { return }
+        trace.lastAppend = now()
+        for part in recorder.takeNewSamples() { draft.append(part) }
+    }
+
+    /// Before the app quits: whatever is being recorded goes to the draft and the disk. Delivers nothing, plays
+    /// nothing and leaves the screen alone; the recording is found again at the next launch.
+    public func prepareToQuit() {
+        if phase == .recording { journalNewSamples(trace) }
+        journal?.flush()
     }
 
     // MARK: Processing
@@ -643,17 +677,23 @@ public final class Dictation {
     /// One status for the history and the screen. The record is written even when the job was cancelled:
     /// it holds the real outcome. Failing to write only goes to the log.
     private func write(_ record: HistoryRecord?) async -> HistoryRecord? {
-        guard var record else { return nil }
+        await store(record).record
+    }
+
+    /// `stored`: the history really has this state now.
+    private func store(_ record: HistoryRecord?) async -> (record: HistoryRecord?, stored: Bool) {
+        guard var record else { return (nil, false) }
         do {
             if record.id == nil {
                 record.id = try await history.insert(record)
             } else {
                 try await history.update(record)
             }
+            return (record, true)
         } catch {
             log.error("history write failed: \(error.localizedDescription, privacy: .public)")
+            return (record, false)
         }
-        return record
     }
 
     private func run(_ job: Int, _ recording: Recording, _ target: AppInfo?, _ trace: Trace?) async {
@@ -661,6 +701,13 @@ public final class Dictation {
         let started = ContinuousClock.now
         let current = settings()
         let eff = current.effective(bundleID: target?.bundleID)
+        var draft = trace?.draft
+        func settleDraft() {
+            draft?.discard()
+            draft = nil
+        }
+        // With the history off there is nothing to keep the words in, and the user does not want them kept.
+        if !current.history.enabled { settleDraft() }
 
         let samples = await Task.detached(priority: .userInitiated) {
             resample(recording.samples, from: recording.sampleRate, to: Pipeline.sampleRate)
@@ -677,15 +724,19 @@ public final class Dictation {
                     log.error("saving the recording failed: \(error.localizedDescription, privacy: .public)")
                 }
             }
-            record = await write(
+            let first = await store(
                 HistoryRecord(
                     createdAt: HistoryStore.createdAt(), mode: eff.mode.rawValue, status: "processing",
                     appName: target?.name, appBundleID: target?.bundleID,
                     audioSeconds: round2(Double(samples.count) / Double(Pipeline.sampleRate)),
                     sttEngine: pipeline.sttName, audioPath: audioPath))
+            record = first.record
+            // The history holds the recording: the draft has done its job. Without a saved file it waits for the words.
+            if first.stored, audioPath != nil { settleDraft() }
         }
 
         func markCancelled() async {
+            settleDraft()
             record?.status = "cancelled"
             record = await write(record)
             endTrace(trace, .cancelled)
@@ -717,7 +768,9 @@ public final class Dictation {
         record?.sttMs = transcript.milliseconds
         trace?.record.sttMs = transcript.milliseconds
         record?.audioSeconds = round2(transcript.audioSeconds)
-        record = await write(record)
+        let words = await store(record)
+        record = words.record
+        if words.stored { settleDraft() }
         guard isCurrent(job) else { return await markCancelled() }
 
         if transcript.kind != .text {

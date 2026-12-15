@@ -16,6 +16,10 @@ public enum DiagnosticOutcome: String, Codable, Sendable, CaseIterable {
     case noText
     case backgroundNoise
     case recognitionFailed
+    /// Found at launch: the app went away while this recording was in progress.
+    case interrupted
+    /// Found at launch: recognising an interrupted recording failed or took the app down.
+    case recoveryFailed
 }
 
 /// One line of the diagnostics file. It never holds anything the user said: no text, no excerpt, no length.

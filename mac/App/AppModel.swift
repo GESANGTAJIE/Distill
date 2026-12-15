@@ -62,6 +62,8 @@ final class AppModel {
     @ObservationIgnored private let overlay: OverlayController
     @ObservationIgnored private let overlayDemo: OverlayDemoPlayer
     @ObservationIgnored private let diagnostics: DiagnosticsFile
+    @ObservationIgnored private let journal: FileRecordingJournal
+    @ObservationIgnored private let pipeline: Pipeline
     @ObservationIgnored private let vadModel: URL
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
 
@@ -112,10 +114,14 @@ final class AppModel {
         let polisher = LLMPolisher()
         let diagnostics = DiagnosticsFile(dataDirectory: directory)
         self.diagnostics = diagnostics
+        let journal = FileRecordingJournal(directory: directory.appendingPathComponent("recording", isDirectory: true))
+        self.journal = journal
+        let pipeline = Pipeline(transcriber: transcriber, polisher: polisher)
+        self.pipeline = pipeline
         let dictation = Dictation(
             recorder: microphone, delivery: delivery, feedback: feedback, history: sink,
-            pipeline: Pipeline(transcriber: transcriber, polisher: polisher), settings: { settings.settings },
-            healthChecker: polisher, diagnostics: diagnostics)
+            pipeline: pipeline, settings: { settings.settings },
+            healthChecker: polisher, diagnostics: diagnostics, journal: journal)
         self.dictation = dictation
         hotkey = Hotkey(
             trigger: { settings.settings.hotkey.trigger }, isBusy: { dictation.phase != .idle },
@@ -145,6 +151,11 @@ final class AppModel {
         watchPython()
         watchPhase()
         refreshMenuData()
+        // A recording in progress goes to the disk before the process ends (quit from the menu, logout, shutdown).
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) {
+            [weak self] _ in
+            MainActor.assumeIsolated { self?.dictation.prepareToQuit() }
+        }
         NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) {
             [weak self] _ in
             MainActor.assumeIsolated { self?.refreshMenuData() }
@@ -162,7 +173,26 @@ final class AppModel {
             } catch {
                 log.error("语音模型加载失败：\(error.localizedDescription, privacy: .public)")
                 speechProblem = error.localizedDescription
+                return
             }
+            recoverInterruptedRecordings()
+        }
+    }
+
+    /// Once per launch, after the model is loaded and only if the history opened. Recognition queues behind
+    /// whatever the user dictates meanwhile.
+    private func recoverInterruptedRecordings() {
+        guard let history else { return }
+        let recovery = Recovery(history: history, journal: journal, pipeline: pipeline, diagnostics: diagnostics)
+        let current = settings.settings
+        Task {
+            let summary = await recovery.run(
+                interrupted: history.interrupted, recoveryFailed: history.recoveryFailed, untried: history.untried,
+                settings: current)
+            if let notice = summary.successNotice { feedback.notify(title: notice.title, body: notice.body) }
+            if let notice = summary.failureNotice { feedback.notify(title: notice.title, body: notice.body) }
+            log.info("找回完成：\(summary.recovered.count) 段成功，\(summary.failed) 段失败")
+            refreshRecent()
         }
     }
 

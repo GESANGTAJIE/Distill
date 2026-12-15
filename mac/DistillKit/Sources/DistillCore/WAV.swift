@@ -54,17 +54,30 @@ public func parseWAV(_ data: Data) throws -> (samples: [Float], sampleRate: Int)
     return (out, rate)
 }
 
+/// One sample as 16-bit PCM.
+func pcm16(_ s: Float) -> Int16 { Int16(max(-1, min(1, s)) * 32767) }
+
+/// Little-endian 16-bit PCM bytes of mono samples.
+func pcm16Data(_ samples: [Float]) -> Data {
+    var d = Data(capacity: samples.count * 2)
+    for s in samples { withUnsafeBytes(of: pcm16(s).littleEndian) { d.append(contentsOf: $0) } }
+    return d
+}
+
+/// The 44-byte header of a 16-bit mono WAV. Both sizes can be given as `UInt32.max` for a file that is still growing.
+func wavHeader(sampleRate: Int, riffSize: UInt32, dataSize: UInt32) -> Data {
+    var d = Data()
+    func le32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+    func le16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+    d.append(contentsOf: Array("RIFF".utf8)); le32(riffSize)
+    d.append(contentsOf: Array("WAVEfmt ".utf8)); le32(16); le16(1); le16(1)
+    le32(UInt32(sampleRate)); le32(UInt32(sampleRate * 2)); le16(2); le16(16)
+    d.append(contentsOf: Array("data".utf8)); le32(dataSize)
+    return d
+}
+
 /// Encodes mono Float samples as a 16-bit PCM WAV in memory.
 public func encodeWAV(_ samples: [Float], sampleRate: Int) -> Data {
-    var d = Data()
-    func le32(_ v: Int) { withUnsafeBytes(of: UInt32(v).littleEndian) { d.append(contentsOf: $0) } }
-    func le16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
-    d.append(contentsOf: Array("RIFF".utf8)); le32(36 + samples.count * 2)
-    d.append(contentsOf: Array("WAVEfmt ".utf8)); le32(16); le16(1); le16(1)
-    le32(sampleRate); le32(sampleRate * 2); le16(2); le16(16)
-    d.append(contentsOf: Array("data".utf8)); le32(samples.count * 2)
-    for s in samples {
-        le16(UInt16(bitPattern: Int16(max(-1, min(1, s)) * 32767)))
-    }
-    return d
+    wavHeader(sampleRate: sampleRate, riffSize: UInt32(36 + samples.count * 2), dataSize: UInt32(samples.count * 2))
+        + pcm16Data(samples)
 }

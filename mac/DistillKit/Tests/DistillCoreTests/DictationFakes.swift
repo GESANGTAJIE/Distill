@@ -91,6 +91,16 @@ actor Gate {
 
     func cancel() { cancelCalls += 1 }
 
+    /// What `takeNewSamples()` hands out next; a test fills it before the tick it wants to look at.
+    var untaken: [Recording] = []
+    private(set) var takeCalls = 0
+
+    func takeNewSamples() -> [Recording] {
+        takeCalls += 1
+        defer { untaken = [] }
+        return untaken
+    }
+
     func switchInput(to deviceID: String) async throws {
         switchedTo.append(deviceID)
         if switchFails { throw MicrophoneError.unavailable }
@@ -153,6 +163,7 @@ final class FakeHistory: HistorySink {
     var audioSaved: [Int] { state.withLock { $0.audio } }
     func failNextInserts(_ n: Int) { state.withLock { $0.failInserts = n } }
     func failUpdates() { state.withLock { $0.failUpdates = true } }
+    func failAudio() { state.withLock { $0.failAudio = true } }
 
     func saveAudio(_ samples: [Float], sampleRate: Int, at date: Date) async throws -> String {
         log.add("saveAudio")
@@ -243,6 +254,47 @@ final class FakePolisher: Polisher {
     func warmup(settings: AppSettings) async { state.withLock { $0.warmups += 1 } }
 }
 
+final class FakeDraft: RecordingDraft {
+    private let state = OSAllocatedUnfairLock<(appended: [Recording], discards: Int)>(initialState: ([], 0))
+    let info: DraftInfo
+    let log: EventLog?
+
+    init(info: DraftInfo, log: EventLog?) {
+        self.info = info
+        self.log = log
+    }
+
+    var appended: [Recording] { state.withLock { $0.appended } }
+    var discards: Int { state.withLock { $0.discards } }
+    var isDiscarded: Bool { discards > 0 }
+
+    func append(_ recording: Recording) { state.withLock { $0.appended.append(recording) } }
+
+    func discard() {
+        log?.add("discard")
+        state.withLock { $0.discards += 1 }
+    }
+}
+
+final class FakeJournal: RecordingJournal {
+    private let state = OSAllocatedUnfairLock<(drafts: [FakeDraft], flushes: Int)>(initialState: ([], 0))
+    let log: EventLog?
+
+    init(log: EventLog?) { self.log = log }
+
+    var drafts: [FakeDraft] { state.withLock { $0.drafts } }
+    var flushes: Int { state.withLock { $0.flushes } }
+
+    func begin(_ info: DraftInfo) -> any RecordingDraft {
+        let draft = FakeDraft(info: info, log: log)
+        state.withLock { $0.drafts.append(draft) }
+        return draft
+    }
+
+    func flush() { state.withLock { $0.flushes += 1 } }
+    func pending() -> [PendingDraft] { [] }
+}
+
 final class FakeDiagnostics: DiagnosticsSink {
     private let lines = OSAllocatedUnfairLock<[DiagnosticRecord]>(initialState: [])
     func record(_ record: DiagnosticRecord) { lines.withLock { $0.append(record) } }
@@ -281,6 +333,7 @@ final class FakeHealth: LLMHealthChecker {
     let polisher = FakePolisher()
     let diagnostics = FakeDiagnostics()
     let health = FakeHealth()
+    let fakeJournal: FakeJournal
     let dictation: Dictation
 
     var settings: AppSettings {
@@ -288,16 +341,21 @@ final class FakeHealth: LLMHealthChecker {
         set { box.value = newValue }
     }
 
-    init(history: (any HistorySink)? = nil, autoTick: Bool = false, recheckInterval: Duration = .seconds(10)) {
+    init(
+        history: (any HistorySink)? = nil, autoTick: Bool = false, recheckInterval: Duration = .seconds(10),
+        journal: (any RecordingJournal)? = nil, journalInLog: Bool = false
+    ) {
         delivery = FakeDelivery(log: log)
         fakeHistory = FakeHistory(log: log)
+        fakeJournal = FakeJournal(log: journalInLog ? log : nil)
         let box = box
         let clock = clock
         dictation = Dictation(
             recorder: recorder, delivery: delivery, feedback: feedback, history: history ?? fakeHistory,
             pipeline: Pipeline(transcriber: transcriber, polisher: polisher),
             settings: { box.value }, now: { clock.time }, autoTick: autoTick, healthChecker: health,
-            diagnostics: diagnostics, recheckInterval: recheckInterval)
+            diagnostics: diagnostics, recheckInterval: recheckInterval,
+            journal: journal ?? fakeJournal)
     }
 
     /// Lets tasks that are ready run. Enough for a fake that never suspends on its own.
