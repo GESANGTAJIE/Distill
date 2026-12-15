@@ -228,7 +228,9 @@ button.key:hover { background: var(--fill-strong); }
 .item p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .item .caption { display: flex; justify-content: space-between; margin-top: 2px; }
 .item[aria-current="true"] .caption { color: var(--text); }
-.undo { display: flex; align-items: center; justify-content: space-between; padding: var(--s2) var(--s3); border-top: 1px solid var(--line); }
+.undo { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s2) var(--s3); border-top: 1px solid var(--line); }
+.undo .what { min-width: 0; }
+.undo .what p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail { display: flex; flex-direction: column; min-height: 0; padding: var(--s5); overflow-y: auto; }
 .detail .bar { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s5); }
 .read { font-size: var(--text-title3); line-height: var(--lead-read); white-space: pre-wrap; max-width: 36em; margin: var(--s4) 0; }

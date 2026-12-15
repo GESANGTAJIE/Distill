@@ -211,3 +211,31 @@ public struct HistoryDetail: Sendable, Equatable {
         return (String(lines[0]), rest)
     }
 }
+
+/// The bar under the list after a delete: how many are waiting, and which one was deleted last, so a second press of
+/// delete on the record that moved into place cannot go unnoticed.
+public struct UndoBarContent: Sendable, Equatable {
+    public var title: String
+    /// One line: the first line of the words, or the time and the state when there are none.
+    public var detail: String
+    /// The whole of it, for the tooltip.
+    public var help: String
+
+    /// `waiting` is in the order they were deleted; nil when nothing waits.
+    public static func make(waiting: [HistoryRecord], calendar: Calendar = .current) -> UndoBarContent? {
+        guard let last = waiting.last else { return nil }
+        let prefix = waiting.count > 1 ? "最近一条：" : ""
+        let words = RecordDisplay.text(of: last)
+        let first: String
+        let whole: String
+        if let line = RecordDisplay.firstLine(of: last) {
+            (first, whole) = (line, words)
+        } else {
+            let clock = RecordDisplay.clock(createdAt: last.createdAt, calendar: calendar)
+            let state = RecordDisplay.statusLabel(of: last)
+            first = clock.isEmpty ? state : "\(clock) \(state)"
+            whole = first
+        }
+        return UndoBarContent(title: "已删除 \(waiting.count) 条", detail: prefix + first, help: prefix + whole)
+    }
+}

@@ -46,8 +46,10 @@ public final class HistoryPageModel {
     public private(set) var playbackError: String?
     /// Why a deletion did not happen; gone when another record is chosen.
     public private(set) var deletionNotice: String?
-    /// How many deleted records are still within the time to undo.
-    public private(set) var undoCount = 0
+    /// What the undo bar says; nil when nothing waits.
+    public private(set) var undoBar: UndoBarContent?
+    /// The records deleted from this page and still waiting, kept to say which one it was (they are hidden from every list).
+    @ObservationIgnored private var deletedRecords: [Int64: HistoryRecord] = [:]
 
     @ObservationIgnored private let services: HistoryServices?
     @ObservationIgnored private let failure: String?
@@ -112,7 +114,9 @@ public final class HistoryPageModel {
         let mine = generation
         isLoading = true
         now = Date()
-        undoCount = services.pending.waiting.count
+        let waiting = services.pending.waiting
+        deletedRecords = deletedRecords.filter { waiting.contains($0.key) }
+        undoBar = UndoBarContent.make(waiting: waiting.compactMap { deletedRecords[$0] }, calendar: calendar)
         let (query, limit, hidden) = (query, limit, services.pending.hidden)
         let task = Task {
             do {
@@ -263,6 +267,7 @@ public final class HistoryPageModel {
             next = records.indices.contains(index + 1) ? records[index + 1].id : (index > 0 ? records[index - 1].id : nil)
         }
         stopPlayback()
+        deletedRecords[id] = record
         services.pending.add(id)
         records.removeAll { $0.id == id }
         select(next)
@@ -344,7 +349,8 @@ public final class HistoryPageModel {
         showsRaw = false
         playbackError = nil
         deletionNotice = nil
-        undoCount = 0
+        undoBar = nil
+        deletedRecords = [:]
         load = .loading
     }
 }

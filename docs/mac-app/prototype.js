@@ -341,7 +341,7 @@ const views = {
     <div class="panel list">
       <div class="search">${icon("magnifying-glass")}<input type="search" id="q" placeholder="搜索说过的话" aria-label="搜索历史" value="${esc(ui.query)}"></div>
       <div class="scroll" id="hist-list">${historyList()}</div>
-      ${ui.deleted.length ? `<div class="undo"><span>已删除 ${ui.deleted.length} 条</span><button class="btn plain" data-act="undo">撤销</button></div>` : ""}
+      ${ui.deleted.length ? `<div class="undo"><div class="what"><p>已删除 ${ui.deleted.length} 条</p><p class="caption">${ui.deleted.length > 1 ? "最近一条：" : ""}${esc(recText(ui.deleted.at(-1).rec).split("\n")[0])}</p></div><button class="btn plain" data-act="undo">撤销</button></div>` : ""}
     </div>
     ${historyDetail()}</section>`,
 

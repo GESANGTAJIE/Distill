@@ -36,7 +36,7 @@ struct HistoryView: View {
             )
             .padding(EdgeInsets(top: Space.s3, leading: Space.s3, bottom: Space.s2, trailing: Space.s3))
             listBody
-            if page.undoCount > 0 { undoBar }
+            if let bar = page.undoBar { undoBar(bar) }
         }
     }
 
@@ -108,11 +108,19 @@ struct HistoryView: View {
         }
     }
 
-    private var undoBar: some View {
-        HStack {
-            Text("已删除 \(page.undoCount) 条").font(.body13).foregroundStyle(Palette.text)
+    private func undoBar(_ bar: UndoBarContent) -> some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(bar.title).font(.body13).foregroundStyle(Palette.text)
+                Text(bar.detail)
+                    .font(.system(size: TextSize.callout)).foregroundStyle(Palette.text2)
+                    .lineLimit(1).truncationMode(.tail)
+            }
+            .help(bar.help)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(bar.title)，\(bar.detail)")
             Spacer(minLength: Space.s2)
-            Button("撤销") { page.undoDelete() }.buttonStyle(QuietButtonStyle(tone: .plain))
+            Button("撤销") { page.undoDelete() }.buttonStyle(QuietButtonStyle(tone: .plain)).fixedSize()
         }
         .padding(.horizontal, Space.s3)
         .padding(.vertical, Space.s2)

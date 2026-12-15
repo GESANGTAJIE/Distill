@@ -245,20 +245,51 @@ import Testing
         rig.model.deleteSelected()
         #expect(rig.model.selectedID == ids[1], "the one below takes its place")
         await rig.model.settled()
-        #expect(rig.model.records.map(\.id) == [ids[3], ids[1], ids[0]] && rig.model.undoCount == 1)
+        #expect(rig.model.records.map(\.id) == [ids[3], ids[1], ids[0]] && rig.model.undoBar?.title == "已删除 1 条")
         #expect(rig.pending.hidden == [ids[2]])
         // At the end of the list the one above.
         rig.model.select(ids[0])
         rig.model.deleteSelected()
         #expect(rig.model.selectedID == ids[1])
         await rig.model.settled()
-        #expect(rig.model.undoCount == 2)
+        #expect(rig.model.undoBar?.title == "已删除 2 条")
         rig.model.undoDelete()
         await rig.model.settled()
-        #expect(rig.model.records.map(\.id) == [ids[3], ids[2], ids[1], ids[0]] && rig.model.undoCount == 0)
+        #expect(rig.model.records.map(\.id) == [ids[3], ids[2], ids[1], ids[0]] && rig.model.undoBar == nil)
         #expect(rig.model.selectedID == ids[0], "the last one brought back is chosen")
         #expect(rig.timers.live.isEmpty)
         #expect(try await rig.store.record(id: ids[2]) != nil)
+    }
+
+    @Test func theUndoBarNamesTheRecordDeletedLast() async throws {
+        let rig = try Rig()
+        defer { rig.cleanUp() }
+        let ids = try await rig.fill(3) { "第\($0)句话\n第二行" }  // listed: 2, 1, 0
+        await rig.load()
+        #expect(rig.model.undoBar == nil)
+        rig.model.deleteSelected()  // 2
+        await rig.model.settled()
+        #expect(rig.model.undoBar == UndoBarContent(title: "已删除 1 条", detail: "整理2", help: "整理2"))
+        rig.model.deleteSelected()  // the one that moved into place: 1
+        await rig.model.settled()
+        #expect(rig.model.undoBar?.title == "已删除 2 条" && rig.model.undoBar?.detail == "最近一条：整理1")
+        // The time is up: gone.
+        try #require(rig.timers.live.first).fire()
+        await rig.pending.idle()
+        await rig.model.settled()
+        #expect(rig.model.undoBar == nil && rig.model.selectedID == ids[0])
+        // Undo: gone as well. And closing the window clears it.
+        rig.model.deleteSelected()
+        await rig.model.settled()
+        #expect(rig.model.undoBar?.detail == "整理0")
+        rig.model.undoDelete()
+        await rig.model.settled()
+        #expect(rig.model.undoBar == nil)
+        rig.model.deleteSelected()
+        await rig.model.settled()
+        #expect(rig.model.undoBar != nil)
+        rig.model.windowClosed()
+        #expect(rig.model.undoBar == nil)
     }
 
     @Test func deletingTheLastRecordLeavesNothingChosen() async throws {
@@ -283,13 +314,13 @@ import Testing
         rig.model.deleteSelected()
         #expect(rig.timers.timers.count == 2 && rig.timers.live.count == 1, "the second delete restarted the six seconds")
         await rig.model.settled()
-        #expect(rig.model.undoCount == 2)
+        #expect(rig.model.undoBar?.title == "已删除 2 条")
         try #require(rig.timers.live.first).fire()
         await rig.pending.idle()
         await rig.model.settled()
         #expect(try await rig.store.record(id: ids[2]) == nil)
         #expect(try await rig.store.record(id: ids[1]) == nil)
-        #expect(rig.model.undoCount == 0 && rig.model.records.map(\.id) == [ids[0]])
+        #expect(rig.model.undoBar == nil && rig.model.records.map(\.id) == [ids[0]])
     }
 
     @Test func aRecordBeingProcessedCannotBeDeletedOrOrganised() async throws {

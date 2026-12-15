@@ -339,22 +339,31 @@ final class WindowDemoExport {
         var results: [(String, Bool)] = []
         let first = page.selectedID
         log.info("键盘自查：窗口内容 \(content.bounds.width) x \(content.bounds.height)，先选中 \(first ?? -1)")
-        // Scan down the list column for a row below the first one.
-        var clicked: Int64?
-        for y in stride(from: 150, to: 600, by: 12) {
+        // Click down the list: the rows that get chosen must come in the order of the list, none skipped or repeated.
+        let order = page.records.compactMap(\.id)
+        var chosen: [Int64] = []
+        for y in stride(from: 150, to: Int(content.bounds.height) - 40, by: 12) {
             click(x: 360, y: CGFloat(y))
             try? await Task.sleep(for: .milliseconds(50))
-            if let now = page.selectedID, now != first { clicked = now; log.info("键盘自查：点 y=\(y) 选中了 \(now)"); break }
+            if let now = page.selectedID, now != chosen.last ?? first { chosen.append(now) }
+            if chosen.count == 3 { break }  // leaves rows below for the arrow key
         }
-        results.append(("键盘：点一行真的选中了它", clicked != nil))
-        if let clicked {
+        log.info("键盘自查：点选的顺序 \(chosen) ，列表顺序 \(order)")
+        results.append(("键盘前提：列表至少有五条", order.count >= 5))
+        let expected = Array(order.dropFirst().prefix(chosen.count))
+        results.append(("键盘：点选至少连续三行，且恰好是列表顺序", chosen.count >= 3 && chosen == expected))
+        if let clicked = chosen.last {
             press(125, String(UnicodeScalar(NSDownArrowFunctionKey)!))
             try? await Task.sleep(for: .milliseconds(200))
-            results.append(("键盘：点了列表后，↓ 移动选中", page.selectedID != clicked && page.selectedID != nil))
+            let expectedNext = order.firstIndex(of: clicked).flatMap { order.indices.contains($0 + 1) ? order[$0 + 1] : nil }
+            results.append(("键盘：点了列表后，↓ 移动到下一行", expectedNext != nil && page.selectedID == expectedNext))
             let target = page.selectedID
+            let targetRecord = page.records.first { $0.id == target }
             press(51, "\u{7f}")  // what the delete key sends
             try? await Task.sleep(for: .milliseconds(200))
-            results.append(("键盘：⌫ 删除选中的记录（待删除）", target != nil && services.pending.hidden.contains(target!)))
+            results.append(("键盘：⌫ 待删除的正是选中的那条", target != nil && services.pending.waiting == [target!]))
+            let said = targetRecord.flatMap { RecordDisplay.firstLine(of: $0) }
+            results.append(("键盘：撤销栏写出了删掉的那条", said != nil && page.undoBar?.detail == said && page.undoBar?.title == "已删除 1 条"))
         }
         model.focusSearch()
         try? await Task.sleep(for: .milliseconds(600))
@@ -424,7 +433,7 @@ final class WindowDemoExport {
         guard let window = controller.window else { return false }
         window.appearance = NSAppearance(named: appearance)
         window.setContentSize(scene.size)
-        window.center()
+        Self.placeAwayFromPointer(window)
         await model.refresh()?.value
         // Layout, the first draw and the switch of appearance.
         try? await Task.sleep(for: .milliseconds(700))
@@ -452,7 +461,7 @@ final class WindowDemoExport {
         guard let window = controller.window else { return false }
         window.appearance = NSAppearance(named: appearance)
         window.setContentSize(scene.size)
-        window.center()
+        Self.placeAwayFromPointer(window)
         await model.refresh()?.value
 
         let page = model.historyPage
@@ -503,6 +512,24 @@ final class WindowDemoExport {
             log.error("演示图写不进去：\(error.localizedDescription, privacy: .public)")
             return false
         }
+    }
+
+    /// SwiftUI's hover follows the pointer even when the window ignores mouse events, so a picture would show a hover
+    /// fill wherever the user's mouse happens to be. The window stays in the middle of the screen (a window outside
+    /// every screen is drawn with other colours) unless that puts the pointer over it; then it slides sideways until
+    /// the pointer is just outside, partly off the screen.
+    private static func placeAwayFromPointer(_ window: NSWindow) {
+        window.center()
+        let pointer = NSEvent.mouseLocation
+        if window.frame.contains(pointer) {
+            var origin = window.frame.origin
+            origin.x = pointer.x - window.frame.width - 1  // left edge of the pointer
+            if let screen = NSScreen.main, origin.x < screen.frame.minX - window.frame.width + 40 {
+                origin.x = pointer.x + 1
+            }
+            window.setFrameOrigin(origin)
+        }
+        print("演示图：指针 \(NSStringFromPoint(pointer))，窗口 \(NSStringFromRect(window.frame))，包含指针：\(window.frame.contains(pointer))")
     }
 
     /// The window with its title bar buttons, at the screen's scale.

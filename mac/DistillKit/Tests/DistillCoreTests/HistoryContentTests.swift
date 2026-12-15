@@ -83,6 +83,24 @@ private func moment(_ time: String, day: String = "2026-12-15") -> Date {
         #expect(rows.allSatisfy { $0.isPlaceholder })
     }
 
+    @Test func theUndoBarSaysWhichRecordWasDeleted() {
+        let c = calendar()
+        #expect(UndoBarContent.make(waiting: [], calendar: c) == nil)
+        let one = historyRecord("2026-12-15T09:30:00+08:00", raw: "原文", final: "第一行\n第二行")
+        #expect(UndoBarContent.make(waiting: [one], calendar: c) == UndoBarContent(title: "已删除 1 条", detail: "第一行", help: "第一行\n第二行"))
+        let two = historyRecord("2026-12-15T09:31:00+08:00", raw: "只有原文", final: "")
+        let several = UndoBarContent.make(waiting: [one, two], calendar: c)
+        #expect(several == UndoBarContent(title: "已删除 2 条", detail: "最近一条：只有原文", help: "最近一条：只有原文"))
+        // No words: the time and the state; only the state when the time cannot be read.
+        let cancelled = historyRecord("2026-12-15T09:40:00+08:00", raw: "", final: "", status: "cancelled")
+        #expect(UndoBarContent.make(waiting: [cancelled], calendar: c)?.detail == "09:40 已取消")
+        let unreadable = historyRecord("not a time", raw: "", final: "", status: "cancelled")
+        #expect(UndoBarContent.make(waiting: [one, unreadable], calendar: c)?.detail == "最近一条：已取消")
+        // Long words are handed over whole: the view truncates.
+        let long = String(repeating: "很长的话", count: 100)
+        #expect(UndoBarContent.make(waiting: [historyRecord("2026-12-15T09:30:00+08:00", raw: long, final: long)], calendar: c)?.detail == long)
+    }
+
     @Test func twoUnreadableTimeGroupsStillHaveDistinctIds() throws {
         var odd = historyRecord("not a time")
         odd.id = 1
