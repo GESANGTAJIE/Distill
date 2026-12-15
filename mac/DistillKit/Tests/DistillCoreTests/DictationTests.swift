@@ -10,7 +10,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
 
 /// The `starting` rows of the state table: the microphone takes time to open.
 @MainActor @Suite struct DictationStartingTests {
-    @Test func downOpensTheMicrophoneAndRecordingBeginsWithTheStartSound() async {
+    @Test func downOpensTheMicrophoneAndRecordingBeginsWithTheStartSound() async throws {
         let e = Env()
         e.recorder.holdStart = true
         e.send(.triggerDown)
@@ -25,7 +25,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.showsMicrophoneName)
     }
 
-    @Test func theMicrophoneNameShowsForTwoSeconds() async {
+    @Test func theMicrophoneNameShowsForTwoSeconds() async throws {
         let e = Env()
         await e.startRecording()
         e.clock.advance(1.9)
@@ -36,7 +36,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(!e.dictation.showsMicrophoneName)
     }
 
-    @Test func failureToOpenGoesBackToIdleWithANoticeAndTheErrorSound() async {
+    @Test func failureToOpenGoesBackToIdleWithANoticeAndTheErrorSound() async throws {
         let e = Env()
         e.recorder.startError = MicrophoneError.unavailable
         await e.startRecording()
@@ -46,7 +46,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(!e.dictation.isLocked)
     }
 
-    @Test func aRefusedPermissionHasItsOwnNotice() async {
+    @Test func aRefusedPermissionHasItsOwnNotice() async throws {
         let e = Env()
         e.recorder.startError = MicrophoneError.permissionDenied
         await e.startRecording()
@@ -67,7 +67,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.recorder.stopCalls == 0)
     }
 
-    @Test func escapeBeforeTheMicrophoneIsOpen() async {
+    @Test func escapeBeforeTheMicrophoneIsOpen() async throws {
         let e = Env()
         e.recorder.holdStart = true
         e.send(.triggerDown)
@@ -78,7 +78,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         await expectStayedIdle(e, notice: .cancelled(canRecover: false))
     }
 
-    @Test func pressingAgainBeforeTheMicrophoneIsOpenInToggleMode() async {
+    @Test func pressingAgainBeforeTheMicrophoneIsOpenInToggleMode() async throws {
         let e = Env()
         e.recorder.holdStart = true
         e.send(.triggerDown)
@@ -89,7 +89,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         await expectStayedIdle(e, notice: .tooShort, sounds: [.error])
     }
 
-    @Test func releasingAfterTheThresholdBeforeTheMicrophoneIsOpenInHoldMode() async {
+    @Test func releasingAfterTheThresholdBeforeTheMicrophoneIsOpenInHoldMode() async throws {
         let e = Env()
         e.useHoldMode()
         e.recorder.holdStart = true
@@ -102,7 +102,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         await expectStayedIdle(e, notice: .tooShort, sounds: [.error])
     }
 
-    @Test func aQuickTapInHoldModeLocksAndRecordingStartsOnceTheMicrophoneIsOpen() async {
+    @Test func aQuickTapInHoldModeLocksAndRecordingStartsOnceTheMicrophoneIsOpen() async throws {
         let e = Env()
         e.useHoldMode()
         e.recorder.holdStart = true
@@ -116,7 +116,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.phase == .recording && e.dictation.isLocked)
     }
 
-    @Test func aSecondPressWhileLockedAndStartingCancelsAndIgnoresTheNextRelease() async {
+    @Test func aSecondPressWhileLockedAndStartingCancelsAndIgnoresTheNextRelease() async throws {
         let e = Env()
         e.useHoldMode()
         e.recorder.holdStart = true
@@ -131,7 +131,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.phase == .idle)
     }
 
-    @Test func anotherKeyInHoldModeCancelsQuietly() async {
+    @Test func anotherKeyInHoldModeCancelsQuietly() async throws {
         let e = Env()
         e.useHoldMode()
         e.recorder.holdStart = true
@@ -143,7 +143,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         await expectStayedIdle(e, notice: nil)
     }
 
-    @Test func anotherKeyInToggleModeIsIgnored() async {
+    @Test func anotherKeyInToggleModeIsIgnored() async throws {
         let e = Env()
         e.recorder.holdStart = true
         e.send(.triggerDown)
@@ -156,7 +156,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.phase == .recording)
     }
 
-    @Test func aStartThatFailsAfterTheCancelShowsNothing() async {
+    @Test func aStartThatFailsAfterTheCancelShowsNothing() async throws {
         let e = Env()
         e.recorder.holdStart = true
         e.send(.triggerDown)
@@ -169,7 +169,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.feedback.sounds.isEmpty)
     }
 
-    @Test func aLateStartFromACancelledRecordingDoesNotTouchTheNewOne() async {
+    @Test func aLateStartFromACancelledRecordingDoesNotTouchTheNewOne() async throws {
         let e = Env()
         e.recorder.holdStart = true
         e.send(.triggerDown)  // A
@@ -190,7 +190,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.feedback.sounds == [.start])
     }
 
-    @Test func theLanguageModelIsWarmedUpOnlyWhenThisRecordingWillUseIt() async {
+    @Test func theLanguageModelIsWarmedUpOnlyWhenThisRecordingWillUseIt() async throws {
         let e = Env()
         await e.startRecording()
         #expect(e.polisher.warmups == 1)
@@ -217,7 +217,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
 /// Recording, finishing, cancelling, hint, silence, the clock.
 @MainActor @Suite struct DictationRecordingTests {
     // py: test_hold_release_processes_and_sends
-    @Test func holdReleaseProcessesAndSends() async {
+    @Test func holdReleaseProcessesAndSends() async throws {
         let e = Env()
         e.useHoldMode()
         e.send(.triggerDown)
@@ -235,7 +235,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_tap_goes_hands_free_then_tap_stops
-    @Test func aTapGoesHandsFreeAndTheNextPressStops() async {
+    @Test func aTapGoesHandsFreeAndTheNextPressStops() async throws {
         let e = Env()
         e.useHoldMode()
         e.send(.triggerDown)
@@ -253,7 +253,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_threshold_boundary, test_explicit_event_time_is_used
-    @Test func theThresholdIsMeasuredFromEventTimes() async {
+    @Test func theThresholdIsMeasuredFromEventTimes() async throws {
         let e = Env()
         e.useHoldMode()
         e.dictation.handle(.triggerDown, at: 0)
@@ -272,7 +272,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_other_key_while_held_cancels_silently, test_other_key_ignored_when_locked_or_idle
-    @Test func anotherKeyCancelsOnlyAHeldRecording() async {
+    @Test func anotherKeyCancelsOnlyAHeldRecording() async throws {
         let e = Env()
         e.useHoldMode()
         e.send(.otherKey)
@@ -295,7 +295,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
 
     // py: test_toggle_down_starts_and_second_down_finishes, test_toggle_trigger_up_never_ends_even_when_held_long,
     // test_toggle_other_key_ignored
-    @Test func toggleModeStartsLockedAndOnlyThePressEnds() async {
+    @Test func toggleModeStartsLockedAndOnlyThePressEnds() async throws {
         let e = Env()
         await e.startRecording()
         #expect(e.dictation.isLocked)
@@ -309,7 +309,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_toggle_mode_read_per_event, test_hold_mode_explicit_unchanged
-    @Test func theModeIsReadForEveryEvent() async {
+    @Test func theModeIsReadForEveryEvent() async throws {
         let e = Env()
         await e.startRecording()
         e.settings.hotkey.mode = .hold  // changed mid-recording: a locked recording still ends on a press
@@ -320,7 +320,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.phase == .idle)
     }
 
-    @Test func theOverlayCheckMarkEndsTheRecording() async {
+    @Test func theOverlayCheckMarkEndsTheRecording() async throws {
         let e = Env()
         await e.startRecording()
         e.dictation.finish()
@@ -329,7 +329,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_esc_in_recording
-    @Test func escapeBeforeTenSecondsDiscards() async {
+    @Test func escapeBeforeTenSecondsDiscards() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.elapsed = 9.9
@@ -344,7 +344,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // N1
-    @Test func escapeAfterTenSecondsKeepsTheRecordingForSixSeconds() async {
+    @Test func escapeAfterTenSecondsKeepsTheRecordingForSixSeconds() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.elapsed = 10
@@ -359,11 +359,11 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.notice == nil)
         await e.dictation.drain()
         #expect(e.delivery.calls.count == 1)
-        #expect(e.delivery.calls[0].target == chat)
+        #expect(try e.delivery.calls.element(0).target == chat)
         #expect(e.fakeHistory.record?.status == "sent")
     }
 
-    @Test func recoveryUsesTheOriginalTargetAppEvenIfAnotherIsInFront() async {
+    @Test func recoveryUsesTheOriginalTargetAppEvenIfAnotherIsInFront() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.elapsed = 12
@@ -371,11 +371,11 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         e.delivery.app = AppInfo(name: "Other", bundleID: "o", pid: 1)
         e.dictation.recover()
         await e.dictation.drain()
-        #expect(e.delivery.calls[0].target == chat)
+        #expect(try e.delivery.calls.element(0).target == chat)
         #expect(e.dictation.notice == .sent(to: "Chat", polished: true))
     }
 
-    @Test func theRecordingIsDroppedWhenTheSixSecondsRunOut() async {
+    @Test func theRecordingIsDroppedWhenTheSixSecondsRunOut() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.elapsed = 30
@@ -387,7 +387,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.phase == .idle)
     }
 
-    @Test func aNewRecordingDropsTheKeptOne() async {
+    @Test func aNewRecordingDropsTheKeptOne() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.elapsed = 30
@@ -401,7 +401,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.delivery.calls.isEmpty)
     }
 
-    @Test func escapeWithoutSignalAfterTenSecondsDiscards() async {
+    @Test func escapeWithoutSignalAfterTenSecondsDiscards() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.elapsed = 30
@@ -412,7 +412,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_short_recording_discarded
-    @Test func aShortRecordingIsDiscardedWithTheErrorSoundOnly() async {
+    @Test func aShortRecordingIsDiscardedWithTheErrorSoundOnly() async throws {
         let e = Env()
         e.recorder.recording = Recording(samples: [Float](repeating: 0.1, count: 3200), sampleRate: 16000)
         await e.startRecording()
@@ -422,7 +422,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.fakeHistory.records.isEmpty)
     }
 
-    @Test func noSignalAtAllHasItsOwnNoticeAndNoStopSound() async {
+    @Test func noSignalAtAllHasItsOwnNoticeAndNoStopSound() async throws {
         let e = Env()
         e.recorder.peak = 0.00005
         await e.startRecording()
@@ -433,7 +433,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_max_seconds_auto_finish_via_tick, test_max_seconds_in_hands_free
-    @Test func theLongestRecordingEndsItselfAndTheReleaseAfterItIsIgnored() async {
+    @Test func theLongestRecordingEndsItselfAndTheReleaseAfterItIsIgnored() async throws {
         let e = Env()
         e.useHoldMode()
         e.send(.triggerDown)
@@ -457,7 +457,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_tick_in_idle_is_noop, test_idle_events_ignored
-    @Test func idleIgnoresEverythingExceptTheTrigger() {
+    @Test func idleIgnoresEverythingExceptTheTrigger() throws {
         let e = Env()
         for event in [DictationEvent.triggerUp, .otherKey, .escape] { e.send(event) }
         e.dictation.tick()
@@ -469,7 +469,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_trigger_during_processing_ignored_and_matching_up_ignored
-    @Test func pressingDuringProcessingOnlyShowsAHintForThreeSeconds() async {
+    @Test func pressingDuringProcessingOnlyShowsAHintForThreeSeconds() async throws {
         let e = Env()
         e.useHoldMode()
         let gate = Gate()
@@ -503,7 +503,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_stale_ignore_flag_reset_on_new_recording
-    @Test func aLostReleaseDoesNotBreakTheNextRecording() async {
+    @Test func aLostReleaseDoesNotBreakTheNextRecording() async throws {
         let e = Env()
         e.useHoldMode()
         await e.startRecording()
@@ -521,7 +521,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // N2
-    @Test func silenceIsShownAndGoesAwayWhenThereIsSound() async {
+    @Test func silenceIsShownAndGoesAwayWhenThereIsSound() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.level = 0
@@ -537,7 +537,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(!e.dictation.isSilent)
     }
 
-    @Test func silenceAfterSpeechTakesTenSeconds() async {
+    @Test func silenceAfterSpeechTakesTenSeconds() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.level = 0.3
@@ -554,7 +554,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.isSilent)
     }
 
-    @Test func switchingMicrophoneRestartsTheCountAndShowsTheNameAgain() async {
+    @Test func switchingMicrophoneRestartsTheCountAndShowsTheNameAgain() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.level = 0
@@ -578,7 +578,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(!e.dictation.showsMicrophoneName)
     }
 
-    @Test func aFailedSwitchKeepsRecordingAndSaysWhichMicrophoneIsStillInUse() async {
+    @Test func aFailedSwitchKeepsRecordingAndSaysWhichMicrophoneIsStillInUse() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.switchFails = true
@@ -590,7 +590,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.hint == nil)
     }
 
-    @Test func theBusyHintDoesNotOutliveTheJobButSurvivesTheStepFromRecognitionToOrganizing() async {
+    @Test func theBusyHintDoesNotOutliveTheJobButSurvivesTheStepFromRecognitionToOrganizing() async throws {
         let e = Env()
         let recognise = Gate()
         let organise = Gate()
@@ -610,7 +610,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.phase == .idle && e.dictation.hint == nil)
     }
 
-    @Test func aFailedSwitchHintDoesNotOutliveTheRecording() async {
+    @Test func aFailedSwitchHintDoesNotOutliveTheRecording() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.switchFails = true
@@ -627,13 +627,13 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(cancelled.dictation.hint == nil)
     }
 
-    @Test func switchingOutsideRecordingDoesNothing() async {
+    @Test func switchingOutsideRecordingDoesNothing() async throws {
         let e = Env()
         await e.dictation.switchMicrophone(to: "usb")
         #expect(e.recorder.switchedTo.isEmpty)
     }
 
-    @Test func soundsCanBeTurnedOff() async {
+    @Test func soundsCanBeTurnedOff() async throws {
         let e = Env()
         e.settings.ui.sounds = false
         e.recorder.peak = 0.00005
@@ -643,7 +643,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.notice == .noSignal)
     }
 
-    @Test func valuesAreAssignedOnlyWhenTheyChange() async {
+    @Test func valuesAreAssignedOnlyWhenTheyChange() async throws {
         let e = Env()
         let counter = ChangeCounter()
         counter.watch { _ = e.dictation.isSilent; _ = e.dictation.hint; _ = e.dictation.showsMicrophoneName }
@@ -656,7 +656,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(counter.count == afterStart, "ticks that change nothing must not refresh the interface")
     }
 
-    @Test func theClassTicksByItselfAndStopsWhenIdle() async {
+    @Test func theClassTicksByItselfAndStopsWhenIdle() async throws {
         let e = Env(autoTick: true)
         await e.startRecording()
         e.recorder.elapsed = 1

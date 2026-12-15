@@ -21,7 +21,7 @@ import Testing
         return frame
     }
 
-    @Test func theWaveformReachesFarAndTheRingIsOneSlotWide() {
+    @Test func theWaveformReachesFarAndTheRingIsOneSlotWide() throws {
         var motion = OverlayMotion()
         let wave = run(&motion, content(.waveform), seconds: 0.1)
         #expect(wave.markWidth > 150)
@@ -30,7 +30,7 @@ import Testing
         #expect(ring.bars.allSatisfy { $0.ringShare == 1 })
     }
 
-    @Test func theCurlTakesSixTenthsOfASecond() {
+    @Test func theCurlTakesSixTenthsOfASecond() throws {
         var motion = OverlayMotion()
         run(&motion, content(.waveform), seconds: 0.1)
         let half = run(&motion, content(.ring), seconds: 0.3)
@@ -38,7 +38,7 @@ import Testing
         #expect(run(&motion, content(.ring), seconds: 0.4).markWidth == OverlayMotion.slot)
     }
 
-    @Test func levelsFlowFromRightToLeftEverySeventyMilliseconds() {
+    @Test func levelsFlowFromRightToLeftEverySeventyMilliseconds() throws {
         var motion = OverlayMotion()
         run(&motion, content(.waveform), seconds: 0.05)
         let early = run(&motion, content(.waveform), seconds: 0.05, level: 1)  // one sample taken
@@ -46,27 +46,27 @@ import Testing
         #expect(bar(early, 29) == 22 && bar(early, 28) == 0)
         let later = run(&motion, content(.waveform), seconds: 0.08, level: 0)
         #expect(bar(later, 28) == 22 && bar(later, 29) == 0)
-        #expect(early.bars[29].isNewest && !early.bars[28].isNewest)
+        #expect(try early.bars.element(29).isNewest && !early.bars.element(28).isNewest)
     }
 
-    @Test func aFlatLineHasNoHeight() {
+    @Test func aFlatLineHasNoHeight() throws {
         var motion = OverlayMotion()
         let flat = run(&motion, content(.flatLine), seconds: 0.5)
         #expect(flat.bars.allSatisfy { $0.from.y == $0.to.y })
     }
 
-    @Test func ringKeepsSpinningOncePerSecond() {
+    @Test func ringKeepsSpinningOncePerSecond() throws {
         var motion = OverlayMotion()
         run(&motion, content(.ring), seconds: 1)
         let a = run(&motion, content(.ring), seconds: 0.25)
         let b = run(&motion, content(.ring), seconds: 1)
         let c = run(&motion, content(.ring), seconds: 0.5)
-        #expect(a.bars[0].from != b.bars[0].from)  // spun a quarter turn more than a full one
-        #expect(abs(b.bars[0].from.x - c.bars[0].from.x) > 1)  // half a turn on is the other side
+        #expect(try a.bars.element(0).from != b.bars.element(0).from)  // spun a quarter turn more than a full one
+        #expect(try abs(b.bars.element(0).from.x - c.bars.element(0).from.x) > 1)  // half a turn on is the other side
         #expect(a.bars.filter(\.isLit).count == 9)  // 30% of the bars
     }
 
-    @Test func doneGrowsTheLitArcThenShowsTheCheck() {
+    @Test func doneGrowsTheLitArcThenShowsTheCheck() throws {
         var motion = OverlayMotion()
         run(&motion, content(.ring), seconds: 1)
         let start = run(&motion, content(.done), seconds: 0.1)
@@ -75,7 +75,7 @@ import Testing
         #expect(end.bars.allSatisfy(\.isLit) && end.check == 1)
     }
 
-    @Test func enteringRisesAndExitingSinksAndFades() {
+    @Test func enteringRisesAndExitingSinksAndFades() throws {
         var motion = OverlayMotion()
         let first = run(&motion, content(.waveform), seconds: 0)
         #expect(first.presence < 0.001 && first.offsetY > 7.99 && !first.isHidden)
@@ -87,7 +87,7 @@ import Testing
         #expect(gone.isHidden && gone.presence == 0 && gone.content == nil)
     }
 
-    @Test func comingBackDuringTheExitStartsFromWhereItIs() {
+    @Test func comingBackDuringTheExitStartsFromWhereItIs() throws {
         var motion = OverlayMotion()
         run(&motion, content(.ring), seconds: 0.5)
         let leaving = run(&motion, nil, seconds: 0.1)
@@ -96,7 +96,7 @@ import Testing
         #expect(!back.isHidden)
     }
 
-    @Test func widthChasesTheContentAndStartsOnIt() {
+    @Test func widthChasesTheContentAndStartsOnIt() throws {
         var motion = OverlayMotion()
         let first = run(&motion, content(.waveform), seconds: 0, width: 300)
         #expect(first.width == 300)
@@ -105,7 +105,7 @@ import Testing
         #expect(run(&motion, content(.waveform), seconds: 0.5, width: 400).width > 399)
     }
 
-    @Test func reducedMotionChangesStatesAtOnce() {
+    @Test func reducedMotionChangesStatesAtOnce() throws {
         var motion = OverlayMotion()
         run(&motion, content(.waveform), seconds: 0.1, reduceMotion: true)
         let ring = motion.step(dt: 1.0 / 60, content: content(.ring), level: 0, contentWidth: 100, reduceMotion: true)
@@ -117,7 +117,7 @@ import Testing
         #expect(done.check == 1 && done.bars.allSatisfy(\.isLit))
     }
 
-    @Test func newTextFadesInButACountdownDoesNot() {
+    @Test func newTextFadesInButACountdownDoesNot() throws {
         var motion = OverlayMotion()
         run(&motion, content(.waveform, text: "发到 聊天"), seconds: 0.5)
         let changed = motion.step(dt: 1.0 / 60, content: content(.ring, text: "识别中"), level: 0, contentWidth: 200, reduceMotion: false)
@@ -127,7 +127,7 @@ import Testing
         #expect(tick.textOpacity == 1)
     }
 
-    @Test func cubicBezierMatchesTheCSSCurves() {
+    @Test func cubicBezierMatchesTheCSSCurves() throws {
         #expect(abs(cubicBezier(0.16, 1, 0.3, 1, 0)) < 1e-6)
         #expect(abs(cubicBezier(0.16, 1, 0.3, 1, 1) - 1) < 1e-6)
         #expect(cubicBezier(0.16, 1, 0.3, 1, 0.2) > 0.7)  // settle: fast start

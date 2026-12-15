@@ -15,6 +15,14 @@ private func removeLogged(_ url: URL) {
     }
 }
 
+/// Lets go of a draft file's lock, then closes it. A `flock` belongs to the open file, not to the descriptor: while
+/// another thread is starting a child process, the child briefly holds a copy of the same open file, so a bare
+/// `close` does not release the lock at once (B-004). Unlocking first does.
+private func unlockAndClose(_ fd: Int32) {
+    flock(fd, LOCK_UN)
+    close(fd)
+}
+
 /// What the sidecar of a draft holds: how the recording began. Never anything the user said.
 public struct DraftInfo: Codable, Sendable, Equatable {
     public var record: DiagnosticRecord
@@ -80,7 +88,7 @@ public final class FileRecordingJournal: RecordingJournal, @unchecked Sendable {
             var found: [PendingDraft] = []
             for wav in files where wav.pathExtension == "wav" {
                 let json = wav.deletingPathExtension().appendingPathExtension("json")
-                guard let hold = Self.lock(wav) else { continue }  // another process is recording into it
+                guard let hold = Self.lock(wav) else { continue }  // logged inside: unreadable, or another process holds it
                 defer { hold() }
                 let remove: @Sendable () -> Void = {
                     removeLogged(wav)
@@ -121,13 +129,17 @@ public final class FileRecordingJournal: RecordingJournal, @unchecked Sendable {
 
     /// Takes the exclusive lock on `url`; nil when somebody else holds it. The returned closure lets go again.
     private static func lock(_ url: URL) -> (() -> Void)? {
-        let fd = open(url.path, O_RDONLY)
-        guard fd >= 0 else { return nil }
+        let fd = open(url.path, O_RDONLY | O_CLOEXEC)
+        guard fd >= 0 else {
+            log.error("录音草稿打不开，这次先跳过：\(String(cString: strerror(errno)), privacy: .public)")
+            return nil
+        }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            log.notice("录音草稿被占用，这次先跳过")
             close(fd)
             return nil
         }
-        return { close(fd) }
+        return { unlockAndClose(fd) }
     }
 
     /// Touched on the queue only.
@@ -142,6 +154,16 @@ public final class FileRecordingJournal: RecordingJournal, @unchecked Sendable {
 
         init(queue: DispatchQueue) { self.queue = queue }
 
+        deinit { release() }
+
+        /// The one place a draft's file is let go: unlock, then close.
+        private func release() {
+            guard let handle else { return }
+            self.handle = nil
+            flock(handle.fileDescriptor, LOCK_UN)
+            try? handle.close()
+        }
+
         func append(_ recording: Recording) {
             queue.async { [self] in write(recording) }
         }
@@ -149,8 +171,7 @@ public final class FileRecordingJournal: RecordingJournal, @unchecked Sendable {
         func discard() {
             queue.async { [self] in
                 discarded = true
-                try? handle?.close()
-                handle = nil
+                release()
                 if let wav { removeLogged(wav) }
                 if let json { removeLogged(json) }
             }
@@ -170,7 +191,9 @@ public final class FileRecordingJournal: RecordingJournal, @unchecked Sendable {
                 guard FileManager.default.createFile(atPath: wav.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
                 self.wav = wav
                 self.json = json
-                let handle = try FileHandle(forWritingTo: wav)
+                let fd = Darwin.open(wav.path, O_WRONLY | O_CLOEXEC)
+                guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
+                let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
                 self.handle = handle
                 guard flock(handle.fileDescriptor, LOCK_EX | LOCK_NB) == 0 else { throw CocoaError(.fileLocking) }
                 // The rate is not known yet; it is filled in with the first samples.
@@ -207,8 +230,7 @@ public final class FileRecordingJournal: RecordingJournal, @unchecked Sendable {
             guard !failed else { return }
             failed = true
             log.error("录音草稿写入失败，这一段不再写草稿：\(error.localizedDescription, privacy: .public)")
-            try? handle?.close()
-            handle = nil
+            release()
         }
     }
 }

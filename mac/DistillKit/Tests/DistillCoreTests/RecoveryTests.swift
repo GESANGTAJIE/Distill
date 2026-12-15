@@ -126,7 +126,7 @@ private struct RefusesAudio: HistorySink {
 
         let rows = try await w.records()
         #expect(rows.count == 1)
-        let row = rows[0]
+        let row = try rows.element(0)
         #expect(row.status == "error" && row.error == "录音中断，已找回原文，没有整理" && row.rawText == spoken)
         #expect(row.createdAt == HistoryStore.createdAt(began) && row.finalText.isEmpty)
         #expect(row.appName == "Chat" && row.appBundleID == "com.example.chat" && row.mode == "pyramid")
@@ -139,7 +139,7 @@ private struct RefusesAudio: HistorySink {
         #expect(w.audioFiles.count == 1 && w.files("wav").isEmpty && w.files("json").isEmpty)
         #expect(summary == RecoverySummary(recovered: [2], failed: 0))
         #expect(w.diagnostics.records.map(\.outcome) == [.interrupted])
-        #expect(w.diagnostics.records[0].recordedSeconds == 2 && w.diagnostics.records[0].time == row.createdAt)
+        #expect(try w.diagnostics.records.element(0).recordedSeconds == 2 && w.diagnostics.records.element(0).time == row.createdAt)
     }
 
     @Test func tooShortAndSilentDraftsAreSimplyDeleted() async throws {
@@ -158,8 +158,8 @@ private struct RefusesAudio: HistorySink {
         w.leaveDraft(tone(2), info: nil)
         _ = await w.recovery().run(interrupted: [], recoveryFailed: [], settings: w.settings)
         let rows = try await w.records()
-        #expect(rows.count == 1 && rows[0].mode == "clean" && rows[0].appName == nil && !rows[0].createdAt.isEmpty)
-        #expect(rows[0].rawText == spoken)
+        #expect(try rows.count == 1 && rows.element(0).mode == "clean" && rows.element(0).appName == nil && !rows.element(0).createdAt.isEmpty)
+        #expect(try rows.element(0).rawText == spoken)
     }
 
     @Test func aDraftInAnotherRateIsSavedAtSixteenThousand() async throws {
@@ -167,7 +167,7 @@ private struct RefusesAudio: HistorySink {
         w.leaveDraft([Float](repeating: 0.1, count: 96000), rate: 48000)
         _ = await w.recovery().run(interrupted: [], recoveryFailed: [], settings: w.settings)
         #expect(w.transcriber.received == [32000])
-        let wav = try parseWAV(Data(contentsOf: w.audioFiles[0]))
+        let wav = try try parseWAV(Data(contentsOf: w.audioFiles.element(0)))
         #expect(wav.sampleRate == 16000 && wav.samples.count == 32000)
     }
 
@@ -185,8 +185,8 @@ private struct RefusesAudio: HistorySink {
         #expect(w.files("wav").isEmpty && w.files("json").isEmpty)
         let reopened = try HistoryStore(directory: w.root)
         #expect(reopened.interrupted.isEmpty && reopened.recoveryFailed.count == 1)
-        #expect(reopened.recoveryFailed[0].error == "找回失败，录音文件还在")
-        #expect(reopened.recoveryFailed[0].audioPath.map { FileManager.default.fileExists(atPath: $0) } == true)
+        #expect(try reopened.recoveryFailed.element(0).error == "找回失败，录音文件还在")
+        #expect(try reopened.recoveryFailed.element(0).audioPath.map { FileManager.default.fileExists(atPath: $0) } == true)
 
         // The next launch does not try again, and says so.
         let secondTranscriber = FakeTranscriber()
@@ -242,8 +242,8 @@ private struct RefusesAudio: HistorySink {
         w.transcriber.set { $0.error = MicrophoneError.unavailable }
         let summary = await w.recovery().run(interrupted: [], recoveryFailed: [], settings: w.settings)
         let rows = try await w.records()
-        #expect(rows.count == 1 && rows[0].status == "error" && rows[0].error == "找回失败，录音文件还在")
-        #expect(w.audioFiles.count == 1 && rows[0].audioPath != nil && w.files("wav").isEmpty)
+        #expect(try rows.count == 1 && rows.element(0).status == "error" && rows.element(0).error == "找回失败，录音文件还在")
+        #expect(try w.audioFiles.count == 1 && rows.element(0).audioPath != nil && w.files("wav").isEmpty)
         #expect(summary == RecoverySummary(recovered: [], failed: 1))
         #expect(w.diagnostics.records.map(\.outcome) == [.recoveryFailed])
     }
@@ -254,7 +254,7 @@ private struct RefusesAudio: HistorySink {
         w.transcriber.set { $0.text = "" }
         let summary = await w.recovery().run(interrupted: [], recoveryFailed: [], settings: w.settings)
         let rows = try await w.records()
-        #expect(rows.count == 1 && rows[0].status == "empty" && rows[0].error == "没有识别到语音内容")
+        #expect(try rows.count == 1 && rows.element(0).status == "empty" && rows.element(0).error == "没有识别到语音内容")
         #expect(summary.successNotice == nil && summary.failureNotice == nil)
     }
 
@@ -333,7 +333,7 @@ private struct RefusesAudio: HistorySink {
         #expect(w.transcriber.received.isEmpty && summary == RecoverySummary())
         #expect(w.diagnostics.records.map(\.outcome) == [.interrupted])
         let rows = try await w.records()
-        #expect(rows[0].rawText == "已经有原文" && rows[0].error == "上次没有处理完")
+        #expect(try rows.element(0).rawText == "已经有原文" && rows.element(0).error == "上次没有处理完")
     }
 
     @Test func aRowWithoutAFileOnlyGetsADiagnosticRecord() async throws {
@@ -363,7 +363,7 @@ private struct RefusesAudio: HistorySink {
 
     // MARK: Summary and diagnostics
 
-    @Test func theNoticesUseTheExactWords() {
+    @Test func theNoticesUseTheExactWords() throws {
         #expect(RecoverySummary(recovered: [41.9]).successNotice?.title == "找回了上次没说完的话")
         #expect(RecoverySummary(recovered: [41.9]).successNotice?.body == "录到 0:41，原文在菜单「最近记录」里")
         #expect(RecoverySummary(recovered: [3, 4]).successNotice?.title == "找回了 2 段没处理完的录音")

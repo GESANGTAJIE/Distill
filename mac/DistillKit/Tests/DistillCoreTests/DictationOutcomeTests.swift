@@ -18,7 +18,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
 
     // py: test_hold_release_processes_and_sends, test_pasted_without_terminal_rule_has_no_suffix,
     // test_copied_and_failed_feedback (texts changed by N7)
-    @Test func deliveredNoticesFollowTheTable() async {
+    @Test func deliveredNoticesFollowTheTable() async throws {
         struct Case {
             var status: DeliveryStatus
             var app: AppInfo?
@@ -47,22 +47,22 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         }
     }
 
-    @Test func rawModeSkipsTheModel() async {
+    @Test func rawModeSkipsTheModel() async throws {
         let e = Env()
         e.settings.output.mode = .raw
         await run(e)
         #expect(e.polisher.polishes == 0)
-        #expect(e.delivery.calls[0].text == rawText)
+        #expect(try e.delivery.calls.element(0).text == rawText)
     }
 
     // py: test_terminal_effective_auto_send_false_respected
-    @Test func theTerminalRuleAppearsOnlyWhenTheBuiltInRuleStoppedTheSend() async {
+    @Test func theTerminalRuleAppearsOnlyWhenTheBuiltInRuleStoppedTheSend() async throws {
         let terminal = AppInfo(name: "Terminal", bundleID: "com.apple.Terminal", pid: 7)
         let e = Env()
         e.delivery.app = terminal
         e.delivery.status = .pasted
         await run(e)
-        #expect(e.delivery.calls[0].autoSend == false)
+        #expect(try e.delivery.calls.element(0).autoSend == false)
         #expect(e.dictation.notice == .pastedInTerminal(polished: true))
 
         // The user turned auto-send off everywhere: nothing special about the terminal.
@@ -85,38 +85,38 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         on.delivery.app = terminal
         on.settings.apps["com.apple.Terminal"] = AppOverride(autoSend: true)
         await run(on)
-        #expect(on.delivery.calls[0].autoSend == true)
+        #expect(try on.delivery.calls.element(0).autoSend == true)
         #expect(on.dictation.notice == .sent(to: "Terminal", polished: true))
     }
 
     // py: test_terminal_effective_auto_send_false_respected (mode), test_send_key_passthrough
-    @Test func perAppOverridesReachTheModelAndTheDelivery() async {
+    @Test func perAppOverridesReachTheModelAndTheDelivery() async throws {
         let e = Env()
         e.settings.apps["com.example.chat"] = AppOverride(mode: .raw, autoSend: true, sendKey: .cmdEnter)
         await run(e)
-        #expect(e.delivery.calls[0].sendKey == .cmdEnter && e.delivery.calls[0].autoSend)
+        #expect(try e.delivery.calls.element(0).sendKey == .cmdEnter && e.delivery.calls.element(0).autoSend)
         #expect(e.polisher.polishes == 0)
         #expect(e.fakeHistory.record?.mode == "raw")
     }
 
     // py: test_fallback_disables_auto_send_and_notifies
-    @Test func aFailedPolishPastesTheOriginalWithoutSendingAndNotifies() async {
+    @Test func aFailedPolishPastesTheOriginalWithoutSendingAndNotifies() async throws {
         let e = Env()
         e.polisher.set { $0.failure = "大模型超时" }
         e.delivery.status = .pasted
         await run(e)
-        #expect(e.delivery.calls[0].autoSend == false && e.delivery.calls[0].text == rawText)
+        #expect(try e.delivery.calls.element(0).autoSend == false && e.delivery.calls.element(0).text == rawText)
         #expect(e.dictation.notice == .fallbackPasted)
         #expect(e.feedback.sounds == [.start, .stop, .error])
         #expect(e.feedback.notifications.count == 1)
-        #expect(e.feedback.notifications[0].title == "整理失败，已粘贴原文，没有发送")
-        #expect(e.feedback.notifications[0].body == "大模型超时")
+        #expect(try e.feedback.notifications.element(0).title == "整理失败，已粘贴原文，没有发送")
+        #expect(try e.feedback.notifications.element(0).body == "大模型超时")
         #expect(e.fakeHistory.record?.status == "pasted")
         #expect(e.fakeHistory.record?.error == "整理失败：大模型超时")
         #expect(e.fakeHistory.record?.finalText == rawText)
     }
 
-    @Test func aFailedPolishWhenOnlyCopiedSaysSo() async {
+    @Test func aFailedPolishWhenOnlyCopiedSaysSo() async throws {
         let e = Env()
         e.polisher.set { $0.failure = "连不上" }
         e.delivery.status = .copied
@@ -126,7 +126,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_copied_and_failed_feedback, test_exception_in_deliver
-    @Test func aClipboardThatCannotBeWrittenKeepsTheTextInTheHistory() async {
+    @Test func aClipboardThatCannotBeWrittenKeepsTheTextInTheHistory() async throws {
         let e = Env()
         e.delivery.status = .failed
         await run(e)
@@ -139,7 +139,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.phase == .idle)
     }
 
-    @Test func withoutHistoryThereIsNoViewButton() async {
+    @Test func withoutHistoryThereIsNoViewButton() async throws {
         let e = Env()
         e.settings.history.enabled = false
         e.delivery.status = .failed
@@ -151,7 +151,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     // MARK: Nothing to deliver
 
     // py: test_empty_result_does_not_deliver, test_empty_result_marks_existing_record
-    @Test func noWordsIsEmptyNothingIsDelivered() async {
+    @Test func noWordsIsEmptyNothingIsDelivered() async throws {
         let cases: [(text: String, error: String)] = [("", "没有识别到语音内容"), ("，。 ", "没有识别到有效内容")]
         for c in cases {
             let e = Env()
@@ -164,7 +164,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         }
     }
 
-    @Test func textThatRuleCleanUpEmptiesIsEmptyToo() async {
+    @Test func textThatRuleCleanUpEmptiesIsEmptyToo() async throws {
         let e = Env()
         e.transcriber.set { $0.text = "呃 啊 嗯" }
         await run(e)
@@ -174,7 +174,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.fakeHistory.record?.rawText == "呃 啊 嗯")
     }
 
-    @Test func tooFewWordsForALongRecordingIsBackgroundSound() async {
+    @Test func tooFewWordsForALongRecordingIsBackgroundSound() async throws {
         let e = Env()
         e.recorder.recording = Recording(samples: [Float](repeating: 0.1, count: 16000 * 20), sampleRate: 16000)
         e.transcriber.set { $0.text = "嗯好的" }
@@ -186,7 +186,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.fakeHistory.record?.rawText == "嗯好的")
     }
 
-    @Test func backgroundSoundWithoutHistoryHasNoViewButton() async {
+    @Test func backgroundSoundWithoutHistoryHasNoViewButton() async throws {
         let e = Env()
         e.settings.history.enabled = false
         e.recorder.recording = Recording(samples: [Float](repeating: 0.1, count: 16000 * 20), sampleRate: 16000)
@@ -197,7 +197,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
 
     // py: test_exception_in_pipeline_copies_raw_and_notifies (changed: recognition errors have no text yet),
     // test_exception_before_transcript_does_not_copy
-    @Test func recognitionErrorsAreRecordedAndNotified() async {
+    @Test func recognitionErrorsAreRecordedAndNotified() async throws {
         struct Broken: Error, LocalizedError { var errorDescription: String? { "引擎崩了" } }
         let e = Env()
         e.transcriber.set { $0.error = Broken() }
@@ -206,15 +206,15 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.dictation.notice == .recognitionFailed && e.dictation.phase == .idle)
         #expect(e.feedback.sounds == [.start, .stop, .error])
         #expect(e.feedback.notifications.count == 1)
-        #expect(e.feedback.notifications[0].title == "识别出错，没有发送")
-        #expect(e.feedback.notifications[0].body == "引擎崩了")
+        #expect(try e.feedback.notifications.element(0).title == "识别出错，没有发送")
+        #expect(try e.feedback.notifications.element(0).body == "引擎崩了")
         #expect(e.fakeHistory.record?.status == "error" && e.fakeHistory.record?.error == "引擎崩了")
     }
 
     // MARK: History (N8)
 
     // py: test_history_written_before_deliver_then_updated
-    @Test func theRecordExistsBeforeRecognitionAndIsCompletedAfterDelivery() async {
+    @Test func theRecordExistsBeforeRecognitionAndIsCompletedAfterDelivery() async throws {
         let e = Env()
         await run(e)
         #expect(e.log.all == ["saveAudio", "insert:processing", "update:processing", "deliver", "update:sent"])
@@ -228,7 +228,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_audio_not_saved_when_keep_audio_false
-    @Test func recordingsAreNotKeptWhenTurnedOff() async {
+    @Test func recordingsAreNotKeptWhenTurnedOff() async throws {
         let e = Env()
         e.settings.history.keepAudio = false
         await run(e)
@@ -236,7 +236,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_history_disabled
-    @Test func nothingIsWrittenWhenHistoryIsOff() async {
+    @Test func nothingIsWrittenWhenHistoryIsOff() async throws {
         let e = Env()
         e.settings.history.enabled = false
         await run(e)
@@ -245,7 +245,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_history_added_after_deliver_when_no_transcript_callback (N8: always before; a failed first write is retried)
-    @Test func aFirstWriteThatFailedIsMadeUpLater() async {
+    @Test func aFirstWriteThatFailedIsMadeUpLater() async throws {
         let e = Env()
         e.fakeHistory.failNextInserts(2)
         await run(e)
@@ -255,7 +255,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     }
 
     // py: test_history_failure_does_not_block_delivery
-    @Test func historyFailuresNeverBlockDelivery() async {
+    @Test func historyFailuresNeverBlockDelivery() async throws {
         let e = Env()
         e.fakeHistory.failNextInserts(100)
         await run(e)
@@ -269,7 +269,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(u.dictation.notice == .sent(to: "Chat", polished: true))
     }
 
-    @Test func recognitionGetsSixteenKilohertzSamples() async {
+    @Test func recognitionGetsSixteenKilohertzSamples() async throws {
         let e = Env()
         e.recorder.recording = Recording(samples: [Float](repeating: 0.1, count: 96000), sampleRate: 48000)
         await run(e)
@@ -280,7 +280,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
     // MARK: Cancelling
 
     // py: test_esc_in_processing_never_delivers, test_cancelled_exception_marks_history
-    @Test func escapeDuringRecognitionNeverDeliversAndKeepsTheRecording() async {
+    @Test func escapeDuringRecognitionNeverDeliversAndKeepsTheRecording() async throws {
         let e = Env()
         let gate = Gate()
         e.transcriber.set { $0.gate = gate }
@@ -299,7 +299,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.feedback.sounds == [.start, .stop])
     }
 
-    @Test func aRecogniserThatStopsWhenCancelledAlsoEndsAsCancelled() async {
+    @Test func aRecogniserThatStopsWhenCancelledAlsoEndsAsCancelled() async throws {
         let e = Env()
         let gate = Gate()
         e.transcriber.set {
@@ -317,7 +317,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.delivery.calls.isEmpty && e.feedback.notifications.isEmpty)
     }
 
-    @Test func escapeWhileOrganizingNeverDelivers() async {
+    @Test func escapeWhileOrganizingNeverDelivers() async throws {
         let e = Env()
         let gate = Gate()
         e.polisher.set { $0.gate = gate }
@@ -334,7 +334,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.feedback.notifications.isEmpty)
     }
 
-    @Test func escapeJustBeforeDeliveryNeverDelivers() async {
+    @Test func escapeJustBeforeDeliveryNeverDelivers() async throws {
         let e = Env()
         let dictation = e.dictation
         // The model answers and, at that very moment, the user presses Esc.
@@ -347,7 +347,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(r?.status == "cancelled" && r?.rawText == rawText && r?.finalText == polishedText)
     }
 
-    @Test func escapeDuringDeliveryStillRecordsTheRealOutcomeAndSaysNothingMore() async {
+    @Test func escapeDuringDeliveryStillRecordsTheRealOutcomeAndSaysNothingMore() async throws {
         let e = Env()
         let gate = Gate()
         e.delivery.gate = gate
@@ -367,7 +367,7 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(e.feedback.sounds == [.start, .stop])
     }
 
-    @Test func aLateOldJobDoesNotDisturbTheNewRecording() async {
+    @Test func aLateOldJobDoesNotDisturbTheNewRecording() async throws {
         let e = Env()
         let gate = Gate()
         e.transcriber.set { $0.gate = gate }

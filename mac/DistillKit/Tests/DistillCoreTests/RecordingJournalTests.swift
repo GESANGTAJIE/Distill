@@ -54,11 +54,11 @@ private func files(_ directory: URL, _ ext: String) -> [URL] {
         draft.append(Recording(samples: tone(16000), sampleRate: 16000))
         journal.flush()
         // Read while the writer is still open: the file is complete as far as it goes.
-        let live = try parseWAV(Data(contentsOf: files(directory, "wav")[0]))
+        let live = try parseWAV(Data(contentsOf: #require(files(directory, "wav").first)))
         #expect(live.sampleRate == 16000 && live.samples.count == 16000)
         draft.append(Recording(samples: tone(8000, 0.5), sampleRate: 16000))
         journal.flush()
-        #expect(try parseWAV(Data(contentsOf: files(directory, "wav")[0])).samples.count == 24000)
+        #expect(try parseWAV(Data(contentsOf: #require(files(directory, "wav").first))).samples.count == 24000)
     }
 
     @Test func aCrashLeavesTheSamplesAndTheSidecarForTheNextLaunch() throws {
@@ -86,7 +86,7 @@ private func files(_ directory: URL, _ ext: String) -> [URL] {
         let draft = journal.begin(info)
         draft.append(Recording(samples: tone(100), sampleRate: 16000))
         journal.flush()
-        let json = try String(contentsOf: files(root.appendingPathComponent("recording"), "json")[0], encoding: .utf8)
+        let json = try String(contentsOf: #require(files(root.appendingPathComponent("recording"), "json").first), encoding: .utf8)
         for key in ["time", "targetBundleID", "mode", "outcome", "appName"] { #expect(json.contains("\"\(key)\"")) }
         for key in ["rawText", "raw_text", "text", "samples"] { #expect(!json.contains("\"\(key)\"")) }
     }
@@ -100,7 +100,7 @@ private func files(_ directory: URL, _ ext: String) -> [URL] {
         draft?.append(Recording(samples: tone(16000), sampleRate: 16000))
         journal.flush()
         draft = nil
-        let found = journal.pending()[0].recording
+        let found = try #require(journal.pending().first).recording
         #expect(found.sampleRate == 16000 && found.samples.count == 48000)
         #expect(abs(found.samples[16000 + 8000] - 0.5) < 0.01)
     }
@@ -112,7 +112,7 @@ private func files(_ directory: URL, _ ext: String) -> [URL] {
         draft?.append(Recording(samples: tone(4800), sampleRate: 48000))
         journal.flush()
         draft = nil
-        let found = journal.pending()[0].recording
+        let found = try #require(journal.pending().first).recording
         #expect(found.sampleRate == 48000 && found.samples.count == 4800)
     }
 
@@ -129,6 +129,33 @@ private func files(_ directory: URL, _ ext: String) -> [URL] {
         draft = nil
         journal.flush()
         #expect(other.pending().count == 1)
+    }
+
+    /// B-004: a child process started on another thread holds the open file for a moment. Without unlocking before the
+    /// close, `pending()` finds the finished draft still locked and skips it.
+    @Test func aFinishedDraftIsFoundEvenWhileOtherThreadsStartProcesses() async throws {
+        let (journal, root) = try makeJournal()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let spawner = Task.detached {
+            while !Task.isCancelled {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+                try? process.run()
+                process.waitUntilExit()
+            }
+        }
+        defer { spawner.cancel() }
+        for round in 0..<400 {
+            var draft: (any RecordingDraft)? = journal.begin(info)
+            draft?.append(Recording(samples: tone(1600), sampleRate: 16000))
+            journal.flush()
+            draft = nil
+            journal.flush()
+            let found = journal.pending()
+            #expect(found.count == 1, "round \(round)")
+            guard let one = found.first else { return }
+            one.remove()
+        }
     }
 
     @Test func discardRemovesBothFilesAndLaterAppendsAreIgnored() throws {
@@ -154,7 +181,7 @@ private func files(_ directory: URL, _ ext: String) -> [URL] {
         journal.flush()
         let directory = root.appendingPathComponent("recording")
         #expect(files(directory, "wav").count == 1)
-        #expect(try parseWAV(Data(contentsOf: files(directory, "wav")[0])).samples.count == 2000)
+        #expect(try parseWAV(Data(contentsOf: #require(files(directory, "wav").first))).samples.count == 2000)
     }
 
     @Test func anEmptyDraftIsDeletedWhenFound() throws {

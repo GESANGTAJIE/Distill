@@ -16,7 +16,7 @@ private let sentinel = "ZXQ-SECRET-7731"
 
     // MARK: Delivery
 
-    @Test func everyDeliveryStatusHasItsOutcome() async {
+    @Test func everyDeliveryStatusHasItsOutcome() async throws {
         let cases: [(DeliveryStatus, DiagnosticOutcome)] = [
             (.sent, .sent), (.pasted, .pasted), (.copied, .copied), (.failed, .deliveryFailed),
         ]
@@ -65,14 +65,14 @@ private let sentinel = "ZXQ-SECRET-7731"
 
     // MARK: Nothing delivered
 
-    @Test func aShortRecording() async {
+    @Test func aShortRecording() async throws {
         let e = Env()
         e.recorder.recording = Recording(samples: [Float](repeating: 0.1, count: 3200), sampleRate: 16000)
         await run(e)
         #expect(outcomes(e) == [.tooShort])
     }
 
-    @Test func noSignal() async {
+    @Test func noSignal() async throws {
         let e = Env()
         e.recorder.peak = 0.00005
         await run(e)
@@ -80,7 +80,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(e.diagnostics.records.first?.input != nil)
     }
 
-    @Test func theMicrophoneStoppedWithNothingUsable() async {
+    @Test func theMicrophoneStoppedWithNothingUsable() async throws {
         let e = Env()
         e.recorder.recording = Recording(samples: [], sampleRate: 16000)
         e.recorder.peak = 0
@@ -91,7 +91,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(outcomes(e) == [.microphoneStopped])
     }
 
-    @Test func theMicrophoneStoppedButWhatWasRecordedIsUsed() async {
+    @Test func theMicrophoneStoppedButWhatWasRecordedIsUsed() async throws {
         let e = Env()
         e.recorder.stats.reopenCount = 2
         await e.startRecording()
@@ -102,7 +102,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(e.diagnostics.records.first?.input?.reopenCount == 2)
     }
 
-    @Test func microphoneFailures() async {
+    @Test func microphoneFailures() async throws {
         let denied = Env()
         denied.recorder.startError = MicrophoneError.permissionDenied
         await denied.startRecording()
@@ -113,7 +113,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(outcomes(failed) == [.microphoneFailed])
     }
 
-    @Test func recognitionFailureNoTextAndBackgroundSound() async {
+    @Test func recognitionFailureNoTextAndBackgroundSound() async throws {
         let broken = Env()
         broken.transcriber.set { $0.error = MicrophoneError.unavailable }
         await run(broken)
@@ -131,7 +131,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(outcomes(background) == [.backgroundNoise])
     }
 
-    @Test func wordsThatCleanUpToNothingAreNoText() async {
+    @Test func wordsThatCleanUpToNothingAreNoText() async throws {
         let e = Env()
         e.transcriber.set { $0.text = "呃 啊 嗯" }
         await run(e)
@@ -140,7 +140,7 @@ private let sentinel = "ZXQ-SECRET-7731"
 
     // MARK: Cancelling
 
-    @Test func escapeWhileOpeningAndWhileRecording() async {
+    @Test func escapeWhileOpeningAndWhileRecording() async throws {
         let opening = Env()
         opening.recorder.holdStart = true
         opening.send(.triggerDown)
@@ -156,7 +156,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(outcomes(recording) == [.cancelled])
     }
 
-    @Test func aSecondPressWhileOpeningIsTooShort() async {
+    @Test func aSecondPressWhileOpeningIsTooShort() async throws {
         let e = Env()
         e.recorder.holdStart = true
         e.send(.triggerDown)
@@ -167,7 +167,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(outcomes(e) == [.tooShort])
     }
 
-    @Test func anotherKeyInHoldModeAbandonsTheRecording() async {
+    @Test func anotherKeyInHoldModeAbandonsTheRecording() async throws {
         let e = Env()
         e.useHoldMode()
         e.send(.triggerDown)
@@ -176,7 +176,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         #expect(outcomes(e) == [.abandoned])
     }
 
-    @Test func cancellingWhileProcessingWritesOneRecordWhenTheJobEnds() async {
+    @Test func cancellingWhileProcessingWritesOneRecordWhenTheJobEnds() async throws {
         for phase in [DictationPhase.transcribing, .organizing] {
             let e = Env()
             let gate = Gate()
@@ -192,7 +192,7 @@ private let sentinel = "ZXQ-SECRET-7731"
         }
     }
 
-    @Test func aCancelledRecordingThatIsRecoveredCountsTwice() async {
+    @Test func aCancelledRecordingThatIsRecoveredCountsTwice() async throws {
         let e = Env()
         await e.startRecording()
         e.recorder.elapsed = 10
@@ -201,10 +201,10 @@ private let sentinel = "ZXQ-SECRET-7731"
         e.dictation.recover()
         await e.dictation.drain()
         #expect(outcomes(e) == [.cancelled, .sent])
-        #expect(e.diagnostics.records[1].recordedSeconds == 2)
+        #expect(try e.diagnostics.records.element(1).recordedSeconds == 2)
     }
 
-    @Test func eachRecordingWritesExactlyOne() async {
+    @Test func eachRecordingWritesExactlyOne() async throws {
         let e = Env()
         for _ in 0..<3 { await run(e) }
         #expect(e.diagnostics.records.count == 3)
