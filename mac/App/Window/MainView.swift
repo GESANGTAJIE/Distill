@@ -14,6 +14,7 @@ struct MainView: View {
                 case .history: HistoryView(model: model)
                 case .dictionary: Panel { DictionaryView(model: model) }
                 case .modes: Panel { ModesView(model: model) }
+                case .settings: Panel { SettingsView(model: model) }
                 }
             }
             .padding(EdgeInsets(top: Space.s2, leading: 0, bottom: Space.s2, trailing: Space.s2))
@@ -30,6 +31,7 @@ struct MainView: View {
             SidebarButton(title: "词典", icon: "book-bookmark", isCurrent: model.page == .dictionary) { model.go(.dictionary) }
             SidebarButton(title: "整理模式", icon: "sliders-horizontal", isCurrent: model.page == .modes) { model.go(.modes) }
             Spacer(minLength: 0)
+            SidebarButton(title: "设置", icon: "gear-six", isCurrent: model.page == .settings) { model.go(.settings) }
         }
         .padding(EdgeInsets(top: 44, leading: 10, bottom: Space.s2, trailing: 10))
         .frame(width: 200)

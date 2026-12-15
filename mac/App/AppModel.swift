@@ -50,7 +50,7 @@ final class AppModel {
             ProblemInputs(
                 accessibilityGranted: accessibilityGranted, microphoneDenied: microphoneDenied, speechProblem: speechProblem,
                 pythonRunning: pythonRunning, llm: dictation.llmHealth, backend: llm.backend, baseURL: llm.baseUrl,
-                ollama: ollama, historyProblem: historyProblem,
+                ollama: ollama, historyProblem: historyProblem, settingsUnreadable: !settings.unreadableSections.isEmpty,
                 notificationsDenied: notificationsDenied))
     }
 
@@ -66,6 +66,8 @@ final class AppModel {
     @ObservationIgnored private let diagnostics: DiagnosticsFile
     @ObservationIgnored private let journal: FileRecordingJournal
     @ObservationIgnored private let pipeline: Pipeline
+    /// Decides when old recordings are deleted (N14); built last, because it calls back into this model.
+    @ObservationIgnored private var pruner: AudioPruner?
     @ObservationIgnored private let vadModel: URL
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
     @ObservationIgnored private var historyFailure: String?
@@ -146,6 +148,8 @@ final class AppModel {
         historyServices?.pending.onChange = { [unowned self] in historyChanged() }
         historyServices?.pending.onKept = { [unowned self] kept in deletionKept(kept) }
         historyServices?.repolisher.onChange = { [unowned self] in historyChanged() }
+        live.openSettings = { [unowned self] in openMainWindow()?.go(.settings) }
+        pruner = AudioPruner(days: { settings.settings.history.audioRetentionDays }, run: { [unowned self] in pruneOldRecordings(days: $0) })
     }
 
     func start() {
@@ -163,15 +167,18 @@ final class AppModel {
         }
         dictation.refreshLLMHealth()
         loadSpeechModel()
-        pruneOldRecordings()
+        pruner?.launch()
         watchPython()
         watchPhase()
+        watchSettings()
         refreshMenuData()
         // A recording in progress goes to the disk before the process ends (quit from the menu, logout, shutdown).
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) {
             [weak self] _ in
             MainActor.assumeIsolated {
                 self?.dictation.prepareToQuit()
+                // The microphone test lets go of the microphone.
+                self?.mainWindow?.model.appWillQuit()
                 // Whatever was deleted in the last six seconds is really deleted before the process ends.
                 self?.historyServices?.pending.commitNow()
             }
@@ -216,9 +223,8 @@ final class AppModel {
         }
     }
 
-    private func pruneOldRecordings() {
+    private func pruneOldRecordings(days: Int) {
         guard let history else { return }
-        let days = settings.settings.history.audioRetentionDays
         Task {
             do {
                 let removed = try await history.pruneAudio(olderThanDays: days)
@@ -245,6 +251,28 @@ final class AppModel {
         }
     }
 
+    // MARK: Settings that act at once
+
+    /// Looks at every change of the settings: the retention restarts the day for cleaning up recordings (N14), and the
+    /// Dock icon follows its setting. One chain for the life of the process.
+    private func watchSettings() {
+        withObservationTracking {
+            _ = settings.settings
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.settingsChanged()
+                self?.watchSettings()
+            }
+        }
+    }
+
+    private func settingsChanged() {
+        pruner?.retentionMayHaveChanged()
+        DockIcon.apply(showInDock: settings.settings.ui.showInDock) { [weak self] in
+            if let controller = self?.mainWindow, controller.isShown { controller.show() }
+        }
+    }
+
     // MARK: Phase
 
     private func watchPhase() {
@@ -268,10 +296,13 @@ final class AppModel {
             overlayDemo.stop()
             // The speaker's sound would be recorded with the voice.
             mainWindow?.model.historyPage.stopPlayback()
+            // The microphone is needed for the dictation: the settings page's test lets go of it now.
+            if dictation.phase == .starting || dictation.phase == .recording { mainWindow?.model.recordingStarted() }
         } else {
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             activity = nil
             historyChanged()
+            pruner?.dictationEnded()
         }
     }
 
@@ -354,8 +385,21 @@ final class AppModel {
                     windowClosed: { [unowned self] in
                         if let pending = historyServices?.pending { Task { await pending.commit() } }
                     },
-                    isRecording: { [unowned self] in dictation.phase == .starting || dictation.phase == .recording }),
-                apps: InstalledApps.lookup, ownBundleID: Bundle.main.bundleIdentifier ?? "")
+                    isRecording: { [unowned self] in dictation.phase == .starting || dictation.phase == .recording },
+                    checkModel: { [unowned self] in dictation.refreshLLMHealth() },
+                    openKeyboardSettings: { SystemChecks.openSettings(.keyboard) }),
+                apps: InstalledApps.lookup, ownBundleID: Bundle.main.bundleIdentifier ?? "",
+                settingsServices: SettingsServices(
+                    devices: DeviceSource(
+                        list: { AudioDevices.inputs() }, defaultID: { AudioDevices.defaultInputID() },
+                        watch: { handler in
+                            let watch = DeviceWatch(onChange: handler)
+                            return { watch.stop() }
+                        }),
+                    lister: ServiceModelLister(),
+                    // The test has a microphone of its own: the one for dictation is never touched.
+                    makeMicrophone: { [settings = self.settings] in Microphone(deviceSetting: { settings.settings.audio.inputDevice }) },
+                    ollama: { [unowned self] in ollama }))
             mainWindow = MainWindowController(model: model)
         }
         mainWindow?.show()
@@ -404,6 +448,7 @@ final class AppModel {
         case .openNotificationSettings: SystemChecks.openSettings(.notifications)
         case .copy(let text): copy(text)
         case .openOllamaApp: NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Ollama.app"))
+        case .openSettingsPage: openMainWindow()?.go(.settings)
         }
     }
 

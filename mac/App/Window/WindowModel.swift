@@ -1,4 +1,5 @@
 import DistillCore
+import DistillSystem
 import Foundation
 import Observation
 import os
@@ -21,6 +22,51 @@ struct WindowActions {
     var windowClosed: () -> Void
     /// The microphone is open (starting or recording): playing a recording now would be recorded as well.
     var isRecording: @MainActor () -> Bool = { false }
+    /// The model was changed: the service is checked again at once, so the notice follows the new choice.
+    var checkModel: () -> Void = {}
+    /// The system's keyboard settings (the fn key needs a change there).
+    var openKeyboardSettings: () -> Void = {}
+}
+
+/// Where the settings page gets the audio devices from, and how it hears about a change.
+@MainActor struct DeviceSource {
+    var list: () -> [AudioDeviceInfo]
+    var defaultID: () -> UInt32?
+    /// Calls the handler at every change; the closure that comes back stops the listening.
+    var watch: (@escaping @MainActor () -> Void) -> () -> Void
+
+    static let none = DeviceSource(list: { [] }, defaultID: { nil }, watch: { _ in {} })
+}
+
+/// What only the settings page needs from outside: the devices, the model service, a microphone of its own for the
+/// test and whether Ollama is installed (for the remedy under an unreachable service).
+@MainActor struct SettingsServices {
+    var devices: DeviceSource
+    var lister: any ModelLister
+    /// A new recorder, never the one a dictation uses.
+    var makeMicrophone: @MainActor () -> any MicRecorder
+    var ollama: () -> OllamaInstall
+    /// How often the model list is read again while the page is open.
+    var modelListInterval: Duration = .seconds(10)
+
+    private struct NoModels: ModelLister { func models(for settings: LLMSettings) async throws -> [String] { [] } }
+
+    /// A microphone that cannot be opened: the services of a window that never shows the settings page.
+    @MainActor private final class ClosedMicrophone: MicRecorder {
+        let elapsed: TimeInterval = 0
+        let level: Float = 0
+        let peak: Float = 0
+        let deviceName = ""
+        let health = InputHealth.stopped
+        var stats: InputStats { InputStats(deviceName: "", transport: "other", isSystemDefault: true, sampleRate: 0, firstBufferDelay: nil, bufferCount: 0, reopenCount: 0) }
+        func start() async throws { throw MicrophoneError.unavailable }
+        func stop() -> Recording { Recording(samples: [], sampleRate: 0) }
+        func cancel() {}
+        func switchInput(to deviceID: String) async throws {}
+        func takeNewSamples() -> [Recording] { [] }
+    }
+
+    static let none = SettingsServices(devices: .none, lister: NoModels(), makeMicrophone: { ClosedMicrophone() }, ollama: { .none })
 }
 
 enum WindowPage: Hashable {
@@ -28,6 +74,7 @@ enum WindowPage: Hashable {
     case history
     case dictionary
     case modes
+    case settings
 }
 
 /// What the modes page found out about apps: the names of the installed ones it needs, and the apps the history has
@@ -59,6 +106,13 @@ final class WindowModel {
     private(set) var addAppNotice: String?
     /// The problem whose copy button was just pressed: it says "已复制" for two seconds.
     private(set) var copiedProblemID: Int?
+    /// The settings page: the models of the service, the microphone test, the devices.
+    let modelList: ModelList
+    let micTest: MicTest
+    private(set) var devices: [AudioDeviceInfo] = []
+    private(set) var defaultDeviceID: UInt32?
+    /// A shorter time for keeping recordings was just chosen: the page says when they are cleaned up.
+    private(set) var retentionShortened = false
 
     @ObservationIgnored private let services: HistoryServices?
     @ObservationIgnored private let historyFailure: String?
@@ -66,13 +120,18 @@ final class WindowModel {
     @ObservationIgnored private let actions: WindowActions
     @ObservationIgnored private let apps: AppLookup
     @ObservationIgnored private let ownBundleID: String
+    @ObservationIgnored private let settingsServices: SettingsServices
+    /// Set by the window: the look it shows follows `ui.appearance`.
+    @ObservationIgnored var appearanceChanged: () -> Void = {}
+    @ObservationIgnored private var stopWatchingDevices: (() -> Void)?
     @ObservationIgnored private(set) var isOpen = false
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var copyTask: Task<Void, Never>?
 
     init(
         settings: SettingsStore, services: HistoryServices?, historyFailure: String?, player: any RecordingPlayer,
-        problems: @escaping () -> [Problem], actions: WindowActions, apps: AppLookup = .none, ownBundleID: String = ""
+        problems: @escaping () -> [Problem], actions: WindowActions, apps: AppLookup = .none, ownBundleID: String = "",
+        settingsServices: SettingsServices = .none
     ) {
         self.settings = settings
         self.services = services
@@ -82,6 +141,11 @@ final class WindowModel {
         self.actions = actions
         self.apps = apps
         self.ownBundleID = ownBundleID
+        self.settingsServices = settingsServices
+        modelList = ModelList(lister: settingsServices.lister, settings: { settings.settings.llm }, interval: settingsServices.modelListInterval)
+        micTest = MicTest(
+            makeRecorder: settingsServices.makeMicrophone, isRecording: actions.isRecording,
+            deviceSetting: { settings.settings.audio.inputDevice })
     }
 
     /// Everything the home page shows. Read inside a view, so the page follows the settings, the problems and the history.
@@ -105,7 +169,9 @@ final class WindowModel {
     }
 
     /// True while the window is shut and nothing of the model is running.
-    var isIdle: Bool { !isOpen && refreshTask == nil && copyTask == nil && historyPage.isIdle }
+    var isIdle: Bool {
+        !isOpen && refreshTask == nil && copyTask == nil && historyPage.isIdle && stopWatchingDevices == nil && modelList.isIdle && micTest.isIdle
+    }
 
     func windowClosed() {
         isOpen = false
@@ -120,6 +186,7 @@ final class WindowModel {
         modesPreview = nil
         appCatalog = nil
         addAppNotice = nil
+        leaveSettings()
         historyPage.windowClosed()
         actions.windowClosed()
     }
@@ -137,6 +204,7 @@ final class WindowModel {
             case .history: _ = await historyPage.reload()?.value
             case .dictionary: break
             case .modes: await loadApps()
+            case .settings: await enterSettings()
             }
         }
         refreshTask = task
@@ -147,6 +215,7 @@ final class WindowModel {
 
     func go(_ page: WindowPage) {
         guard page != self.page else { return }
+        if self.page == .settings { leaveSettings() }
         self.page = page
         if page != .history { historyPage.stopPlayback() }
         modesPreview = nil
@@ -156,6 +225,7 @@ final class WindowModel {
 
     /// One way to a record, for the home page's lines and the overlay's button: no search, this record chosen.
     func open(recordID: Int64) {
+        if page == .settings { leaveSettings() }
         page = .history
         historyPage.open(recordID: recordID)
     }
@@ -201,6 +271,94 @@ final class WindowModel {
             historyLoad = .failed(error.localizedDescription)
         }
     }
+
+    // MARK: Settings page
+
+    /// The settings page was opened (or the window came back): the devices are read, listened to, and the models of the
+    /// service are read. Returns when the models are in.
+    private func enterSettings() async {
+        readDevices()
+        if stopWatchingDevices == nil {
+            stopWatchingDevices = settingsServices.devices.watch { [weak self] in self?.readDevices() }
+        }
+        await modelList.load().value
+    }
+
+    /// Everything the page left running stops: the listening for devices, the model list, the microphone test.
+    private func leaveSettings() {
+        stopWatchingDevices?()
+        stopWatchingDevices = nil
+        modelList.stop()
+        micTest.cancel()
+        retentionShortened = false
+    }
+
+    private func readDevices() {
+        devices = settingsServices.devices.list()
+        defaultDeviceID = settingsServices.devices.defaultID()
+    }
+
+    /// A dictation is starting: the test lets the microphone go at once.
+    func recordingStarted() { micTest.cancel() }
+
+    /// The window is going away for good (the app quits).
+    func appWillQuit() { micTest.cancel() }
+
+    var ollama: OllamaInstall { settingsServices.ollama() }
+
+    /// The microphone is open for a dictation.
+    var isRecordingNow: Bool { actions.isRecording() }
+
+    /// What is wrong with the speech model, in the problem list's words.
+    var speechProblem: String? { problemsProvider().first { $0.kind == .speechModel }?.message }
+
+    func setTrigger(_ trigger: HotkeyTrigger) { settings.update { $0.hotkey.trigger = trigger } }
+    func setHoldToTalk(_ hold: Bool) { settings.update { $0.hotkey.mode = hold ? .hold : .toggle } }
+    func setMicrophone(_ name: String) { settings.update { $0.audio.inputDevice = name } }
+    func setSounds(_ on: Bool) { settings.update { $0.ui.sounds = on } }
+    func setSendKey(_ key: SendKey) { settings.update { $0.output.sendKey = key } }
+    func setRestoreClipboard(_ on: Bool) { settings.update { $0.output.restoreClipboard = on } }
+    func setAppearance(_ appearance: Appearance) {
+        settings.update { $0.ui.appearance = appearance }
+        appearanceChanged()
+    }
+    func setShowInDock(_ on: Bool) { settings.update { $0.ui.showInDock = on } }
+    func openKeyboardSettings() { actions.openKeyboardSettings() }
+
+    func setModel(_ name: String) {
+        guard name != settings.settings.llm.model else { return }
+        settings.update { $0.llm.model = name }
+        actions.checkModel()
+    }
+
+    func setRetention(_ value: Int) {
+        let before = settings.settings.history
+        settings.update { RetentionChoices.apply(value, to: &$0.history) }
+        retentionShortened = RetentionChoices.isShortened(from: before, to: settings.settings.history)
+    }
+
+    /// Settings an older version could switch off and nothing else in this app switches on.
+    func enableOrganizing() {
+        settings.update { $0.llm.enabled = true }
+        actions.checkModel()
+    }
+
+    func enableHistory() { settings.update { $0.history.enabled = true } }
+
+    func runNote(_ note: SettingsNote) {
+        switch note.action {
+        case .retry: modelList.load()
+        case .run(let action): perform(action, flashing: Problem.Kind.llm.rawValue)
+        case nil: break
+        }
+    }
+
+    func buttonTitle(of note: SettingsNote) -> String? {
+        if copiedProblemID == Problem.Kind.llm.rawValue, case .run(.copy) = note.action { return "已复制，去终端粘贴" }
+        return note.buttonTitle
+    }
+
+    func openMicrophoneSettings() { actions.run(.openMicrophoneSettings) }
 
     // MARK: Actions
 
@@ -280,9 +438,18 @@ final class WindowModel {
 
     func run(_ problem: HomeProblem) {
         guard let action = problem.action else { return }
+        perform(action, flashing: problem.id)
+    }
+
+    /// What a button of a notice does; a copy says "已复制" on that button for two seconds.
+    private func perform(_ action: Problem.Action, flashing id: Int) {
+        if action == .openSettingsPage {
+            go(.settings)
+            return
+        }
         actions.run(action)
         guard case .copy = action else { return }
-        copiedProblemID = problem.id
+        copiedProblemID = id
         copyTask?.cancel()
         copyTask = Task {
             try? await Task.sleep(for: .seconds(2))

@@ -16,9 +16,10 @@ enum MainMenu {
         var openHistory: @MainActor () -> Void
         var openDictionary: @MainActor () -> Void
         var openModes: @MainActor () -> Void
+        var openSettings: @MainActor () -> Void
         var find: @MainActor () -> Void
 
-        static let none = Handlers(openHome: {}, openHistory: {}, openDictionary: {}, openModes: {}, find: {})
+        static let none = Handlers(openHome: {}, openHistory: {}, openDictionary: {}, openModes: {}, openSettings: {}, find: {})
     }
 
     /// Menu items keep their target weakly.
@@ -52,6 +53,8 @@ enum MainMenu {
 
         let app = NSMenu(title: "Distill")
         app.addItem(item("关于 Distill", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        app.addItem(.separator())
+        app.addItem(custom("设置…", ",", handlers.openSettings))
         app.addItem(.separator())
         app.addItem(item("隐藏 Distill", #selector(NSApplication.hide(_:)), "h"))
         app.addItem(item("隐藏其他", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))

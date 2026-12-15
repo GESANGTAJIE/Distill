@@ -12,13 +12,13 @@ public enum MicrophoneStatus: Sendable, Equatable {
 }
 
 public enum SettingsPane: Sendable {
-    case accessibility, microphone, soundInput, notifications
+    case accessibility, microphone, keyboard, notifications
 
     var url: String {
         switch self {
         case .accessibility: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         case .microphone: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-        case .soundInput: "x-apple.systempreferences:com.apple.preference.sound?input"
+        case .keyboard: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
         case .notifications:
             "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Bundle.main.bundleIdentifier ?? "")"
         }

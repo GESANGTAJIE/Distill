@@ -76,3 +76,37 @@ public enum AudioDevices {
         return cf.takeRetainedValue() as String
     }
 }
+
+/// Calls `onChange` on the main thread whenever a device is plugged in or out, or the system's input device changes.
+/// Listens until `stop()`, which the owner must call; after it the handler is never called again.
+@MainActor
+public final class DeviceWatch {
+    private var onChange: (@MainActor () -> Void)?
+    private var listener: AudioObjectPropertyListenerBlock?
+    private let selectors: [AudioObjectPropertySelector] = [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultInputDevice]
+
+    public init(onChange: @escaping @MainActor () -> Void) {
+        self.onChange = onChange
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            // The queue given below is the main queue.
+            MainActor.assumeIsolated { self?.onChange?() }
+        }
+        listener = block
+        for selector in selectors {
+            var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, DispatchQueue.main, block)
+        }
+    }
+
+    public var isListening: Bool { listener != nil }
+
+    public func stop() {
+        guard let listener else { return }
+        for selector in selectors {
+            var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, DispatchQueue.main, listener)
+        }
+        self.listener = nil
+        onChange = nil
+    }
+}

@@ -77,6 +77,16 @@ import Testing
         #expect(problems { _ in }.isEmpty)
     }
 
+    @Test func unreadableSettingsComeAfterHistoryAndBeforeNotificationsWithAButtonToTheSettingsPage() throws {
+        let all = problems { $0.notificationsDenied = true; $0.historyProblem = "历史库打不开"; $0.settingsUnreadable = true }
+        #expect(all.map(\.kind) == [.history, .settings, .notifications])
+        let found = try #require(all.first { $0.kind == .settings })
+        #expect(found.text == "有设置读不出来，已改回默认值：点此查看设置")
+        #expect(found.message == "有设置读不出来，已改回默认值" && found.buttonTitle == "查看设置" && found.action == .openSettingsPage)
+        #expect(found.affectsUse && shouldShowMenuBarDot([found]))
+        #expect(problems { _ in }.isEmpty)
+    }
+
     @Test func onlyNotificationsDoesNotLightTheDot() throws {
         #expect(!shouldShowMenuBarDot(problems { $0.notificationsDenied = true }))
         #expect(!shouldShowMenuBarDot([]))

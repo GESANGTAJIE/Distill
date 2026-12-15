@@ -13,6 +13,6 @@ import Testing
     @Test func settingsPagesAreTheDocumentedOnes() {
         #expect(SettingsPane.accessibility.url.hasSuffix("Privacy_Accessibility"))
         #expect(SettingsPane.microphone.url.hasSuffix("Privacy_Microphone"))
-        #expect(SettingsPane.soundInput.url == "x-apple.systempreferences:com.apple.preference.sound?input")
+        #expect(SettingsPane.keyboard.url == "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")
     }
 }

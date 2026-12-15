@@ -22,6 +22,18 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         self.model = model
         self.autosaveName = autosaveName
         self.savedFrame = savedFrame
+        super.init()
+        model.appearanceChanged = { [weak self] in self?.applyAppearance() }
+    }
+
+    /// The window (and what opens from it) follows the setting; nil follows the system. The overlay and the menu bar
+    /// menu are not windows of this controller and never change.
+    private func applyAppearance() {
+        window?.appearance = switch model.settings.settings.ui.appearance {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
     }
 
     /// Whether the page is in the window (the window object itself stays after it is closed).
@@ -57,6 +69,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window.delegate = self
         place(window)
         self.window = window
+        applyAppearance()
     }
 
     /// The page sits in a plain container that is the window's content view. An NSHostingView used as the content

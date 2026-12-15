@@ -45,12 +45,18 @@ private let excludedModelWords = ["embed", "embedding", "vl", "vision", "llava",
 private let modelFamilies = ["qwen3", "qwen2.5", "qwen", "llama3", "llama"].map(\.scalarArray)
 private let sizeMarkers = ["7b", "8b"].map(\.scalarArray)
 
-/// The model to use when none is configured: prefers Qwen, then Llama, and 7B/8B sizes; skips embedding,
-/// vision, speech and coding models. Nil when nothing fits.
+private func contains(_ low: Scalars, _ needle: Scalars) -> Bool { low.find(needle) != nil }
+
+/// False for the models that obviously cannot organize text: embedding, vision, speech and coding models.
+public func canPolish(_ model: String) -> Bool {
+    let low = model.lowercased().scalarArray
+    return !excludedModelWords.contains { contains(low, $0) }
+}
+
+/// The model to use when none is configured: prefers Qwen, then Llama, and 7B/8B sizes; skips the ones `canPolish`
+/// refuses. Nil when nothing fits.
 public func pickModel(_ models: [String]) -> String? {
-    func contains(_ low: Scalars, _ needle: Scalars) -> Bool { low.find(needle) != nil }
-    let candidates = models.map { (name: $0, low: $0.lowercased().scalarArray) }
-        .filter { c in !excludedModelWords.contains { contains(c.low, $0) } }
+    let candidates = models.map { (name: $0, low: $0.lowercased().scalarArray) }.filter { canPolish($0.name) }
     func key(_ low: Scalars) -> (Int, Int) {
         let family = modelFamilies.firstIndex { contains(low, $0) } ?? modelFamilies.count
         return (family, sizeMarkers.contains { contains(low, $0) } ? 0 : 1)
@@ -91,7 +97,8 @@ public actor LLMPolisher: Polisher {
     private let probeTimeout: TimeInterval
     private let now: @Sendable () -> ContinuousClock.Instant
     private var pick: Pick?
-    private var lastWarmup: ContinuousClock.Instant?
+    /// When the last warm-up started, and for which service and model.
+    private var lastWarmup: (at: ContinuousClock.Instant, target: String)?
 
     public init(
         candidates: [(backend: LLMBackend, baseURL: String)] = LLMPolisher.defaultCandidates,
@@ -192,8 +199,11 @@ public actor LLMPolisher: Polisher {
 
     public func warmup(settings: AppSettings) async {
         let current = now()
-        if let lastWarmup, lastWarmup.duration(to: current) < Self.warmupInterval { return }
-        lastWarmup = current
+        // A model or service the last warm-up did not touch is warmed at once: its first sentence must not wait for loading.
+        let llm = settings.llm
+        let target = "\(llm.backend.rawValue)|\(llm.baseUrl)|\(llm.model)"
+        if let lastWarmup, lastWarmup.target == target, lastWarmup.at.duration(to: current) < Self.warmupInterval { return }
+        lastWarmup = (current, target)
         do {
             let (client, name) = try await resolve(settings)
             let messages = try Prompts.messages(text: "你好", mode: .pyramid, terms: settings.dictionary.terms, modelName: name)

@@ -386,6 +386,8 @@ struct PageSection<Content: View>: View {
 struct SettingsRow<Trailing: View>: View {
     let title: String
     var caption: String?
+    /// The caption says something is wrong: it is drawn in the warning colour.
+    var captionIsProblem = false
     var isLast = false
     @ViewBuilder var trailing: Trailing
 
@@ -396,7 +398,7 @@ struct SettingsRow<Trailing: View>: View {
                     // 13 pt and 12 pt at the prototype's 1.4 line height: 18 and 17 pt a line.
                     Text(title).font(.body13).foregroundStyle(Palette.text).frame(minHeight: 18, alignment: .leading)
                     if let caption {
-                        Text(caption).font(.callout).foregroundStyle(Palette.text2)
+                        Text(caption).font(.callout).foregroundStyle(captionIsProblem ? Palette.danger : Palette.text2)
                             .frame(minHeight: 17, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -561,8 +563,12 @@ enum MenuEntry {
 /// item and a release picks it.
 final class PopUpMouseView: NSView {
     var onMouseDown: (() -> Void)?
+    /// False while the control is disabled: this view takes the mouse before the button does, so it has to look itself.
+    var isEnabled = true
     override var isFlipped: Bool { true }
-    override func mouseDown(with event: NSEvent) { onMouseDown?() }
+    /// Like the buttons around it, the first click on a window that is behind works at once.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) { if isEnabled { onMouseDown?() } }
 }
 
 /// A button that opens a menu right under itself. The menu is built when the button is pressed (so a list of running
@@ -589,11 +595,13 @@ struct PopUpButton<Label: View>: View {
             let view = PopUpMouseView()
             anchor.view = view
             view.onMouseDown = open
+            view.isEnabled = context.environment.isEnabled
             return view
         }
         func updateNSView(_ view: PopUpMouseView, context: Context) {
             anchor.view = view
             view.onMouseDown = open
+            view.isEnabled = context.environment.isEnabled
         }
     }
 
@@ -650,6 +658,14 @@ struct SelectBox<Value: Hashable>: View {
 
     private var title: String { options.first { $0.value == selection }?.title ?? "" }
 
+    init(label: String, options: [(value: Value, title: String)], selection: Value, width: CGFloat? = nil, onChange: @escaping (Value) -> Void) {
+        self.label = label
+        self.options = options
+        self.selection = selection
+        self.width = width
+        self.onChange = onChange
+    }
+
     var body: some View {
         PopUpButton(entries: {
             options.map { option in .item(option.title, checked: option.value == selection) { onChange(option.value) } }
@@ -667,6 +683,29 @@ struct SelectBox<Value: Hashable>: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityValue(title)
+    }
+}
+
+extension SelectBox where Value: Sendable {
+    /// The settings page's lists come as `Choice`s.
+    init(label: String, choices: [Choice<Value>], selection: Value, width: CGFloat? = nil, onChange: @escaping (Value) -> Void) {
+        self.init(label: label, options: choices.map { (value: $0.value, title: $0.title) }, selection: selection, width: width, onChange: onChange)
+    }
+}
+
+/// The microphone level: a 120 x 4 pt bar that fills from the left. It only follows the level, with no movement of its own.
+struct LevelMeter: View {
+    /// 0...1
+    let level: Float
+
+    var body: some View {
+        Capsule().fill(Palette.ghost)
+            .frame(width: 120, height: 4)
+            .overlay(alignment: .leading) {
+                Rectangle().fill(Palette.text).frame(width: 120 * CGFloat(min(1, max(0, level))), height: 4)
+            }
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
     }
 }
 

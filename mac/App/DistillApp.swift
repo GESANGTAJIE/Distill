@@ -39,10 +39,11 @@ struct DistillApp: App {
             model.start()
             _model = State(initialValue: model)
             AppDelegate.openMainWindow = { model.openMainWindow() }
+            AppDelegate.showsDockIcon = { model.settings.settings.ui.showInDock }
             AppDelegate.menuHandlers = MainMenu.Handlers(
                 openHome: { model.openMainWindow()?.go(.home) }, openHistory: { model.openHistory() },
                 openDictionary: { model.openMainWindow()?.go(.dictionary) }, openModes: { model.openMainWindow()?.go(.modes) },
-                find: { model.findInHistory() })
+                openSettings: { model.openMainWindow()?.go(.settings) }, find: { model.findInHistory() })
         }
     }
 

@@ -7,12 +7,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// no menu bar and no window of their own to open.
     @MainActor static var openMainWindow: (() -> Void)?
     @MainActor static var menuHandlers = MainMenu.Handlers.none
+    /// Whether the Dock icon is wanted; read once at launch.
+    @MainActor static var showsDockIcon: () -> Bool = { true }
 
     @MainActor func applicationDidFinishLaunching(_ notification: Notification) {
         guard let open = Self.openMainWindow else { return }
-        // The Dock icon appears now (the Info.plist starts the app without one). The menu bar of a freshly promoted
-        // app may stay empty until the app is activated again, so the menu is also (re)installed on activation.
-        NSApp.setActivationPolicy(.regular)
+        // The Dock icon appears now (the Info.plist starts the app without one), unless the user turned it off: then it
+        // never appears. The menu bar of a freshly promoted app may stay empty until the app is activated again, so the
+        // menu is also (re)installed on activation. The menu is installed in both cases: Command-V, -W, -Q and -comma
+        // go through it.
+        DockIcon.applyAtLaunch(showInDock: Self.showsDockIcon())
         MainMenu.install(Self.menuHandlers)
         open()
     }

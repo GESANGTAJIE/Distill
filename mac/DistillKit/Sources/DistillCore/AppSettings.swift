@@ -106,8 +106,15 @@ public struct HistorySettings: Codable, Sendable, Equatable {
     public init() {}
 }
 
+/// The main window's look; the overlay is always dark and the menu bar menu follows the system.
+public enum Appearance: String, Codable, Sendable, CaseIterable {
+    case system, light, dark
+}
+
 public struct UISettings: Codable, Sendable, Equatable {
     public var sounds = true
+    public var appearance: Appearance = .system
+    public var showInDock = true
     public init() {}
 }
 
@@ -154,6 +161,44 @@ public struct AppSettings: Codable, Sendable, Equatable {
             if let sendKey = override.sendKey { result.sendKey = sendKey }
         }
         return result
+    }
+}
+
+/// The parts of the settings that are read one by one (N13). The title is what the settings page calls it.
+public enum SettingsSection: String, Sendable, CaseIterable {
+    case hotkey, audio, stt, llm, output, dictionary, history, ui, apps
+
+    public var title: String {
+        switch self {
+        case .hotkey: "快捷键"
+        case .audio: "声音"
+        case .output: "发送"
+        case .llm, .stt: "模型"
+        case .history: "历史"
+        case .ui: "通用"
+        case .dictionary: "词典"
+        case .apps: "单独设置的 App"
+        }
+    }
+
+    /// The order the page lists them in.
+    fileprivate var order: Int {
+        [SettingsSection.hotkey, .audio, .output, .llm, .stt, .history, .ui, .dictionary, .apps].firstIndex(of: self) ?? 0
+    }
+}
+
+/// What is said to the user about settings that could not be read.
+public enum UnreadableSettings {
+    /// The line in the problem list (home page and menu).
+    public static let problemMessage = "有设置读不出来，已改回默认值"
+
+    /// The line at the top of the settings page: which parts, in the page's own words.
+    public static func pageMessage(_ sections: [SettingsSection]) -> String {
+        let tail = "读不出来，已改回默认值。原来的内容另存了一份"
+        if Set(sections) == Set(SettingsSection.allCases) { return "全部设置" + tail }
+        var titles: [String] = []
+        for section in sections.sorted(by: { $0.order < $1.order }) where !titles.contains(section.title) { titles.append(section.title) }
+        return titles.map { "「\($0)」" }.joined(separator: "、") + "的设置" + tail
     }
 }
 
@@ -226,6 +271,49 @@ extension AppSettings {
         try self.init(overlay: object)
     }
 
+    private mutating func take(_ section: SettingsSection, from other: AppSettings) {
+        switch section {
+        case .hotkey: hotkey = other.hotkey
+        case .audio: audio = other.audio
+        case .stt: stt = other.stt
+        case .llm: llm = other.llm
+        case .output: output = other.output
+        case .dictionary: dictionary = other.dictionary
+        case .history: history = other.history
+        case .ui: ui = other.ui
+        case .apps: apps = other.apps
+        }
+    }
+
+    /// Reads the stored settings section by section (N13): a part that cannot be read gets its defaults and is named,
+    /// every other part keeps all its values. The apps are read app by app. Not JSON at all: everything is default.
+    static func recovering(from data: Data) -> (settings: AppSettings, unreadable: [SettingsSection]) {
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            return (AppSettings(), SettingsSection.allCases)
+        }
+        var result = AppSettings()
+        var unreadable: [SettingsSection] = []
+        for section in SettingsSection.allCases {
+            guard let value = object[section.rawValue] else { continue }
+            if section == .apps {
+                guard let apps = value as? [String: Any] else {
+                    unreadable.append(.apps)
+                    continue
+                }
+                var broken = false
+                for (id, entry) in apps {
+                    if let one = try? AppSettings(overlay: ["apps": [id: entry]]) { result.apps[id] = one.apps[id] } else { broken = true }
+                }
+                if broken { unreadable.append(.apps) }
+            } else if let one = try? AppSettings(overlay: [section.rawValue: value]) {
+                result.take(section, from: one)
+            } else {
+                unreadable.append(section)
+            }
+        }
+        return (result, unreadable)
+    }
+
     public func jsonData() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -242,9 +330,13 @@ extension AppSettings {
 /// Settings kept in UserDefaults as one JSON blob. The first time there is none, config.toml is imported once.
 @MainActor @Observable
 public final class SettingsStore {
-    public static let defaultsKey = "settings"
+    public nonisolated static let defaultsKey = "settings"
+    /// Where the stored value goes when part of it could not be read, before the usable part is written back.
+    public nonisolated static let unreadableKey = "settings.unreadable"
 
     public private(set) var settings = AppSettings()
+    /// The parts that could not be read when the store was opened and were reset to their defaults (N13).
+    public private(set) var unreadableSections: [SettingsSection] = []
     /// Problems found while importing or saving; shown to the user, never fatal.
     public private(set) var warnings: [String] = []
 
@@ -253,11 +345,15 @@ public final class SettingsStore {
     /// `configURL` is only read when `defaults` holds no settings yet, and is never modified.
     public init(defaults: UserDefaults, configURL: URL?) {
         self.defaults = defaults
-        if let data = defaults.data(forKey: Self.defaultsKey) {
-            do {
-                settings = try AppSettings(jsonData: data)
-            } catch {
-                warnings.append("已保存的设置无法读取，已使用默认值：\(error.localizedDescription)")
+        if let stored = defaults.object(forKey: Self.defaultsKey) {
+            let recovered = (stored as? Data).map(AppSettings.recovering(from:)) ?? (AppSettings(), SettingsSection.allCases)
+            settings = recovered.0
+            if !recovered.1.isEmpty {
+                // What was stored is kept first; only then are the usable settings written over it.
+                defaults.set(stored, forKey: Self.unreadableKey)
+                unreadableSections = recovered.1
+                warnings.append("已保存的设置有读不出来的部分，已改回默认值，原来的内容另存在 \(Self.unreadableKey)")
+                persist()
             }
             return
         }

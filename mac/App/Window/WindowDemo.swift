@@ -1,5 +1,7 @@
 import AppKit
 import DistillCore
+import DistillSystem
+import SwiftUI
 import os
 
 private let log = Logger(subsystem: "app.distill", category: "window-demo")
@@ -38,6 +40,92 @@ private struct DemoPolisher: Polisher {
     func warmup(settings: AppSettings) async {}
 }
 
+/// A microphone that opens and closes on command and reports a made-up level.
+@MainActor
+private final class DemoMicrophone: MicRecorder {
+    let elapsed: TimeInterval = 0
+    let level: Float
+    let deviceName: String
+    var peak: Float { level }
+    var health = InputHealth.receiving
+    private(set) var isOpen = false
+    var stats: InputStats {
+        InputStats(deviceName: deviceName, transport: "builtIn", isSystemDefault: true, sampleRate: 16000, firstBufferDelay: 0.1, bufferCount: 0, reopenCount: 0)
+    }
+
+    init(level: Float, deviceName: String) {
+        self.level = level
+        self.deviceName = deviceName
+    }
+
+    func start() async throws { isOpen = true }
+    func stop() -> Recording {
+        isOpen = false
+        return Recording(samples: [], sampleRate: 16000)
+    }
+    func cancel() { isOpen = false }
+    func switchInput(to deviceID: String) async throws {}
+    func takeNewSamples() -> [Recording] { [] }
+}
+
+/// A model service with a fixed answer, which can take a while.
+private struct DemoLister: ModelLister {
+    /// Counts the reads, however many copies of the lister there are.
+    final class Calls: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        var value: Int { lock.withLock { count } }
+        func add() { lock.withLock { count += 1 } }
+    }
+
+    var answer: Result<[String], LLMError>
+    var delay: Duration = .zero
+    let calls = Calls()
+
+    func models(for settings: LLMSettings) async throws -> [String] {
+        calls.add()
+        if delay > .zero { try await Task.sleep(for: delay) }
+        return try answer.get()
+    }
+}
+
+/// Everything the settings page gets from outside, made up: fixed devices, a model list, and microphones that are only
+/// counted. It reaches neither the network nor the real microphone nor CoreAudio.
+@MainActor
+private final class DemoAudio {
+    static let devices = [
+        AudioDeviceInfo(id: 1, name: "MacBook Pro 麦克风"), AudioDeviceInfo(id: 2, name: "Scarlett 2i2 USB"),
+        AudioDeviceInfo(id: 3, name: "BlackHole 2ch", isVirtual: true),
+    ]
+    static let models = ["qwen2.5:7b", "llama3.1:8b", "qwen2.5vl:7b", "nomic-embed-text"]
+
+    var microphones: [DemoMicrophone] = []
+    var level: Float = 0.5
+    /// The listeners that are listening now.
+    private(set) var listening = 0
+    var devices = DemoAudio.devices
+    var lister = DemoLister(answer: .success(DemoAudio.models))
+    var modelListInterval = Duration.seconds(10)
+
+    var openMicrophones: Int { microphones.filter(\.isOpen).count }
+
+    func services() -> SettingsServices {
+        SettingsServices(
+            devices: DeviceSource(
+                list: { self.devices }, defaultID: { 1 },
+                watch: { _ in
+                    self.listening += 1
+                    return { self.listening -= 1 }
+                }),
+            lister: lister,
+            makeMicrophone: {
+                let microphone = DemoMicrophone(level: self.level, deviceName: "MacBook Pro 麦克风")
+                self.microphones.append(microphone)
+                return microphone
+            }, ollama: { .app }, modelListInterval: modelListInterval)
+    }
+}
+
 /// `--window-demo <directory>`: the real window, model and views, fed with made-up words (from
 /// docs/mac-app/prototype-data.js), an in-memory settings store and a throw-away history in the temporary folder. Saves
 /// each state of the home page and of the history page in both appearances and prints the application menu. It starts no
@@ -46,9 +134,9 @@ private struct DemoPolisher: Polisher {
 final class WindowDemoExport {
     private enum Records { case normal, none, unreadable, longText }
 
-    /// The seven states of the home page.
+    /// The eight states of the home page.
     private enum Scene: CaseIterable {
-        case normal, empty, historyUnreadable, problems, longText, holdRaw, minWindow
+        case normal, empty, historyUnreadable, problems, longText, holdRaw, minWindow, settingsUnreadable
 
         var slug: String {
             switch self {
@@ -59,6 +147,7 @@ final class WindowDemoExport {
             case .longText: "long-text"
             case .holdRaw: "hold-raw"
             case .minWindow: "min-window"
+            case .settingsUnreadable: "settings-unreadable"
             }
         }
 
@@ -91,6 +180,8 @@ final class WindowDemoExport {
                 inputs.ollama = .app
             case .longText:
                 inputs.llm = .modelMissing("qwen2.5-coder-instruct-extra-long-model-name-for-layout-check:7b-q4_K_M")
+            case .settingsUnreadable:
+                inputs.settingsUnreadable = true
             default:
                 break
             }
@@ -250,13 +341,81 @@ final class WindowDemoExport {
         }
     }
 
+    /// The states of the settings page. The page is longer than the window, so the scenes about its lower half are shot tall.
+    private enum SettingsScene: CaseIterable {
+        case normal, scrolledToEnd, micMissing, micTesting, micSilent, modelServiceDown, modelServiceSlow, modelMissing
+        case oldSwitchesOff, oldSwitchesOffEnd, unreadable, consequences, consequencesEnd, minWindow
+
+        var slug: String {
+            switch self {
+            case .normal: "normal"
+            case .scrolledToEnd: "scrolled-to-end"
+            case .micMissing: "mic-missing"
+            case .micTesting: "mic-testing"
+            case .micSilent: "mic-heard-nothing"
+            case .modelServiceDown: "model-service-down"
+            case .modelServiceSlow: "model-service-slow"
+            case .modelMissing: "model-missing"
+            case .oldSwitchesOff: "old-switches-off"
+            case .oldSwitchesOffEnd: "old-switches-off-scrolled-to-end"
+            case .unreadable: "settings-unreadable"
+            case .consequences: "choices-with-consequences"
+            case .consequencesEnd: "choices-with-consequences-scrolled-to-end"
+            case .minWindow: "min-window"
+            }
+        }
+
+        var size: NSSize {
+            switch self {
+            case .minWindow: MainWindowController.minimumSize
+            case .modelServiceDown, .modelServiceSlow, .modelMissing, .oldSwitchesOff, .oldSwitchesOffEnd, .unreadable, .consequences, .consequencesEnd:
+                NSSize(width: MainWindowController.defaultSize.width, height: 1500)
+            default: MainWindowController.defaultSize
+            }
+        }
+
+        /// What an older or newer version stored, for the scene that is about settings that cannot be read.
+        static let unreadableBlob = Data(
+            #"{"output": {"mode": "from_the_future", "auto_send": false}, "dictionary": {"terms": ["Distill", "小蜜蜂"]}, "hotkey": {"trigger": "f13"}}"#.utf8)
+
+        func configure(_ settings: inout AppSettings) {
+            switch self {
+            case .micMissing: settings.audio.inputDevice = "AirPods Pro"
+            case .modelMissing: settings.llm.model = "qwen2.5:14b"
+            case .oldSwitchesOff, .oldSwitchesOffEnd:
+                settings.llm.enabled = false
+                settings.history.enabled = false
+                settings.history.audioRetentionDays = 14
+            case .consequences, .consequencesEnd:
+                settings.hotkey.trigger = .fn
+                settings.history.keepAudio = false
+                settings.ui.showInDock = false
+                settings.ui.appearance = .dark
+            case .minWindow:
+                settings.audio.inputDevice = "scarlett"
+            default: break
+            }
+        }
+
+        @MainActor func configure(_ audio: DemoAudio) {
+            switch self {
+            case .micSilent: audio.level = 0
+            case .modelServiceDown: audio.lister = DemoLister(answer: .failure(LLMError("连不上 Ollama", kind: .connection)))
+            case .modelServiceSlow: audio.lister = DemoLister(answer: .failure(LLMError("慢", kind: .timeout)))
+            default: break
+            }
+        }
+    }
+
     private let directory: URL
     private(set) var menuLines: [String] = []
 
     init(directory: URL) { self.directory = directory }
 
     /// How many pictures a complete run writes: every state in both appearances.
-    static var pictureCount: Int { (Scene.allCases.count + HistoryScene.allCases.count + PageScene.allCases.count) * 2 }
+    static var pictureCount: Int {
+        (Scene.allCases.count + HistoryScene.allCases.count + PageScene.allCases.count + SettingsScene.allCases.count) * 2
+    }
 
     private static func noActions(_ settings: SettingsStore, windowClosed: @escaping () -> Void = {}) -> WindowActions {
         WindowActions(
@@ -472,7 +631,7 @@ final class WindowDemoExport {
         results.append(("键盘：搜索框里 Esc 清空搜索", page.query.isEmpty))
         await services.pending.commit()
         controller.close()
-        return results + (await checkDictionaryKeyboard()) + (await checkAppLookups()) + (await checkPopUpMouse())
+        return results + (await checkDictionaryKeyboard()) + (await checkAppLookups()) + (await checkPopUpMouse()) + (await checkSettingsPage())
     }
 
     /// Key events sent to a window the way the keyboard sends them.
@@ -689,6 +848,286 @@ final class WindowDemoExport {
         return results
     }
 
+    // MARK: Settings page
+
+    /// A flag a check flips while the model reads it.
+    @MainActor private final class Flag { var on = false }
+
+    /// A key with the Command key held, through the application the way the system delivers it.
+    private static func command(_ character: String, keyCode: UInt16, window: NSWindow) {
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            guard let event = NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: [.command], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: character, charactersIgnoringModifiers: character,
+                isARepeat: false, keyCode: keyCode) else { continue }
+            NSApp.sendEvent(event)
+        }
+    }
+
+    /// The settings page's life: what it leaves running (the test microphone, the device listener, the model list) and
+    /// the keys that reach it, with the Dock icon on and off.
+    private func checkSettingsPage() async -> [(name: String, passed: Bool)] {
+        var results: [(String, Bool)] = []
+        let audio = DemoAudio()
+        audio.modelListInterval = .milliseconds(100)
+        let recording = Flag()
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        let actions = WindowActions(
+            run: { _ in }, pressTrigger: {}, setMode: { mode in settings.update { $0.output.mode = mode } }, refreshSystem: {},
+            copy: { _ in }, windowClosed: {}, isRecording: { recording.on })
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: { [] }, actions: actions,
+            apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: audio.services())
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        func settle(_ milliseconds: Int = 300) async { try? await Task.sleep(for: .milliseconds(milliseconds)) }
+        MainMenu.install(
+            MainMenu.Handlers(
+                openHome: { model.go(.home) }, openHistory: { model.go(.history) }, openDictionary: { model.go(.dictionary) },
+                openModes: { model.go(.modes) }, openSettings: { model.go(.settings) }, find: {}))
+        defer { NSApp.mainMenu = nil }
+
+        // Command-comma, a real key event through the menu, opens the page.
+        controller.show()
+        await settle(500)
+        guard let window = controller.window else { return [("设置页自查：没有窗口", false)] }
+        results.append(("⌘, 前提：窗口在首页，还没监听设备", model.page == .home && audio.listening == 0))
+        Self.command(",", keyCode: 43, window: window)
+        await settle(500)
+        results.append(("⌘, 打开设置页", model.page == .settings))
+        results.append(("设置页打开后监听设备，读到了模型列表", audio.listening == 1 && model.modelList.state == .loaded(DemoAudio.models)))
+        results.append(("设置页打开后读到设备", model.devices == DemoAudio.devices))
+        let readsOpen = audio.lister.calls.value
+        await settle(700)
+        results.append(("设置页开着时，模型列表每隔一会儿自己再读", audio.lister.calls.value >= readsOpen + 3 && !model.modelList.isIdle))
+
+        // The test microphone and the window closing.
+        model.micTest.toggle()
+        await settle()
+        results.append(("试麦克风前提：假麦克风开着，只有一个", model.micTest.state.isRunning && audio.openMicrophones == 1))
+        controller.close()
+        await settle()
+        results.append(("试麦克风时关窗口，假麦克风已关闭", audio.openMicrophones == 0 && model.micTest.state == .idle))
+        results.append(("关窗口后设备监听已停止，模型空闲", audio.listening == 0 && model.isIdle))
+        let readsClosed = audio.lister.calls.value
+        await settle(500)
+        results.append(("关窗口后定时读取已停，不再有新的读取", audio.lister.calls.value == readsClosed && model.modelList.isIdle))
+
+        // ... the page changing.
+        controller.show()
+        await settle(500)
+        results.append(("再打开设置页时又监听设备", audio.listening == 1 && model.page == .settings))
+        model.micTest.toggle()
+        await settle()
+        results.append(("试麦克风前提：又开了一个", audio.openMicrophones == 1))
+        model.go(.home)
+        await settle()
+        results.append(("试麦克风时切页，假麦克风已关闭", audio.openMicrophones == 0 && model.micTest.state == .idle))
+        results.append(("离开设置页后设备监听已停止", audio.listening == 0))
+        let readsLeft = audio.lister.calls.value
+        await settle(500)
+        results.append(("离开设置页后定时读取已停，不再有新的读取", audio.lister.calls.value == readsLeft && model.modelList.isIdle))
+
+        // ... a recording starting: by the app's call, and by itself if that call were missed.
+        model.go(.settings)
+        await settle(500)
+        model.micTest.toggle()
+        await settle()
+        model.recordingStarted()
+        results.append(("试麦克风时开始录音，假麦克风立即关闭", audio.openMicrophones == 0 && model.micTest.state == .idle))
+        model.micTest.toggle()
+        await settle()
+        recording.on = true
+        await settle()
+        results.append(("试麦克风时录音开始（没人通知），自己发现并关闭", audio.openMicrophones == 0 && model.micTest.state == .idle))
+        let before = audio.microphones.count
+        model.micTest.toggle()
+        await settle()
+        results.append(("录音中不能试麦克风", audio.microphones.count == before && model.micTest.state == .idle && model.isRecordingNow))
+        recording.on = false
+
+        // ... another microphone chosen.
+        model.micTest.toggle()
+        await settle()
+        let opened = audio.microphones.count
+        model.setMicrophone("Scarlett 2i2 USB")
+        await settle(500)
+        results.append(("试麦克风时换设备，旧的关闭、用新的重新开始", audio.microphones.count == opened + 1 && audio.openMicrophones == 1 && audio.microphones[opened - 1].isOpen == false))
+        controller.close()
+        await settle()
+        results.append(("换设备后关窗口，假麦克风全部关闭", audio.openMicrophones == 0))
+
+        // ... ten seconds.
+        controller.show()
+        await settle(500)
+        model.micTest.toggle()
+        await settle()
+        results.append(("十秒前提：开着", audio.openMicrophones == 1))
+        await settle(10_800)
+        let ended: Bool
+        if case .finished = model.micTest.state { ended = true } else { ended = false }
+        results.append(("试麦克风满十秒自己结束，假麦克风已关闭", ended && audio.openMicrophones == 0 && MicTest.limit == .seconds(10)))
+        controller.close()
+        await settle()
+
+        // A slow model list that arrives after the page was left is not taken.
+        audio.lister = DemoLister(answer: .success(["late-answer"]), delay: .seconds(1))
+        controller.show()
+        await settle(300)
+        model.go(.home)
+        await settle(1_400)
+        results.append(("离开设置页后才到的模型列表不写入，列表空闲", model.modelList.state != .loaded(["late-answer"]) && model.modelList.isIdle))
+        audio.lister = DemoLister(answer: .success(DemoAudio.models))
+        controller.close()
+        await settle()
+
+        return results + (await checkKeysAndDock()) + (await checkDisabledSelect()) + (await checkSettingsNotices())
+    }
+
+    /// Command-V, -W, -Q and -comma with the Dock icon on and off, and the window staying when the icon goes away.
+    private func checkKeysAndDock() async -> [(name: String, passed: Bool)] {
+        var results: [(String, Bool)] = []
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: DemoAudio().services())
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        MainMenu.install(
+            MainMenu.Handlers(
+                openHome: { model.go(.home) }, openHistory: { model.go(.history) }, openDictionary: { model.go(.dictionary) },
+                openModes: { model.go(.modes) }, openSettings: { model.go(.settings) }, find: {}))
+        defer {
+            NSApp.mainMenu = nil
+            NSApp.setActivationPolicy(.accessory)
+        }
+        func settle(_ milliseconds: Int = 300) async { try? await Task.sleep(for: .milliseconds(milliseconds)) }
+        func item(_ key: String, in menu: NSMenu?) -> NSMenuItem? {
+            menu?.items.compactMap(\.submenu).flatMap(\.items).first { $0.keyEquivalent == key && $0.keyEquivalentModifierMask == .command }
+        }
+
+        for showInDock in [true, false] {
+            let state = showInDock ? "程序坞图标开着" : "程序坞图标关着"
+            DockIcon.apply(showInDock: showInDock) { controller.show() }
+            model.go(.dictionary)
+            controller.show()
+            await settle(600)
+            for _ in 0..<5 where !NSApp.isActive {
+                NSRunningApplication.current.activate(options: [.activateAllWindows])
+                controller.show()
+                await settle(400)
+            }
+            guard let window = controller.window else { return results + [("\(state)：没有窗口", false)] }
+            results.append(("\(state)：激活方式正确", NSApp.activationPolicy() == DockIcon.policy(showInDock: showInDock)))
+            results.append(("\(state)：窗口可见", window.isVisible && controller.isShown))
+            print("键盘自查（\(state)）：应用活跃 \(NSApp.isActive)，窗口是主要窗口 \(window.isKeyWindow)")
+
+            // Without the user, the system will not make an app with no Dock icon the active one, and keys go to the active
+            // app only. That is said in the output instead of being counted as a pass or a failure.
+            let keysReach = NSApp.isActive && window.isKeyWindow
+            if !keysReach { print("未验证（\(state)）：演示进程无法成为活跃应用，⌘V 和 ⌘W 的按键要在真机上试") }
+            // Command-V: the menu has Paste, and with a text box in front it reaches the box's editor.
+            if let field = Self.textField(in: window.contentView, placeholder: "添加一个词") {
+                window.makeFirstResponder(field)
+                await settle()
+            }
+            let pasteTarget = NSApp.target(forAction: #selector(NSText.paste(_:)), to: nil, from: nil)
+            if keysReach { results.append(("\(state)：⌘V 有粘贴项，且指向输入框", item("v", in: NSApp.mainMenu)?.action == #selector(NSText.paste(_:)) && pasteTarget is NSTextView)) }
+            let quit = item("q", in: NSApp.mainMenu)
+            results.append(("\(state)：⌘Q 是退出项，且有对象处理", quit?.action == #selector(NSApplication.terminate(_:)) && NSApp.target(forAction: #selector(NSApplication.terminate(_:)), to: nil, from: nil) != nil))
+            results.append(("\(state)：菜单里写着 ⌘, 设置…", MainMenu.describe(NSApp.mainMenu ?? NSMenu()).contains("Distill > 设置…  ⌘,")))
+            Self.command(",", keyCode: 43, window: window)
+            await settle(500)
+            results.append(("\(state)：⌘, 打开设置页", model.page == .settings))
+            if keysReach {
+                Self.command("w", keyCode: 13, window: window)
+                await settle(500)
+                results.append(("\(state)：⌘W 关窗口", !controller.isShown))
+            } else {
+                controller.close()
+            }
+        }
+
+        // Turning the icon off while the window is open: the window stays.
+        NSApp.setActivationPolicy(.regular)
+        model.go(.settings)
+        controller.show()
+        await settle(500)
+        DockIcon.apply(showInDock: false) { if controller.isShown { controller.show() } }
+        await settle(800)
+        results.append(("关掉程序坞图标后窗口还在", controller.isShown && controller.window?.isVisible == true && NSApp.activationPolicy() == .accessory))
+        DockIcon.apply(showInDock: true) { if controller.isShown { controller.show() } }
+        await settle(500)
+        results.append(("再打开程序坞图标，窗口还在", controller.window?.isVisible == true && NSApp.activationPolicy() == .regular))
+
+        // The look follows the setting, for this window only.
+        model.setAppearance(.dark)
+        let dark = controller.window?.appearance?.name == .darkAqua
+        model.setAppearance(.light)
+        let light = controller.window?.appearance?.name == .aqua
+        model.setAppearance(.system)
+        results.append(("外观：深色、浅色、跟随系统都只改这个窗口", dark && light && controller.window?.appearance == nil && NSApp.appearance == nil))
+        controller.close()
+        return results
+    }
+
+    /// A disabled select box does not open with the mouse either: the view over it takes the mouse first.
+    private func checkDisabledSelect() async -> [(name: String, passed: Bool)] {
+        func box(disabled: Bool) -> some View {
+            SelectBox(label: "试", options: [(1, "一"), (2, "二")], selection: 1) { _ in }.disabled(disabled).padding(20)
+        }
+        var results: [(String, Bool)] = []
+        for disabled in [true, false] {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = NSHostingView(rootView: box(disabled: disabled))
+            window.center()
+            window.orderFront(nil)
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let target = Self.popUpViews(in: window.contentView).first else {
+                results.append(("下拉框自查：找不到覆盖的视图", false))
+                window.close()
+                continue
+            }
+            let before = PopUpTracking.opened
+            let timer = Timer(timeInterval: 0.3, repeats: false) { _ in MainActor.assumeIsolated { PopUpTracking.current?.cancelTracking() } }
+            RunLoop.main.add(timer, forMode: .eventTracking)
+            let point = target.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), to: nil)
+            if let down = NSEvent.mouseEvent(
+                with: .leftMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1) {
+                window.sendEvent(down)
+            }
+            timer.invalidate()
+            let opened = PopUpTracking.opened - before
+            results.append((disabled ? "不可用的下拉框：按下鼠标不弹出菜单" : "可用的下拉框：按下鼠标弹出菜单（对照）", disabled ? (opened == 0 && !target.isEnabled) : (opened == 1 && target.isEnabled)))
+            window.close()
+        }
+        return results
+    }
+
+    /// Settings that could not be read are said in the problem list and on the page, from one source.
+    private func checkSettingsNotices() async -> [(name: String, passed: Bool)] {
+        var results: [(String, Bool)] = []
+        let defaults = InMemoryDefaults()
+        defaults.set(SettingsScene.unreadableBlob, forKey: SettingsStore.defaultsKey)
+        let settings = SettingsStore(defaults: defaults, configURL: nil)
+        let problems = { menuProblems(ProblemInputs(settingsUnreadable: !settings.unreadableSections.isEmpty)) }
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: problems,
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: DemoAudio().services())
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        controller.show()
+        try? await Task.sleep(for: .milliseconds(400))
+        let bar = model.home.problems.first
+        results.append(("读不出来的设置：首页提示条写明，按钮是「查看设置」", bar?.message == "有设置读不出来，已改回默认值" && bar?.buttonTitle == "查看设置"))
+        results.append(("读不出来的设置：菜单里是同一条", problems().first?.text == "有设置读不出来，已改回默认值：点此查看设置"))
+        if let bar { model.run(bar) }
+        results.append(("读不出来的设置：点「查看设置」到设置页", model.page == .settings))
+        results.append(("读不出来的设置：页面写明是哪一段", UnreadableSettings.pageMessage(settings.unreadableSections) == "「发送」的设置读不出来，已改回默认值。原来的内容另存了一份"))
+        results.append(("读不出来的设置：词典没丢，原始内容另存了一份", settings.settings.dictionary.terms == ["Distill", "小蜜蜂"] && defaults.data(forKey: SettingsStore.unreadableKey) == SettingsScene.unreadableBlob))
+        controller.close()
+        return results
+    }
+
     /// Returns the number of pictures written.
     func run() async -> Int {
         do {
@@ -720,6 +1159,12 @@ final class WindowDemoExport {
                 let prefix = scene.page == .dictionary ? "dictionary" : "modes"
                 let file = String(format: "%02d-%@-%@-%@.png", index + 1, prefix, scene.slug, name)
                 if await shoot(scene, appearance: appearance, file: file, scratch: scratch) { written += 1 }
+            }
+        }
+        for (index, scene) in SettingsScene.allCases.enumerated() {
+            for (appearance, name) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
+                let file = String(format: "%02d-settings-%@-%@.png", index + 1, scene.slug, name)
+                if await shoot(scene, appearance: appearance, file: file) { written += 1 }
             }
         }
         return written
@@ -844,6 +1289,61 @@ final class WindowDemoExport {
         // Layout, the first draw and the switch of appearance.
         try? await Task.sleep(for: .milliseconds(700))
         return await save(window, controller: controller, as: file)
+    }
+
+    private func shoot(_ scene: SettingsScene, appearance: NSAppearance.Name, file: String) async -> Bool {
+        let defaults = InMemoryDefaults()
+        if scene == .unreadable { defaults.set(SettingsScene.unreadableBlob, forKey: SettingsStore.defaultsKey) }
+        let settings = SettingsStore(defaults: defaults, configURL: nil)
+        settings.update { scene.configure(&$0) }
+        let audio = DemoAudio()
+        scene.configure(audio)
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(),
+            problems: { menuProblems(ProblemInputs(settingsUnreadable: !settings.unreadableSections.isEmpty)) },
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: audio.services())
+        model.go(.settings)
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        controller.show()
+        guard let window = controller.window else { return false }
+        window.appearance = NSAppearance(named: appearance)
+        window.setContentSize(scene.size)
+        Self.placeAwayFromPointer(window)
+        await model.refresh()?.value
+        switch scene {
+        case .micTesting:
+            model.micTest.toggle()
+            try? await Task.sleep(for: .milliseconds(400))
+        case .micSilent:
+            model.micTest.toggle()
+            try? await Task.sleep(for: .milliseconds(300))
+            model.micTest.toggle()
+        default: break
+        }
+        // Layout, the first draw and the switch of appearance.
+        try? await Task.sleep(for: .milliseconds(700))
+        if [.scrolledToEnd, .oldSwitchesOffEnd, .consequencesEnd].contains(scene) {
+            Self.scrollToEnd(window)
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+        return await save(window, controller: controller, as: file)
+    }
+
+    /// The page's scroll view, moved to its last screen.
+    private static func scrollToEnd(_ window: NSWindow) {
+        func find(_ view: NSView?) -> NSScrollView? {
+            guard let view else { return nil }
+            if let scroll = view as? NSScrollView, scroll.documentView != nil { return scroll }
+            for child in view.subviews { if let found = find(child) { return found } }
+            return nil
+        }
+        guard let scroll = find(window.contentView), let document = scroll.documentView else {
+            log.error("演示图：找不到设置页的滚动视图")
+            return
+        }
+        let bottom = max(0, document.bounds.height - scroll.contentView.bounds.height)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: document.isFlipped ? bottom : 0))
+        scroll.reflectScrolledClipView(scroll.contentView)
     }
 
     private func save(_ window: NSWindow, controller: MainWindowController, as file: String) async -> Bool {

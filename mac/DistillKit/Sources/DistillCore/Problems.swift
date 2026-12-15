@@ -15,7 +15,7 @@ public enum OllamaInstall: Sendable, Equatable {
 public struct Problem: Sendable, Equatable, Identifiable {
     /// Declaration order is the order in the menu: the most damaging first.
     public enum Kind: Int, Sendable, Equatable, Comparable {
-        case accessibility, microphone, speechModel, pythonVersion, llm, history, notifications
+        case accessibility, microphone, speechModel, pythonVersion, llm, history, settings, notifications
         public static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
 
         /// Whether this problem puts the dot on the menu bar icon. Notifications may be off on purpose and do not
@@ -29,6 +29,8 @@ public struct Problem: Sendable, Equatable, Identifiable {
         case openNotificationSettings
         case copy(String)
         case openOllamaApp
+        /// The window's settings page.
+        case openSettingsPage
     }
 
     public var kind: Kind
@@ -70,13 +72,15 @@ public struct ProblemInputs: Sendable, Equatable {
     public var baseURL: String
     public var ollama: OllamaInstall
     public var historyProblem: String?
+    /// Part of the stored settings could not be read (N13).
+    public var settingsUnreadable: Bool
     public var notificationsDenied: Bool
 
     public init(
         accessibilityGranted: Bool = true, microphoneDenied: Bool = false, speechProblem: String? = nil,
         pythonRunning: Bool = false, llm: LLMHealth = .available, backend: LLMBackend = .ollama,
         baseURL: String = "http://127.0.0.1:11434", ollama: OllamaInstall = .none, historyProblem: String? = nil,
-        notificationsDenied: Bool = false
+        settingsUnreadable: Bool = false, notificationsDenied: Bool = false
     ) {
         self.accessibilityGranted = accessibilityGranted
         self.microphoneDenied = microphoneDenied
@@ -87,6 +91,7 @@ public struct ProblemInputs: Sendable, Equatable {
         self.baseURL = baseURL
         self.ollama = ollama
         self.historyProblem = historyProblem
+        self.settingsUnreadable = settingsUnreadable
         self.notificationsDenied = notificationsDenied
     }
 }
@@ -129,6 +134,9 @@ public func menuProblems(_ input: ProblemInputs) -> [Problem] {
     }
     if let problem = input.historyProblem {
         add(.history, problem)
+    }
+    if input.settingsUnreadable {
+        add(.settings, UnreadableSettings.problemMessage, hint: "点此查看设置", button: "查看设置", .openSettingsPage)
     }
     if input.notificationsDenied {
         add(.notifications, "没有通知权限，整理失败时不会提醒你", hint: "点此打开设置", button: "打开设置", .openNotificationSettings)

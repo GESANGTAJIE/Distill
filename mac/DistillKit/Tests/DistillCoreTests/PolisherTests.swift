@@ -150,6 +150,30 @@ private struct HasCase: Decodable {
         #expect(server.requests.count == 2)
     }
 
+    @Test func aChangedModelOrAddressIsWarmedAtOnceNotTwoMinutesLater() async throws {
+        let server = try await FakeServer.llm { _ in .ollama() }
+        defer { server.stop() }
+        let clock = OSAllocatedUnfairLock(initialState: ContinuousClock.now)
+        let polisher = LLMPolisher(now: { clock.withLock { $0 } })
+        await polisher.warmup(settings: appSettings(server.url, model: "qwen2.5:7b"))
+        clock.withLock { $0 += .seconds(10) }
+        // The same model: still throttled.
+        await polisher.warmup(settings: appSettings(server.url, model: "qwen2.5:7b"))
+        #expect(server.requests.count == 1)
+        // Another model: its first sentence must not wait for loading, so it is warmed now.
+        await polisher.warmup(settings: appSettings(server.url, model: "llama3.1:8b"))
+        #expect(server.requests.count == 2)
+        #expect(try #require(server.requests.last).json["model"] as? String == "llama3.1:8b")
+        // Back to the first one within the two minutes: it is the current one again, so it is warmed again.
+        await polisher.warmup(settings: appSettings(server.url, model: "qwen2.5:7b"))
+        #expect(server.requests.count == 3)
+        // Another service address.
+        let other = try await FakeServer.llm { _ in .ollama() }
+        defer { other.stop() }
+        await polisher.warmup(settings: appSettings(other.url, model: "qwen2.5:7b"))
+        #expect(other.requests.count == 1)
+    }
+
     // MARK: Picking the model
 
     @Test func aConfiguredModelIsUsedWithoutAnyProbing() async throws {

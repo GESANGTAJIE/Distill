@@ -100,3 +100,136 @@ private final class Sandbox {
         #expect(store.warnings.count == 1)
     }
 }
+
+// N13: a value that cannot be read costs only its own section, never the dictionary.
+
+/// Remembers the order of writes, so a test can tell what was already stored when something else was written.
+private final class RecordingDefaults: UserDefaults, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+    /// Each write: the key, and whether `settings.unreadable` already held something at that moment.
+    private(set) var writes: [(key: String, unreadableAlreadyKept: Bool)] = []
+
+    init() { super.init(suiteName: nil)! }
+
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func data(forKey key: String) -> Data? { values[key] as? Data }
+    override func set(_ value: Any?, forKey key: String) {
+        writes.append((key, values[SettingsStore.unreadableKey] != nil))
+        values[key] = value
+    }
+}
+
+@MainActor
+@Suite struct UnreadableSettingsTests {
+    /// What a newer version might have saved: a mode this version does not know, next to a dictionary.
+    static let newerBlob = Data(
+        #"{"output": {"mode": "from_the_future", "auto_send": false}, "dictionary": {"terms": ["小蜜蜂"], "replace": [{"from": "a", "to": "b"}]}, "hotkey": {"trigger": "f13"}}"#
+            .utf8)
+
+    @Test func oneBadValueDoesNotCostTheDictionary() throws {
+        let defaults = InMemoryDefaults()
+        defaults.set(Self.newerBlob, forKey: SettingsStore.defaultsKey)
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        #expect(store.settings.dictionary.terms == ["小蜜蜂"])
+        #expect(store.settings.dictionary.replace == [Replacement(from: "a", to: "b")])
+        #expect(store.settings.hotkey.trigger == .f13)
+    }
+
+    @Test func onlyTheBrokenSectionGetsItsDefaultsAndIsNamed() {
+        let defaults = InMemoryDefaults()
+        defaults.set(Self.newerBlob, forKey: SettingsStore.defaultsKey)
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        // The whole of `output` is reset, including the valid auto_send: a section is the unit.
+        #expect(store.settings.output == OutputSettings())
+        #expect(store.unreadableSections == [.output])
+        #expect(UnreadableSettings.pageMessage(store.unreadableSections) == "「发送」的设置读不出来，已改回默认值。原来的内容另存了一份")
+    }
+
+    @Test func theOriginalBytesAreKeptBeforeTheRepairedSettingsAreWrittenBack() throws {
+        let defaults = RecordingDefaults()
+        defaults.set(Self.newerBlob, forKey: SettingsStore.defaultsKey)
+        let before = defaults.writes.count
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        let writes = defaults.writes.dropFirst(before)
+        #expect(writes.map(\.key) == [SettingsStore.unreadableKey, SettingsStore.defaultsKey])
+        #expect(writes.last?.unreadableAlreadyKept == true)
+        #expect(defaults.data(forKey: SettingsStore.unreadableKey) == Self.newerBlob)
+        // Written back: the next launch reads it without a problem.
+        let again = SettingsStore(defaults: defaults, configURL: nil)
+        #expect(again.unreadableSections.isEmpty)
+        #expect(again.settings.dictionary.terms == ["小蜜蜂"])
+        #expect(store.unreadableSections == [.output])
+    }
+
+    @Test func aBlobThatIsNotJSONGivesDefaultsButKeepsTheBytes() {
+        let defaults = InMemoryDefaults()
+        defaults.set(Data("garbage".utf8), forKey: SettingsStore.defaultsKey)
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        #expect(store.settings == AppSettings())
+        #expect(Set(store.unreadableSections) == Set(SettingsSection.allCases))
+        #expect(defaults.data(forKey: SettingsStore.unreadableKey) == Data("garbage".utf8))
+        #expect(UnreadableSettings.pageMessage(store.unreadableSections).hasPrefix("全部设置读不出来"))
+    }
+
+    @Test func aStoredValueThatIsNotDataIsKeptToo() {
+        let defaults = InMemoryDefaults()
+        defaults.set("a string from somewhere", forKey: SettingsStore.defaultsKey)
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        #expect(store.settings == AppSettings())
+        #expect(defaults.object(forKey: SettingsStore.unreadableKey) as? String == "a string from somewhere")
+    }
+
+    @Test func everySectionThatIsFineKeepsEveryValue() throws {
+        var expected = AppSettings()
+        expected.hotkey.trigger = .fn
+        expected.hotkey.mode = .hold
+        expected.audio.inputDevice = "USB Mic"
+        expected.llm.model = "qwen2.5:7b"
+        expected.history.audioRetentionDays = 14
+        expected.ui.appearance = .dark
+        expected.ui.showInDock = false
+        expected.dictionary.terms = ["x"]
+        expected.apps["a.b"] = AppOverride(mode: .raw, autoSend: true)
+        var object = try #require(JSONSerialization.jsonObject(with: expected.jsonData()) as? [String: Any])
+        object["stt"] = ["language": "klingon"]
+        let defaults = InMemoryDefaults()
+        defaults.set(try JSONSerialization.data(withJSONObject: object), forKey: SettingsStore.defaultsKey)
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        var want = expected
+        want.stt = SpeechSettings()
+        #expect(store.settings == want)
+        #expect(store.unreadableSections == [.stt])
+        #expect(UnreadableSettings.pageMessage([.stt, .llm, .dictionary]) == "「模型」、「词典」的设置读不出来，已改回默认值。原来的内容另存了一份")
+    }
+
+    @Test func perAppOverridesAreReadAppByApp() {
+        let blob = Data(#"{"apps": {"good.app": {"mode": "raw"}, "bad.app": {"mode": "from_the_future"}}, "dictionary": {"terms": ["x"]}}"#.utf8)
+        let defaults = InMemoryDefaults()
+        defaults.set(blob, forKey: SettingsStore.defaultsKey)
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        #expect(store.settings.apps == ["good.app": AppOverride(mode: .raw)])
+        #expect(store.unreadableSections == [.apps])
+        #expect(store.settings.dictionary.terms == ["x"])
+        #expect(UnreadableSettings.pageMessage(store.unreadableSections).hasPrefix("「单独设置的 App」"))
+    }
+
+    @Test func aFineStoreSaysNothingAndKeepsNothing() {
+        let defaults = InMemoryDefaults()
+        let first = SettingsStore(defaults: defaults, configURL: nil)
+        first.update { $0.output.autoSend = false }
+        let store = SettingsStore(defaults: defaults, configURL: nil)
+        #expect(store.unreadableSections.isEmpty)
+        #expect(defaults.object(forKey: SettingsStore.unreadableKey) == nil)
+    }
+
+    @Test func theMainWindowSettingsSurviveARoundTrip() throws {
+        var settings = AppSettings()
+        settings.ui.appearance = .light
+        settings.ui.showInDock = false
+        let back = try AppSettings(jsonData: settings.jsonData())
+        #expect(back.ui.appearance == .light && back.ui.showInDock == false)
+        // Stored before these two existed: they get their defaults.
+        let old = try AppSettings(jsonData: Data(#"{"ui": {"sounds": false}}"#.utf8))
+        #expect(!old.ui.sounds && old.ui.appearance == .system && old.ui.showInDock)
+    }
+}
