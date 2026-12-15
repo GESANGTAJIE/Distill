@@ -1,6 +1,8 @@
 import DistillCore
 import Foundation
 import SherpaOnnx
+import SherpaOnnxC
+import os
 
 public let speechSampleRate = 16000
 
@@ -28,13 +30,73 @@ public struct TranscriptionResult: Sendable {
     public var keptCount: Int
 }
 
-public enum SpeechError: Error, CustomStringConvertible {
+public enum SpeechError: Error, LocalizedError, CustomStringConvertible {
     case missingFile(String)
+    /// The files exist but sherpa-onnx cannot load them (damaged or incomplete download).
+    case modelLoadFailed(String)
 
-    public var description: String {
+    public var errorDescription: String? {
         switch self {
         case .missingFile(let name): "找不到语音模型文件：\(name)"
+        case .modelLoadFailed(let what): "语音模型无法加载（\(what)），文件可能已损坏，请重新下载"
         }
+    }
+
+    public var description: String { errorDescription ?? "语音模型错误" }
+}
+
+/// Owns a sherpa-onnx recogniser. The Swift wrapper calls fatalError when loading fails, so this talks to the C
+/// interface and checks for a null pointer instead.
+private final class Recognizer: @unchecked Sendable {
+    private let handle: OpaquePointer
+
+    init(config: UnsafePointer<SherpaOnnxOfflineRecognizerConfig>) throws {
+        guard let handle = SherpaOnnxCreateOfflineRecognizer(config) else {
+            throw SpeechError.modelLoadFailed("识别模型")
+        }
+        self.handle = handle
+    }
+
+    deinit { SherpaOnnxDestroyOfflineRecognizer(handle) }
+
+    func decode(_ samples: [Float]) -> (text: String, lang: String, event: String)? {
+        guard let stream = SherpaOnnxCreateOfflineStream(handle) else { return nil }
+        defer { SherpaOnnxDestroyOfflineStream(stream) }
+        SherpaOnnxAcceptWaveformOffline(stream, Int32(speechSampleRate), samples, Int32(samples.count))
+        SherpaOnnxDecodeOfflineStream(handle, stream)
+        guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return nil }
+        defer { SherpaOnnxDestroyOfflineRecognizerResult(result) }
+        func string(_ p: UnsafePointer<CChar>?) -> String { p.map { String(cString: $0) } ?? "" }
+        return (string(result.pointee.text), string(result.pointee.lang), string(result.pointee.event))
+    }
+}
+
+private final class VoiceActivityDetector {
+    private let handle: OpaquePointer
+
+    init(config: UnsafePointer<SherpaOnnxVadModelConfig>, bufferSeconds: Float) throws {
+        guard let handle = SherpaOnnxCreateVoiceActivityDetector(config, bufferSeconds) else {
+            throw SpeechError.modelLoadFailed("语音检测模型")
+        }
+        self.handle = handle
+    }
+
+    deinit { SherpaOnnxDestroyVoiceActivityDetector(handle) }
+
+    func accept(_ samples: [Float]) { SherpaOnnxVoiceActivityDetectorAcceptWaveform(handle, samples, Int32(samples.count)) }
+    func flush() { SherpaOnnxVoiceActivityDetectorFlush(handle) }
+
+    /// Every finished speech segment, oldest first.
+    func drain() -> [[Float]] {
+        var out: [[Float]] = []
+        while SherpaOnnxVoiceActivityDetectorEmpty(handle) == 0 {
+            if let segment = SherpaOnnxVoiceActivityDetectorFront(handle) {
+                out.append(Array(UnsafeBufferPointer(start: segment.pointee.samples, count: Int(segment.pointee.n))))
+                SherpaOnnxDestroySpeechSegment(segment)
+            }
+            SherpaOnnxVoiceActivityDetectorPop(handle)
+        }
+        return out
     }
 }
 
@@ -42,16 +104,21 @@ private let vadThresholdSeconds = 20.0
 
 /// Port of `SenseVoiceTranscriber` in stt/sensevoice.py. An actor because sherpa recognizers and VADs
 /// are not thread safe (the Python version serialises with a lock).
-public actor SenseVoiceTranscriber {
-    private let config: SpeechConfig
-    private var recognizer: SherpaOnnxOfflineRecognizer?
+public actor SenseVoiceTranscriber: Transcriber {
+    /// The name the Python version writes to the history database.
+    public nonisolated let name = "sensevoice"
+    private var config: SpeechConfig
+    private var recognizer: Recognizer?
+    private var loadedWith: (language: String, numThreads: Int)?
 
     public init(config: SpeechConfig) {
         self.config = config
     }
 
+    /// Loads the model now (the app calls this in the background at start-up). Throws, never crashes, on bad files.
     public func load() throws {
-        if recognizer != nil { return }
+        if recognizer != nil, loadedWith?.language == config.language, loadedWith?.numThreads == config.numThreads { return }
+        recognizer = nil
         let fm = FileManager.default
         var model = config.modelDir.appendingPathComponent("model.int8.onnx")
         if !fm.fileExists(atPath: model.path) { model = config.modelDir.appendingPathComponent("model.onnx") }
@@ -69,7 +136,20 @@ public actor SenseVoiceTranscriber {
         var recognizerConfig = sherpaOnnxOfflineRecognizerConfig(
             featConfig: sherpaOnnxFeatureConfig(sampleRate: speechSampleRate, featureDim: 80),
             modelConfig: modelConfig)
-        recognizer = SherpaOnnxOfflineRecognizer(config: &recognizerConfig)
+        recognizer = try Recognizer(config: &recognizerConfig)
+        loadedWith = (config.language, config.numThreads)
+    }
+
+    /// Transcriber: `samples` are 16 kHz mono. The filter settings apply to this call; a changed language or thread
+    /// count reloads the model first.
+    public func transcribe(_ samples: [Float], settings: SpeechSettings) throws -> String {
+        config.language = settings.language.rawValue
+        config.numThreads = settings.numThreads
+        config.vadAlways = settings.vadAlways
+        config.dropBgm = settings.dropBgm
+        config.allowedLanguages = settings.allowedLanguages
+        config.minRelativeLevelDb = settings.minRelativeLevelDb
+        return try transcribe(samples, sampleRate: speechSampleRate).text
     }
 
     /// `audio` is mono Float in [-1, 1] at `sampleRate`.
@@ -83,7 +163,7 @@ public actor SenseVoiceTranscriber {
         let haveVad = config.vadModel.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         let chunks: [[Float]]
         if haveVad && (config.vadAlways || Double(a.count) > vadThresholdSeconds * Double(speechSampleRate)) {
-            chunks = vadSegments(a).filter { $0.count >= speechSampleRate / 10 }
+            chunks = try vadSegments(a).filter { $0.count >= speechSampleRate / 10 }
             if chunks.isEmpty { return empty }
         } else {
             chunks = [a]
@@ -99,37 +179,31 @@ public actor SenseVoiceTranscriber {
     private func decode(_ chunks: [[Float]]) -> [Segment] {
         guard let recognizer else { return [] }
         return chunks.map { c in
-            let r = recognizer.decode(samples: c, sampleRate: speechSampleRate)
+            let r = recognizer.decode(c)
             return Segment(
-                text: r.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                lang: normTag(r.lang), event: normTag(r.event),
+                text: (r?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+                lang: normTag(r?.lang ?? ""), event: normTag(r?.event ?? ""),
                 rms: rms(c), seconds: Double(c.count) / Double(speechSampleRate))
         }
     }
 
-    private func vadSegments(_ audio: [Float]) -> [[Float]] {
+    private func vadSegments(_ audio: [Float]) throws -> [[Float]] {
         let silero = sherpaOnnxSileroVadModelConfig(
             model: config.vadModel?.path ?? "", threshold: 0.5, minSilenceDuration: 0.4,
             minSpeechDuration: 0.15, windowSize: 512, maxSpeechDuration: 15.0)
         var cfg = sherpaOnnxVadModelConfig(
             sileroVad: silero, sampleRate: Int32(speechSampleRate), numThreads: 1)
-        let vad = SherpaOnnxVoiceActivityDetectorWrapper(config: &cfg, buffer_size_in_seconds: 60)
+        let vad = try VoiceActivityDetector(config: &cfg, bufferSeconds: 60)
         var out: [[Float]] = []
-        func drain() {
-            while !vad.isEmpty() {
-                out.append(vad.front().samples)
-                vad.pop()
-            }
-        }
         let win = 512
         var i = 0
         while i < audio.count {
-            vad.acceptWaveform(samples: Array(audio[i..<min(i + win, audio.count)]))
-            drain()
+            vad.accept(Array(audio[i..<min(i + win, audio.count)]))
+            out += vad.drain()
             i += win
         }
         vad.flush()
-        drain()
+        out += vad.drain()
         return out
     }
 }

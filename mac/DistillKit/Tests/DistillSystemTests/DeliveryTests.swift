@@ -1,0 +1,203 @@
+import DistillCore
+import Foundation
+import Testing
+import os
+
+@testable import DistillSystem
+
+private final class EventLog: Sendable {
+    private let lines = OSAllocatedUnfairLock<[String]>(initialState: [])
+    func add(_ line: String) { lines.withLock { $0.append(line) } }
+    var all: [String] { lines.withLock { $0 } }
+}
+
+@MainActor private final class FakePasteboard: Pasteboard {
+    let log: EventLog
+    var changeCount = 10
+    var text: String?
+    var transient = false
+    var items: [[String: Data]] = [["public.utf8-plain-text": Data("旧内容".utf8)]]
+    /// The next this many `setText` calls throw.
+    var failures = 0
+
+    init(log: EventLog) { self.log = log }
+
+    func snapshot() -> PasteboardSnapshot {
+        log.add("snapshot")
+        return PasteboardSnapshot(items: items)
+    }
+
+    func restore(_ snapshot: PasteboardSnapshot) {
+        log.add("restore")
+        items = snapshot.items
+        text = nil
+        changeCount += 1
+    }
+
+    func setText(_ text: String, transient: Bool) throws -> Int {
+        if failures > 0 {
+            failures -= 1
+            throw DeliveryError(message: "写入失败")
+        }
+        log.add("setText transient=\(transient)")
+        self.text = text
+        self.transient = transient
+        changeCount += 1
+        return changeCount
+    }
+}
+
+private final class FakeKeys: KeyPoster {
+    let log: EventLog
+    private let failing = OSAllocatedUnfairLock<Int?>(initialState: nil)
+    var failOn: Int? {
+        get { failing.withLock { $0 } }
+        set { failing.withLock { $0 = newValue } }
+    }
+    init(log: EventLog) { self.log = log }
+
+    func press(keyCode: Int, command: Bool) throws {
+        if keyCode == failOn { throw DeliveryError(message: "按键失败") }
+        log.add("key \(keyCode) command=\(command)")
+    }
+}
+
+@MainActor @Suite struct DeliveryTests {
+    private let log = EventLog()
+    private let board: FakePasteboard
+    private let keys: FakeKeys
+    private let focusBox = Box()
+    private let outputBox = OutputBox()
+    private let chat = AppInfo(name: "聊天", bundleID: "c", pid: 10)
+    /// Sleeps whose duration is in `held` wait for the gate.
+    private let gates = Gates()
+
+    @MainActor final class Box {
+        var frontmost: AppInfo? = AppInfo(name: "聊天", bundleID: "c", pid: 10)
+        var focus = FocusSnapshot(role: "AXTextField")
+    }
+    @MainActor final class OutputBox { var value = OutputSettings() }
+    @MainActor final class Gates { var byMs: [Int: Gate] = [:] }
+
+    init() {
+        board = FakePasteboard(log: log)
+        keys = FakeKeys(log: log)
+    }
+
+    private func makeDelivery() -> Delivery {
+        let log = log, gates = gates
+        return Delivery(
+            pasteboard: board, keys: keys,
+            frontmost: { [focusBox] in focusBox.frontmost }, focus: { [focusBox] in focusBox.focus },
+            settings: { [outputBox] in outputBox.value },
+            sleep: { ms in
+                log.add("sleep \(ms)")
+                if let gate = await MainActor.run(body: { gates.byMs[ms] }) { await gate.pass() }
+            })
+    }
+
+    @Test func pastesSendsAndRestoresInTheDocumentedOrder() async {
+        let d = makeDelivery()
+        let status = await d.deliver("你好", to: chat, autoSend: true, sendKey: .enter)
+        #expect(status == .sent)
+        await d.restoreTask?.value
+        #expect(
+            log.all == [
+                "snapshot", "setText transient=true", "sleep 30", "key 9 command=true", "sleep 250",
+                "key 36 command=false", "sleep 1000", "restore",
+            ])
+        #expect(board.items == [["public.utf8-plain-text": Data("旧内容".utf8)]])
+    }
+
+    @Test func cmdEnterSendsReturnWithCommand() async {
+        let status = await makeDelivery().deliver("x", to: chat, autoSend: true, sendKey: .cmdEnter)
+        #expect(status == .sent)
+        #expect(log.all.contains("key 36 command=true"))
+    }
+
+    @Test func withoutAutoSendItOnlyPastes() async {
+        let status = await makeDelivery().deliver("x", to: chat, autoSend: false, sendKey: .enter)
+        #expect(status == .pasted)
+        #expect(!log.all.contains { $0.hasPrefix("key 36") })
+    }
+
+    @Test func restoreCanBeSwitchedOffAndTheDelaysComeFromTheSettings() async {
+        outputBox.value.restoreClipboard = false
+        outputBox.value.pasteDelayMs = 400
+        let d = makeDelivery()
+        _ = await d.deliver("x", to: chat, autoSend: false, sendKey: .enter)
+        #expect(d.restoreTask == nil)
+        #expect(log.all == ["setText transient=true", "sleep 30", "key 9 command=true", "sleep 400"])
+        // The next delivery sees the new setting at once.
+        outputBox.value.pasteDelayMs = 100
+        _ = await d.deliver("y", to: chat, autoSend: false, sendKey: .enter)
+        #expect(log.all.contains("sleep 100"))
+    }
+
+    @Test func clipboardIsNotRestoredWhenSomeoneElseCopiedInTheMeantime() async {
+        let gate = Gate()
+        gates.byMs[1000] = gate
+        let d = makeDelivery()
+        let status = await d.deliver("x", to: chat, autoSend: false, sendKey: .enter)
+        #expect(status == .pasted)  // returns without waiting for the restore
+        board.changeCount += 1  // the user copies something
+        await gate.release()
+        await d.restoreTask?.value
+        #expect(!log.all.contains("restore"))
+    }
+
+    @Test func cancelledWhileWaitingStillPastesButDoesNotPressSend() async {
+        let gate = Gate()
+        gates.byMs[250] = gate
+        let d = makeDelivery()
+        let task = Task { await d.deliver("x", to: chat, autoSend: true, sendKey: .enter) }
+        for _ in 0..<2000 where !log.all.contains("sleep 250") { try? await Task.sleep(for: .milliseconds(1)) }
+        task.cancel()
+        await gate.release()
+        #expect(await task.value == .pasted)
+        await d.restoreTask?.value
+        #expect(log.all.contains("key 9 command=true"))
+        #expect(!log.all.contains { $0.hasPrefix("key 36") })
+        #expect(log.all.last == "restore")
+    }
+
+    @Test func anotherAppInFrontOnlyCopies() async {
+        focusBox.frontmost = AppInfo(name: "别的", bundleID: "o", pid: 11)
+        let status = await makeDelivery().deliver("x", to: chat, autoSend: true, sendKey: .enter)
+        #expect(status == .copied)
+        #expect(log.all == ["setText transient=false"])  // plain copy: clipboard managers may record it, nothing is restored
+        #expect(board.text == "x")
+    }
+
+    @Test func passwordFieldsAndNonEditableFocusOnlyCopy() async {
+        focusBox.focus = FocusSnapshot(role: "AXTextField", secureInput: true)
+        #expect(await makeDelivery().deliver("x", to: chat, autoSend: true, sendKey: .enter) == .copied)
+        focusBox.focus = FocusSnapshot(role: "AXButton")
+        #expect(await makeDelivery().deliver("x", to: chat, autoSend: true, sendKey: .enter) == .copied)
+        #expect(!log.all.contains { $0.hasPrefix("key") })
+    }
+
+    @Test func aFailedKeyPressFallsBackToCopy() async {
+        keys.failOn = KeyCode.v
+        let d = makeDelivery()
+        #expect(await d.deliver("x", to: chat, autoSend: true, sendKey: .enter) == .copied)
+        #expect(!board.transient && board.text == "x")
+        #expect(d.restoreTask == nil)
+        keys.failOn = KeyCode.returnKey
+        #expect(await d.deliver("y", to: chat, autoSend: true, sendKey: .enter) == .copied)
+        #expect(board.text == "y")
+    }
+
+    @Test func failureOnTheClipboardIsFailed() async {
+        board.failures = 5
+        #expect(await makeDelivery().deliver("x", to: chat, autoSend: true, sendKey: .enter) == .failed)
+        board.failures = 1  // the temporary write fails, the plain copy works
+        #expect(await makeDelivery().deliver("x", to: chat, autoSend: true, sendKey: .enter) == .copied)
+    }
+
+    @Test func frontmostAppComesFromTheInjectedLookup() {
+        #expect(makeDelivery().frontmostApp() == chat)
+        focusBox.frontmost = nil
+        #expect(makeDelivery().frontmostApp() == nil)
+    }
+}

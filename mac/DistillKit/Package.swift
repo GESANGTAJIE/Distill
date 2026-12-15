@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "DistillCore", targets: ["DistillCore"]),
         .library(name: "DistillSpeech", targets: ["DistillSpeech"]),
+        .library(name: "DistillSystem", targets: ["DistillSystem"]),
         .executable(name: "distill-transcribe", targets: ["distill-transcribe"]),
     ],
     dependencies: [
@@ -26,6 +27,7 @@ let package = Package(
                 .product(name: "sherpa-onnx", package: "sherpa-onnx"),
             ]
         ),
+        .target(name: "DistillSystem", dependencies: ["DistillCore"]),
         .executableTarget(
             name: "distill-transcribe",
             dependencies: ["DistillSpeech", "DistillCore"]
@@ -34,5 +36,7 @@ let package = Package(
             name: "DistillCoreTests", dependencies: ["DistillCore"],
             resources: [.copy("Fixtures")]
         ),
+        .testTarget(name: "DistillSystemTests", dependencies: ["DistillSystem", "DistillCore"]),
+        .testTarget(name: "DistillSpeechTests", dependencies: ["DistillSpeech", "DistillCore"]),
     ]
 )
