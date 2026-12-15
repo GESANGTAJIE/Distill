@@ -2,7 +2,7 @@
 
 - 日期：2026-12-14
 - 设计 / 评审：Opus
-- 状态：进行中（M0、M1 完成；用户 2026-12-15 确认进入 M2）
+- 状态：进行中（M0、M1、M2 完成；M3 等用户确认）
 
 ## 背景与目标
 
@@ -113,7 +113,7 @@ Python 版是规格。新增 `scripts/export_fixtures.py`，导出两类东西�
 | T0 | 用户确认依赖与签名方式 | 用户 | 完成 |
 | T1 | M0：工程骨架与 S1–S7；Mac 闸门 | implementer（Sonnet）；真机操作由用户配合 | S1–S6、S8 通过；S7 快设备通过，启动慢的设备留到 M2 一起测 |
 | T2 | M1：`scripts/export_fixtures.py`、`mac/DistillKit/` 的 Core，细则见 `0005-mac-core.md` | implementer（Sonnet） | 完成，评审 PASS |
-| T3 | M2：`DistillSpeech`、`DistillSystem`、`Overlay/`，细则见 `0006-mac-loop.md` | implementer（Sonnet） | 进行中 |
+| T3 | M2：`DistillSpeech`、`DistillSystem`、`Overlay/`，细则见 `0006-mac-loop.md` | implementer（Sonnet） | 完成，评审 PASS，真机通过 |
 | T4 | M3：`Views/` | implementer（Sonnet） | 待开始 |
 | T5 | M4、M5 | implementer（Sonnet） | 待开始 |
 | T6 | 每个阶段结束评审 | reviewer（Opus） | 待开始 |
