@@ -171,28 +171,11 @@ struct HistoryView: View {
     }
 
     @ViewBuilder private func words(_ detail: HistoryDetail) -> some View {
-        Group {
-            switch detail.body {
-            case .text(let text):
-                Text(text).foregroundStyle(Palette.text)
-            case .conclusion(let first, let rest):
-                VStack(alignment: .leading, spacing: Space.s2) {
-                    Text(first).fontWeight(.semibold)
-                        .padding(.leading, Space.s3)
-                        .overlay(alignment: .leading) { Palette.accent.frame(width: 4) }
-                    Text(rest)
-                }
-                .foregroundStyle(Palette.text)
-            case .status(let text):
-                Text(text).foregroundStyle(Palette.text2)
-            }
-        }
-        .font(.read)
-        .lineSpacing(6)
-        .textSelection(.enabled)
-        .frame(maxWidth: 540, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, Space.s4)
+        ResultWords(detail.body)
+            .textSelection(.enabled)
+            .frame(maxWidth: 540, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, Space.s4)
     }
 
     private func facts(_ detail: HistoryDetail) -> some View {

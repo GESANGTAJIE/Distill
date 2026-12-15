@@ -354,7 +354,8 @@ final class AppModel {
                     windowClosed: { [unowned self] in
                         if let pending = historyServices?.pending { Task { await pending.commit() } }
                     },
-                    isRecording: { [unowned self] in dictation.phase == .starting || dictation.phase == .recording }))
+                    isRecording: { [unowned self] in dictation.phase == .starting || dictation.phase == .recording }),
+                apps: InstalledApps.lookup, ownBundleID: Bundle.main.bundleIdentifier ?? "")
             mainWindow = MainWindowController(model: model)
         }
         mainWindow?.show()

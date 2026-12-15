@@ -12,6 +12,8 @@ struct MainView: View {
                 switch model.page {
                 case .home: Panel { HomeView(model: model) }
                 case .history: HistoryView(model: model)
+                case .dictionary: Panel { DictionaryView(model: model) }
+                case .modes: Panel { ModesView(model: model) }
                 }
             }
             .padding(EdgeInsets(top: Space.s2, leading: 0, bottom: Space.s2, trailing: Space.s2))
@@ -25,6 +27,8 @@ struct MainView: View {
         VStack(spacing: 2) {
             SidebarButton(title: "首页", icon: "house", isCurrent: model.page == .home) { model.go(.home) }
             SidebarButton(title: "历史", icon: "clock-counter-clockwise", isCurrent: model.page == .history) { model.go(.history) }
+            SidebarButton(title: "词典", icon: "book-bookmark", isCurrent: model.page == .dictionary) { model.go(.dictionary) }
+            SidebarButton(title: "整理模式", icon: "sliders-horizontal", isCurrent: model.page == .modes) { model.go(.modes) }
             Spacer(minLength: 0)
         }
         .padding(EdgeInsets(top: 44, leading: 10, bottom: Space.s2, trailing: 10))

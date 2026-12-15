@@ -14,9 +14,11 @@ enum MainMenu {
     struct Handlers: Sendable {
         var openHome: @MainActor () -> Void
         var openHistory: @MainActor () -> Void
+        var openDictionary: @MainActor () -> Void
+        var openModes: @MainActor () -> Void
         var find: @MainActor () -> Void
 
-        static let none = Handlers(openHome: {}, openHistory: {}, find: {})
+        static let none = Handlers(openHome: {}, openHistory: {}, openDictionary: {}, openModes: {}, find: {})
     }
 
     /// Menu items keep their target weakly.
@@ -73,6 +75,8 @@ enum MainMenu {
         let go = NSMenu(title: "前往")
         go.addItem(custom("首页", "1", handlers.openHome))
         go.addItem(custom("历史", "2", handlers.openHistory))
+        go.addItem(custom("词典", "3", handlers.openDictionary))
+        go.addItem(custom("整理模式", "4", handlers.openModes))
         add(go, to: bar)
 
         let window = NSMenu(title: "窗口")

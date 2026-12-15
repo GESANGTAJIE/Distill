@@ -153,13 +153,110 @@ final class WindowDemoExport {
         }
     }
 
+    /// The apps of the picture export: the "installed" ones, and the ones "running" now. Nothing real is looked at.
+    private static let installedApps = [
+        "com.apple.Terminal": "终端", "com.example.chat": "聊天", "com.example.notes": "备忘录", "com.example.mail": "邮件",
+        "com.example.long": "一个名字特别特别长的聊天应用 Pro Max",
+    ]
+    static let appLookup = AppLookup(
+        name: { installedApps[$0] },
+        running: { [KnownApp(bundleID: "com.example.mail", name: "邮件"), KnownApp(bundleID: "com.example.chat", name: "聊天")] },
+        app: { _ in nil })
+
+    /// The nine states of the dictionary and modes pages.
+    private enum PageScene: CaseIterable {
+        case dictNormal, dictEmpty, dictMany, dictReminder, dictRefused
+        case modesPyramid, modesClean, modesMinWindow, modesApps
+
+        var page: WindowPage {
+            switch self {
+            case .dictNormal, .dictEmpty, .dictMany, .dictReminder, .dictRefused: .dictionary
+            default: .modes
+            }
+        }
+
+        var slug: String {
+            switch self {
+            case .dictNormal: "normal"
+            case .dictEmpty: "empty"
+            case .dictMany: "many-and-long"
+            case .dictReminder: "one-character-reminder"
+            case .dictRefused: "refused"
+            case .modesPyramid: "pyramid-default"
+            case .modesClean: "preview-clean"
+            case .modesMinWindow: "min-window"
+            case .modesApps: "apps-terminal-and-gone"
+            }
+        }
+
+        /// The pages that are long are shot tall, so the whole of them is in the picture.
+        var size: NSSize {
+            switch self {
+            case .modesMinWindow: MainWindowController.minimumSize
+            case .dictMany, .modesApps: NSSize(width: MainWindowController.defaultSize.width, height: 980)
+            default: MainWindowController.defaultSize
+            }
+        }
+
+        func configure(_ settings: inout AppSettings) {
+            switch self {
+            case .dictNormal, .dictReminder, .dictRefused:
+                settings.dictionary.replace.append(Replacement(from: "欧拉玛", to: "Ollama"))
+            case .dictEmpty:
+                settings.dictionary.terms = []
+                settings.dictionary.replace = []
+            case .dictMany:
+                settings.dictionary.terms += (1...24).map { "专有名词\($0)" }
+                    + [String(repeating: "很长很长的一个词", count: 4).prefix(30).description, "Anthropic Claude Code Max Plan"]
+                settings.dictionary.replace += [
+                    Replacement(from: "欧拉玛", to: "Ollama"),
+                    Replacement(from: "一段特别特别长的、听成了别的样子的话，用来看这一行会不会撑破", to: "应该写成这样的一段同样很长的话，换行以后两边都要看得全"),
+                ]
+                settings.dictionary.replace += (1...6).map { Replacement(from: "听错的词\($0)", to: "对的词\($0)") }
+            case .modesPyramid, .modesClean:
+                settings.apps["com.example.chat"] = AppOverride(mode: .raw)
+            case .modesMinWindow:
+                settings.output.mode = .clean
+                settings.apps["com.example.chat"] = AppOverride(mode: .raw)
+                settings.apps["com.example.notes"] = AppOverride(mode: .pyramid, autoSend: false)
+            case .modesApps:
+                settings.apps["com.apple.Terminal"] = AppOverride(autoSend: true)
+                settings.apps["com.example.chat"] = AppOverride(mode: .raw)
+                settings.apps["com.example.notes"] = AppOverride(mode: .clean, autoSend: false, sendKey: .cmdEnter)
+                settings.apps["com.example.long"] = AppOverride(autoSend: true)
+                settings.apps["com.example.gone"] = AppOverride(mode: .clean)
+                settings.apps["dev.warp.Warp-Stable"] = AppOverride(autoSend: true)
+            }
+        }
+
+        /// What was typed and tried in the boxes, and the mode previewed.
+        @MainActor func prepare(_ model: WindowModel) {
+            switch self {
+            case .dictReminder:
+                model.pairDraft.from = "他"
+                model.pairDraft.to = "她"
+                _ = model.pairDraft.submit(existing: model.settings.settings.dictionary.replace)
+            case .dictRefused:
+                model.termDraft.text = "claude"
+                _ = model.termDraft.submit(existing: model.settings.settings.dictionary.terms)
+                model.pairDraft.from = "克劳德"
+                model.pairDraft.to = "Claude Code"
+                _ = model.pairDraft.submit(existing: model.settings.settings.dictionary.replace)
+            case .modesClean:
+                model.modesPreview = .clean
+            default:
+                break
+            }
+        }
+    }
+
     private let directory: URL
     private(set) var menuLines: [String] = []
 
     init(directory: URL) { self.directory = directory }
 
     /// How many pictures a complete run writes: every state in both appearances.
-    static var pictureCount: Int { (Scene.allCases.count + HistoryScene.allCases.count) * 2 }
+    static var pictureCount: Int { (Scene.allCases.count + HistoryScene.allCases.count + PageScene.allCases.count) * 2 }
 
     private static func noActions(_ settings: SettingsStore, windowClosed: @escaping () -> Void = {}) -> WindowActions {
         WindowActions(
@@ -375,6 +472,220 @@ final class WindowDemoExport {
         results.append(("键盘：搜索框里 Esc 清空搜索", page.query.isEmpty))
         await services.pending.commit()
         controller.close()
+        return results + (await checkDictionaryKeyboard()) + (await checkAppLookups()) + (await checkPopUpMouse())
+    }
+
+    /// Key events sent to a window the way the keyboard sends them.
+    @MainActor private struct Keys {
+        let window: NSWindow
+
+        /// Through the application, as the system delivers keys (an event monitor sees it only that way).
+        func press(_ keyCode: UInt16, _ character: String) {
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                guard let event = NSEvent.keyEvent(
+                    with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: character, charactersIgnoringModifiers: character,
+                    isARepeat: false, keyCode: keyCode) else { continue }
+                NSApp.sendEvent(event)
+            }
+        }
+
+        func type(_ text: String) { for character in text { press(0, String(character)) } }
+        func pressReturn() { press(36, "\r") }
+    }
+
+    private static func textField(in view: NSView?, placeholder: String) -> NSTextField? {
+        guard let view else { return nil }
+        if let field = view as? NSTextField, field.placeholderString == placeholder { return field }
+        for child in view.subviews { if let found = textField(in: child, placeholder: placeholder) { return found } }
+        return nil
+    }
+
+    /// Typing and Return in the dictionary page's boxes, as events through the window: a term is added, the cursor stays
+    /// in its box, the left box of a replacement hands over to the right one, and blank boxes add nothing.
+    private func checkDictionaryKeyboard() async -> [(name: String, passed: Bool)] {
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill")
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        model.go(.dictionary)
+        controller.show()
+        try? await Task.sleep(for: .milliseconds(500))
+        guard let window = controller.window else { return [("词典键盘自查：没有窗口", false)] }
+        let keys = Keys(window: window)
+        func inBox() -> String? { ((window.firstResponder as? NSTextView)?.delegate as? NSTextField)?.placeholderString }
+        func settle() async { try? await Task.sleep(for: .milliseconds(250)) }
+        func focus(_ placeholder: String) async -> Bool {
+            guard let field = Self.textField(in: window.contentView, placeholder: placeholder) else { return false }
+            window.makeFirstResponder(field)
+            await settle()
+            return inBox() == placeholder
+        }
+        func terms() -> [String] { settings.settings.dictionary.terms }
+        func pairs() -> [Replacement] { settings.settings.dictionary.replace }
+        var results: [(String, Bool)] = []
+
+        results.append(("词典键盘前提：打开词典页后在监视按键（为了选字时的回车）", FieldEditor.isWatching))
+        results.append(("词典键盘前提：光标能放进「添加一个词」", await focus("添加一个词")))
+        let termsBefore = terms()
+        keys.type("Gemini")
+        await settle()
+        results.append(("词典键盘：打字进了输入框", model.termDraft.text == "Gemini"))
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：回车后词进了设置，排在最后", terms() == termsBefore + ["Gemini"]))
+        results.append(("词典键盘：加完后输入框清空，光标还在第一个框", model.termDraft.text.isEmpty && inBox() == "添加一个词"))
+
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：空框按回车什么也没加，也没有提示", terms() == termsBefore + ["Gemini"] && model.termDraft.notice == nil))
+        keys.type("claude")
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：重复的词不加，写出原因", terms() == termsBefore + ["Gemini"] && model.termDraft.notice == .refusal("已经有「Claude」了")))
+
+        // The input method is still choosing characters: Return belongs to it and adds nothing.
+        model.termDraft.text = ""
+        await settle()
+        if let editor = window.firstResponder as? NSTextView {
+            editor.setMarkedText("zhongwen", selectedRange: NSRange(location: 8, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+            results.append(("词典键盘前提：输入框里有未选定的拼音", editor.hasMarkedText()))
+            keys.pressReturn()
+            await settle()
+            results.append(("词典键盘：选字时按回车不添加", terms() == termsBefore + ["Gemini"]))
+            editor.unmarkText()
+        } else {
+            results.append(("词典键盘前提：输入框里有未选定的拼音", false))
+        }
+        model.termDraft.text = ""
+
+        results.append(("词典键盘前提：光标能放进「听成了」", await focus("听成了")))
+        let pairsBefore = pairs()
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：左框空着按回车什么也没加", pairs() == pairsBefore && model.pairDraft.notice == nil && inBox() == "听成了"))
+        keys.type("欧拉玛")
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：右框还空着，左框按回车只把光标移到右框", pairs() == pairsBefore && inBox() == "应该是" && model.pairDraft.from == "欧拉玛"))
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：两边都有字之前，右框按回车也不加", pairs() == pairsBefore))
+        keys.type("Ollama")
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：右框回车后替换进了设置，排在最后", pairs() == pairsBefore + [Replacement(from: "欧拉玛", to: "Ollama")]))
+        results.append(("词典键盘：加完后两个框清空，光标回到左框", model.pairDraft.from.isEmpty && model.pairDraft.to.isEmpty && inBox() == "听成了"))
+
+        // A blank left box with something in the right one adds nothing either.
+        results.append(("词典键盘前提：光标能放进「应该是」", await focus("应该是")))
+        keys.type("x")
+        keys.pressReturn()
+        await settle()
+        results.append(("词典键盘：左框空着、右框有字，按回车不加", pairs() == pairsBefore + [Replacement(from: "欧拉玛", to: "Ollama")]))
+
+        // Closing the window takes the half-typed words with it.
+        controller.close()
+        try? await Task.sleep(for: .milliseconds(300))
+        results.append(("词典：关窗口后输入框的草稿清空", model.pairDraft.to.isEmpty && model.termDraft.text.isEmpty && model.isIdle))
+        results.append(("词典：关窗口后不再监视按键", !FieldEditor.isWatching))
+        return results
+    }
+
+    /// The modes page looks at apps only while it is open: not on other pages, not once the window is shut.
+    private static func popUpViews(in view: NSView?) -> [PopUpMouseView] {
+        guard let view else { return [] }
+        return (view as? PopUpMouseView).map { [$0] } ?? view.subviews.flatMap { popUpViews(in: $0) }
+    }
+
+    /// A pop-up button opens on the mouse-down (the entries are asked once), not on the release; a timer in the tracking
+    /// mode closes the menu again, and nothing else opens one.
+    private func checkPopUpMouse() async -> [(name: String, passed: Bool)] {
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        settings.update { $0.apps["com.example.mail"] = AppOverride() }
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill")
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        model.go(.modes)
+        controller.show()
+        try? await Task.sleep(for: .milliseconds(500))
+        guard let window = controller.window, let target = Self.popUpViews(in: window.contentView).last else {
+            return [("下拉按钮：找不到", false)]
+        }
+        let before = PopUpTracking.opened
+        var items = 0
+        var cancelled = false
+        let timer = Timer(timeInterval: 0.3, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                items = PopUpTracking.current?.items.count ?? 0
+                PopUpTracking.current?.cancelTracking()
+                cancelled = true
+            }
+        }
+        RunLoop.main.add(timer, forMode: .eventTracking)
+        let point = target.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), to: nil)
+        let down = NSEvent.mouseEvent(
+            with: .leftMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
+        if let down { window.sendEvent(down) }
+        let results = [
+            ("下拉按钮：按下就打开，且只问了一次", PopUpTracking.opened == before + 1 && items > 0),
+            ("下拉按钮：检查用定时器把菜单关掉了", cancelled && PopUpTracking.current == nil),
+        ]
+        controller.close()
+        return results
+    }
+
+    private func checkAppLookups() async -> [(name: String, passed: Bool)] {
+        @MainActor final class Counter { var calls = 0 }
+        let counter = Counter()
+        let lookup = AppLookup(
+            name: { id in
+                counter.calls += 1
+                return Self.installedApps[id]
+            }, running: { counter.calls += 1; return [] }, app: { _ in nil })
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings), apps: lookup, ownBundleID: "app.distill")
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        var results: [(String, Bool)] = []
+
+        model.refresh()
+        results.append(("App 查询：窗口没开时不查", counter.calls == 0 && model.refresh() == nil))
+        controller.show()
+        await model.refresh()?.value
+        model.go(.dictionary)
+        await model.refresh()?.value
+        results.append(("App 查询：首页和词典页不查", counter.calls == 0 && model.appCatalog == nil))
+        model.go(.modes)
+        await model.refresh()?.value
+        let opened = counter.calls
+        results.append(("App 查询：整理模式页打开时查了", opened > 0 && model.appCatalog?.installed["com.apple.Terminal"] == "终端"))
+        results.append(("App 查询：终端那行在，且不能移除", model.overrideRows?.first?.kind == .terminal && model.overrideRows?.first?.canRemove == false))
+        _ = model.addAppMenu()
+        model.addApp(KnownApp(bundleID: "com.example.mail", name: "邮件"))
+        results.append(("App 查询：添加后设置里有一个空的单独设置", settings.settings.apps["com.example.mail"] == AppOverride()))
+        results.append(("App 查询：添加后那一行出现且叫「邮件」", model.overrideRows?.contains { $0.id == "com.example.mail" && $0.name == "邮件" } == true))
+        settings.update { $0.apps["com.example.mail"] = AppOverride(mode: .clean, autoSend: nil, sendKey: .cmdEnter) }
+        model.setOverrideAutoSend("com.example.mail", true)
+        results.append(("App 查询：改一项不动其他项", settings.settings.apps["com.example.mail"] == AppOverride(mode: .clean, autoSend: true, sendKey: .cmdEnter)))
+        model.setMode(.raw)
+        results.append(("整理模式：设为默认走同一个入口", settings.settings.output.mode == .raw))
+        model.go(.home)
+        await model.refresh()?.value
+        controller.close()
+        try? await Task.sleep(for: .milliseconds(300))
+        let closed = counter.calls
+        results.append(("App 查询：关窗口后清空，模型空闲", model.appCatalog == nil && model.isIdle && model.refresh() == nil && counter.calls == closed))
+        model.go(.modes)
+        results.append(("App 查询：窗口关着切页也不查", counter.calls == closed))
+        controller.show()
+        try? await Task.sleep(for: .milliseconds(500))
+        results.append(("App 查询：再打开时又查了一次", counter.calls > closed && model.appCatalog != nil))
+        controller.close()
         return results
     }
 
@@ -401,6 +712,13 @@ final class WindowDemoExport {
         for (index, scene) in HistoryScene.allCases.enumerated() {
             for (appearance, name) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
                 let file = String(format: "%02d-history-%@-%@.png", index + 1, scene.slug, name)
+                if await shoot(scene, appearance: appearance, file: file, scratch: scratch) { written += 1 }
+            }
+        }
+        for (index, scene) in PageScene.allCases.enumerated() {
+            for (appearance, name) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
+                let prefix = scene.page == .dictionary ? "dictionary" : "modes"
+                let file = String(format: "%02d-%@-%@-%@.png", index + 1, prefix, scene.slug, name)
                 if await shoot(scene, appearance: appearance, file: file, scratch: scratch) { written += 1 }
             }
         }
@@ -497,6 +815,37 @@ final class WindowDemoExport {
         return saved
     }
 
+    private func shoot(_ scene: PageScene, appearance: NSAppearance.Name, file: String, scratch: URL) async -> Bool {
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        settings.update { scene.configure(&$0) }
+        let history: HistoryStore
+        do {
+            history = try HistoryStore(directory: scratch.appendingPathComponent(file))
+            // The name the history remembers for an app that is not on this Mac any more.
+            try await Self.insert(
+                [Sample(day: 0, hour: 9, minute: 5, app: "旧的记事本", status: "sent", seconds: 4, raw: "原文", final: "终稿", bundle: "com.example.gone")],
+                into: history, withAudio: false)
+        } catch {
+            log.error("演示用的历史建不起来：\(error.localizedDescription, privacy: .public)")
+            return false
+        }
+        let model = WindowModel(
+            settings: settings, services: Self.services(history), historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill")
+        model.go(scene.page)
+        scene.prepare(model)
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        controller.show()
+        guard let window = controller.window else { return false }
+        window.appearance = NSAppearance(named: appearance)
+        window.setContentSize(scene.size)
+        Self.placeAwayFromPointer(window)
+        await model.refresh()?.value
+        // Layout, the first draw and the switch of appearance.
+        try? await Task.sleep(for: .milliseconds(700))
+        return await save(window, controller: controller, as: file)
+    }
+
     private func save(_ window: NSWindow, controller: MainWindowController, as file: String) async -> Bool {
         let png = Self.picture(of: window)
         controller.close()
@@ -554,6 +903,7 @@ final class WindowDemoExport {
         var final: String
         var mode = "pyramid"
         var error: String?
+        var bundle: String?
     }
 
     private nonisolated static let longSentence = String(repeating: "这是一段特别长的话，用来检查单行省略号会不会把右边的应用名和状态挤掉，", count: 6)
@@ -616,7 +966,7 @@ final class WindowDemoExport {
             try await store.insert(
                 HistoryRecord(
                     createdAt: HistoryStore.createdAt(at), mode: sample.mode, status: sample.status, rawText: sample.raw,
-                    finalText: sample.final, appName: sample.app, audioSeconds: sample.seconds, error: sample.error,
+                    finalText: sample.final, appName: sample.app, appBundleID: sample.bundle, audioSeconds: sample.seconds, error: sample.error,
                     audioPath: audioPath))
         }
     }

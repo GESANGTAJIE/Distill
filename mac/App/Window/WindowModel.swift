@@ -26,6 +26,15 @@ struct WindowActions {
 enum WindowPage: Hashable {
     case home
     case history
+    case dictionary
+    case modes
+}
+
+/// What the modes page found out about apps: the names of the installed ones it needs, and the apps the history has
+/// seen. Read when the page opens or the window comes back; gone when the window closes.
+struct AppCatalog: Equatable {
+    var installed: [String: String]
+    var history: [KnownApp]
 }
 
 /// The state behind the main window. Works the same for the real app and for `--window-demo`: the demo only hands it
@@ -39,6 +48,15 @@ final class WindowModel {
     /// Set by the menu's Find (and the keyboard): the history page puts the cursor in the search box and clears it.
     var wantsSearchFocus = false
     private(set) var historyLoad = HistoryLoad.loading
+    /// The dictionary page's two boxes. Here and not in the view, so the picture export can fill them in.
+    var termDraft = TermDraft()
+    var pairDraft = ReplacementDraft()
+    /// The mode the modes page shows the sample in; nil is the default mode (so it follows a change of default).
+    var modesPreview: PolishMode?
+    /// Nil until the apps have been looked up, so the list does not flash "已不在这台 Mac 上".
+    private(set) var appCatalog: AppCatalog?
+    /// Why the app chosen in the Applications folder was not added.
+    private(set) var addAppNotice: String?
     /// The problem whose copy button was just pressed: it says "已复制" for two seconds.
     private(set) var copiedProblemID: Int?
 
@@ -46,13 +64,15 @@ final class WindowModel {
     @ObservationIgnored private let historyFailure: String?
     @ObservationIgnored private let problemsProvider: () -> [Problem]
     @ObservationIgnored private let actions: WindowActions
+    @ObservationIgnored private let apps: AppLookup
+    @ObservationIgnored private let ownBundleID: String
     @ObservationIgnored private(set) var isOpen = false
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var copyTask: Task<Void, Never>?
 
     init(
         settings: SettingsStore, services: HistoryServices?, historyFailure: String?, player: any RecordingPlayer,
-        problems: @escaping () -> [Problem], actions: WindowActions
+        problems: @escaping () -> [Problem], actions: WindowActions, apps: AppLookup = .none, ownBundleID: String = ""
     ) {
         self.settings = settings
         self.services = services
@@ -60,6 +80,8 @@ final class WindowModel {
         historyPage = HistoryPageModel(services: services, failure: historyFailure, player: player, isRecording: actions.isRecording, copy: actions.copy)
         problemsProvider = problems
         self.actions = actions
+        self.apps = apps
+        self.ownBundleID = ownBundleID
     }
 
     /// Everything the home page shows. Read inside a view, so the page follows the settings, the problems and the history.
@@ -93,6 +115,11 @@ final class WindowModel {
         copyTask = nil
         copiedProblemID = nil
         wantsSearchFocus = false
+        termDraft = TermDraft()
+        pairDraft = ReplacementDraft()
+        modesPreview = nil
+        appCatalog = nil
+        addAppNotice = nil
         historyPage.windowClosed()
         actions.windowClosed()
     }
@@ -108,6 +135,8 @@ final class WindowModel {
             switch page {
             case .home: await load()
             case .history: _ = await historyPage.reload()?.value
+            case .dictionary: break
+            case .modes: await loadApps()
             }
         }
         refreshTask = task
@@ -120,6 +149,8 @@ final class WindowModel {
         guard page != self.page else { return }
         self.page = page
         if page != .history { historyPage.stopPlayback() }
+        modesPreview = nil
+        addAppNotice = nil
         refresh()
     }
 
@@ -133,6 +164,23 @@ final class WindowModel {
     func focusSearch() {
         go(.history)
         wantsSearchFocus = true
+    }
+
+    /// The names of the apps the list may show, then the apps of the history. Only while the modes page is open.
+    private func loadApps() async {
+        // The history is asked first; the ids and names are read after it, so an app added while it ran is not lost.
+        var seen: [KnownApp] = []
+        if let store = services?.store {
+            do {
+                seen = try await store.knownApps()
+            } catch {
+                log.error("读取历史里的 App 失败：\(error.localizedDescription, privacy: .public)")
+            }
+        }
+        guard !Task.isCancelled else { return }
+        let ids = AppSettings.terminalBundleIDs.union(settings.settings.apps.keys)
+        let installed = Dictionary(uniqueKeysWithValues: ids.compactMap { id in apps.name(id).map { (id, $0) } })
+        appCatalog = AppCatalog(installed: installed, history: seen)
     }
 
     private func load() async {
@@ -166,6 +214,65 @@ final class WindowModel {
     }
 
     func pressTrigger() { actions.pressTrigger() }
+
+    // MARK: Dictionary
+
+    func addTerm(_ term: String) { settings.update { $0.dictionary.terms.append(term) } }
+
+    func removeTerm(at index: Int) {
+        settings.update { if $0.dictionary.terms.indices.contains(index) { $0.dictionary.terms.remove(at: index) } }
+    }
+
+    func addReplacement(_ pair: Replacement) { settings.update { $0.dictionary.replace.append(pair) } }
+
+    func removeReplacement(at index: Int) {
+        settings.update { if $0.dictionary.replace.indices.contains(index) { $0.dictionary.replace.remove(at: index) } }
+    }
+
+    // MARK: Modes
+
+    /// The mode the sample is shown in.
+    var previewedMode: PolishMode { modesPreview ?? settings.settings.output.mode }
+
+    /// The lines of "单独设置某个 App".
+    var overrideRows: [OverrideRow]? {
+        guard let appCatalog else { return nil }
+        let seen = Dictionary(appCatalog.history.map { ($0.bundleID, $0.name) }, uniquingKeysWith: { first, _ in first })
+        return AppOverrideList.rows(apps: settings.settings.apps, installed: appCatalog.installed, history: seen)
+    }
+
+    func setOverrideMode(_ id: String, _ mode: PolishMode?) { settings.update { $0.setOverride(id) { $0.mode = mode } } }
+
+    func setOverrideAutoSend(_ id: String, _ autoSend: Bool?) { settings.update { $0.setOverride(id) { $0.autoSend = autoSend } } }
+
+    func removeOverride(_ id: String) { settings.update { $0.apps[id] = nil } }
+
+    private var listedApps: Set<String> { Set(overrideRows?.map(\.id) ?? []) }
+
+    /// Built when the button is pressed: the apps that are running now are not the ones from a minute ago.
+    func addAppMenu() -> AddAppMenu {
+        let seen = (appCatalog?.history ?? []).compactMap { app in apps.name(app.bundleID).map { KnownApp(bundleID: app.bundleID, name: $0) } }
+        return AddAppMenu.make(running: apps.running(), history: seen, existing: listedApps, ownBundleID: ownBundleID)
+    }
+
+    func addApp(_ app: KnownApp) {
+        addAppNotice = nil
+        appCatalog?.installed[app.bundleID] = app.name
+        settings.update { $0.setOverride(app.bundleID) { _ in } }
+    }
+
+    /// An app chosen in the Applications folder.
+    func addApp(at url: URL) {
+        guard let found = apps.app(url) else {
+            addAppNotice = "这个 App 读不出来，不能单独设置"
+            return
+        }
+        if let reason = AddAppMenu.refusal(bundleID: found.bundleID, existing: listedApps, ownBundleID: ownBundleID) {
+            addAppNotice = reason
+        } else if let id = found.bundleID {
+            addApp(KnownApp(bundleID: id, name: found.name))
+        }
+    }
 
     func buttonTitle(of problem: HomeProblem) -> String? {
         copiedProblemID == problem.id ? "已复制，去终端粘贴" : problem.buttonTitle

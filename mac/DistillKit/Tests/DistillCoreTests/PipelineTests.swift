@@ -129,6 +129,20 @@ private actor ScriptedPolisher: Polisher {
 
     // MARK: Behaviour not covered by the fixtures
 
+    /// N12: the replacement runs before and after the model; a right side that holds the left must not stack up.
+    @Test func aReplacementWhoseRightSideHoldsTheLeftRunsOnceInEffect() async throws {
+        var settings = AppSettings()
+        settings.dictionary.replace = [Replacement(from: "Claude", to: "Claude Code")]
+        let polisher = ScriptedPolisher(.result("我在用 Claude Code 写代码，这样改很方便。"))
+        let pipeline = Pipeline(transcriber: FixedTranscriber(text: ""), polisher: polisher)
+        let got = try await pipeline.organize("我在用Claude写代码，这样改很方便", mode: .pyramid, settings: settings)
+        #expect(got.cleaned == "我在用Claude Code写代码，这样改很方便")
+        #expect(got.final == "我在用 Claude Code 写代码，这样改很方便。")
+        // And when the model leaves the bare word in, it is replaced once.
+        let bare = Pipeline(transcriber: FixedTranscriber(text: ""), polisher: ScriptedPolisher(.result("我在用 Claude 写代码。")))
+        #expect(try await bare.organize("我在用Claude写代码，这样改很方便", mode: .pyramid, settings: settings).final == "我在用 Claude Code 写代码。")
+    }
+
     @Test func transcribeReportsTimeAndLength() async throws {
         let pipeline = Pipeline(transcriber: FixedTranscriber(text: "  你好世界  "), polisher: nil)
         let transcript = try await pipeline.transcribe([Float](repeating: 0.1, count: 24000), settings: AppSettings())

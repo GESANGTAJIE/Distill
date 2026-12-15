@@ -41,6 +41,7 @@ struct DistillApp: App {
             AppDelegate.openMainWindow = { model.openMainWindow() }
             AppDelegate.menuHandlers = MainMenu.Handlers(
                 openHome: { model.openMainWindow()?.go(.home) }, openHistory: { model.openHistory() },
+                openDictionary: { model.openMainWindow()?.go(.dictionary) }, openModes: { model.openMainWindow()?.go(.modes) },
                 find: { model.findInHistory() })
         }
     }

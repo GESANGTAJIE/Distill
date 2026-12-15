@@ -264,6 +264,22 @@ public final class HistoryStore: Sendable {
         }
     }
 
+    /// Every app that has words in the history, the one spoken into most recently first, with the name it had then.
+    /// There are only a few dozen, so there is no limit.
+    public func knownApps() async throws -> [KnownApp] {
+        try await pool.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT app_bundle_id, app_name, MAX(julianday(created_at)) AS last
+                    FROM records
+                    WHERE app_bundle_id IS NOT NULL AND app_bundle_id != ''
+                    GROUP BY app_bundle_id ORDER BY last DESC
+                    """
+            ).map { KnownApp(bundleID: $0["app_bundle_id"], name: ($0["app_name"] as String?) ?? "") }
+        }
+    }
+
     /// The polished result of a record, written again after a re-polish: only the mode, the text and what the model
     /// did change. The status and the error describe the delivery of that time and stay. False when the record is gone
     /// or still processing.

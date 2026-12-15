@@ -155,11 +155,39 @@ public func ruleClean(_ text: String) -> String {
     return String(scalars: s.stripped())
 }
 
+extension Array where Element == Unicode.Scalar {
+    /// Like `replacingAll`, but an occurrence of `needle` that lies inside an occurrence of `replacement` already in the
+    /// text is left alone (contract N12): the model step and the rule step both apply the dictionary, and "Claude" to
+    /// "Claude Code" must not become "Claude Code Code". The same pair applied twice then gives what it gave once,
+    /// except for a pair whose left side can form again across the border of the right side ("ab" to "bab"), which no
+    /// single pass can settle; such a pair is still replaced in one bounded pass.
+    func replacingOnce(_ needle: Scalars, with replacement: Scalars) -> Scalars {
+        var covered: [Range<Int>] = []
+        if replacement.find(needle) != nil {
+            var at = 0
+            while let hit = find(replacement, from: at) {
+                covered.append(hit..<(hit + replacement.count))
+                at = hit + 1
+            }
+        }
+        var out = Scalars()
+        var i = 0
+        while let hit = find(needle, from: i) {
+            let end = hit + needle.count
+            out += self[i..<hit]
+            out += covered.contains { $0.lowerBound <= hit && end <= $0.upperBound } ? self[hit..<end] : replacement[...]
+            i = end
+        }
+        out += self[i...]
+        return out
+    }
+}
+
 /// Applies the replacements in the order given: a later pair also sees the result of an earlier one.
 public func applyReplacements(_ text: String, _ pairs: [Replacement]) -> String {
     var s = text.scalarArray
     for pair in pairs where !pair.from.isEmpty {
-        s = s.replacingAll(pair.from.scalarArray, with: pair.to.scalarArray)
+        s = s.replacingOnce(pair.from.scalarArray, with: pair.to.scalarArray)
     }
     return String(scalars: s)
 }
