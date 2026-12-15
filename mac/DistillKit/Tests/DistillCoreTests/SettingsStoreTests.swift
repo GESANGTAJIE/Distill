@@ -2,22 +2,20 @@ import Foundation
 import Testing
 @testable import DistillCore
 
-/// Every test gets its own UserDefaults suite and temp directory; the real ones are never touched.
+/// Every test gets its own in-memory UserDefaults and temp directory; the real ones are never touched.
 @MainActor
 private final class Sandbox {
     let suite = "distill-test-\(UUID().uuidString)"
-    let defaults: UserDefaults
+    let defaults = InMemoryDefaults()
     let directory: URL
     var configURL: URL { directory.appendingPathComponent("config.toml") }
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: suite))
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
     func cleanUp() {
-        defaults.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: directory)
     }
 }
