@@ -351,7 +351,7 @@ const views = {
     <div class="section"><h2>专有名词</h2><p class="caption">人名、产品名、行业词。整理时大模型会照这个写法改。</p>
       <div class="chips">${ui.terms.map((t, i) => `<span class="chip">${esc(t)}<button data-act="del-term" data-arg="${i}" aria-label="删除 ${esc(t)}">${icon("x-bold")}</button></span>`).join("")}</div>
       <form class="add" data-form="term"><input type="text" id="new-term" placeholder="添加一个词" aria-label="添加专有名词"><button class="btn">添加</button></form></div>
-    <div class="section"><h2>固定替换</h2><p class="caption">直接把左边换成右边，三种模式都生效。</p>
+    <div class="section"><h2>固定替换</h2><p class="caption">直接把左边换成右边，三种模式都生效。从上到下依次替换。</p>
       ${ui.pairs.map(([a, b], i) => `<div class="pair"><span>${esc(a)}</span><span class="muted">${icon("arrow-right")}</span><span>${esc(b)}</span><button class="x" data-act="del-pair" data-arg="${i}" aria-label="删除替换 ${esc(a)}">${icon("x-bold")}</button></div>`).join("")}
       <form class="add" data-form="pair"><input type="text" id="new-from" placeholder="听成了" aria-label="听成了"><input type="text" id="new-to" placeholder="应该是" aria-label="应该是"><button class="btn">添加</button></form></div></section>`,
 
@@ -367,7 +367,7 @@ const views = {
     <div class="compare"><div><h3>你说的</h3><p class="read muted">${esc(SPEECH.weekly.heard)}</p></div>
       <div><h3>发出去的</h3><p class="read">${marked(SPEECH.weekly[m], m)}</p></div></div>
     <div class="section"><h2>单独设置某个 App</h2><p class="caption">单独设置优先于全局。没列出的 App 都跟随默认。</p>
-      <div class="rows apps">${ui.overrides.map((o, i) => `<div class="row"><span class="grow">${o.app}${o.builtin ? '<span class="caption">　回车会执行命令，所以默认不自动发送</span>' : ""}</span>
+      <div class="rows apps">${ui.overrides.map((o, i) => `<div class="row"><div class="grow">${o.app}${o.builtin ? `<div class="caption">${o.send === "yes" ? "会自动按回车，说的话会被当成命令执行" : "回车会执行命令，所以默认不自动发送"}</div>` : ""}</div>
         ${selectBox("ov-mode", { default: "默认模式", ...modeLabels }, o.mode, `${o.app}的整理模式`, i)}
         ${selectBox("ov-send", { ...(o.builtin ? {} : { default: "默认发送方式" }), yes: "自动发送", no: "不自动发送" }, o.send, `${o.app}的发送方式`, i)}
         ${o.builtin ? '<span class="x"></span>' : `<button class="x" data-act="del-app" data-arg="${i}" aria-label="移除 ${o.app} 的单独设置">${icon("x-bold")}</button>`}</div>`).join("")}</div>
@@ -663,7 +663,7 @@ const changes = {
   mic: (v) => { ui.mic = v; ui.setup.heard = false; ui.setup.micAt = performance.now(); },
   "set-value": (v, k) => { ui.settings[k] = v; },
   "ov-mode": (v, i) => { ui.overrides[i].mode = v; },
-  "ov-send": (v, i) => { ui.overrides[i].send = v; },
+  "ov-send": (v, i) => { ui.overrides[i].send = v; render(); },
 };
 
 document.addEventListener("click", (e) => {
