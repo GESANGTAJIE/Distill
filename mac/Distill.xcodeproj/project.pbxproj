@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* DistillCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000020 /* DistillCore */; };
 		A10000000000000000000002 /* DistillSpeech in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000021 /* DistillSpeech */; };
+		A10000000000000000000023 /* DistillSystem in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000024 /* DistillSystem */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +32,7 @@
 			files = (
 				A10000000000000000000001 /* DistillCore in Frameworks */,
 				A10000000000000000000002 /* DistillSpeech in Frameworks */,
+				A10000000000000000000023 /* DistillSystem in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,6 +78,7 @@
 			packageProductDependencies = (
 				A10000000000000000000020 /* DistillCore */,
 				A10000000000000000000021 /* DistillSpeech */,
+				A10000000000000000000024 /* DistillSystem */,
 			);
 			productName = Distill;
 			productReference = A10000000000000000000003 /* Distill.app */;
@@ -174,6 +177,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Distill;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Distill 在这台 Mac 上识别你说的话，录音不会上传。";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				MARKETING_VERSION = 0.0.1;
@@ -194,6 +198,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Distill;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Distill 在这台 Mac 上识别你说的话，录音不会上传。";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				MARKETING_VERSION = 0.0.1;
@@ -244,6 +249,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000022 /* XCLocalSwiftPackageReference "DistillKit" */;
 			productName = DistillSpeech;
+		};
+		A10000000000000000000024 /* DistillSystem */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000022 /* XCLocalSwiftPackageReference "DistillKit" */;
+			productName = DistillSystem;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,0 +1,240 @@
+import AppKit
+import DistillCore
+import DistillSpeech
+import DistillSystem
+import Foundation
+import Observation
+import os
+
+private let log = Logger(subsystem: "app.distill", category: "app")
+
+/// One line of the "recent" submenu.
+struct RecentItem: Identifiable {
+    let id: Int64
+    let title: String
+    let time: String
+    let text: String
+}
+
+/// Stands in when the history database cannot be opened: the state machine keeps working, and because no record
+/// ever gets an id, the notices do not claim the words are in the history.
+private struct UnavailableHistory: HistorySink {
+    struct Failure: LocalizedError { var errorDescription: String? { "历史库不可用" } }
+    func saveAudio(_ samples: [Float], sampleRate: Int, at date: Date) async throws -> String { throw Failure() }
+    func insert(_ record: HistoryRecord) async throws -> Int64 { throw Failure() }
+    func update(_ record: HistoryRecord) async throws { throw Failure() }
+}
+
+/// Owns everything that has to live as long as the process: settings, history, the model, the microphone, the
+/// hotkey and the overlay. The menu and the overlay only read from it.
+@MainActor @Observable
+final class AppModel {
+    let settings: SettingsStore
+    let dictation: Dictation
+    let dataDirectory: URL
+
+    private(set) var accessibilityGranted = false
+    private(set) var speechProblem: String?
+    private(set) var historyProblem: String?
+    private(set) var pythonRunning = false
+    private(set) var devices: [AudioDeviceInfo] = []
+    private(set) var recent: [RecentItem] = []
+
+    @ObservationIgnored private let microphone: Microphone
+    @ObservationIgnored private let transcriber: SenseVoiceTranscriber
+    @ObservationIgnored private let feedback: Feedback
+    @ObservationIgnored private let hotkey: Hotkey
+    @ObservationIgnored private let history: HistoryStore?
+    @ObservationIgnored private let overlay: OverlayController
+    @ObservationIgnored private let vadModel: URL
+    @ObservationIgnored private var activity: (any NSObjectProtocol)?
+
+    init() {
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Distill", isDirectory: true)
+        dataDirectory = directory
+        let settings = SettingsStore(defaults: .standard, configURL: directory.appendingPathComponent("config.toml"))
+        self.settings = settings
+
+        let sink: any HistorySink
+        do {
+            let store = try HistoryStore(directory: directory)
+            history = store
+            sink = store
+        } catch {
+            log.error("历史库打不开：\(error.localizedDescription)")
+            history = nil
+            sink = UnavailableHistory()
+            historyProblem = "历史库打不开，这次的话不会存入历史：\(error.localizedDescription)"
+        }
+
+        let models = directory.appendingPathComponent("models", isDirectory: true)
+        var speech = SpeechConfig(
+            modelDir: models.appendingPathComponent("sensevoice", isDirectory: true),
+            vadModel: models.appendingPathComponent("silero_vad.onnx"))
+        speech.language = settings.settings.stt.language.rawValue
+        speech.numThreads = settings.settings.stt.numThreads
+        vadModel = models.appendingPathComponent("silero_vad.onnx")
+        transcriber = SenseVoiceTranscriber(config: speech)
+
+        var sounds: [FeedbackSound: URL] = [:]
+        for (sound, name) in [(FeedbackSound.start, "start"), (.stop, "stop"), (.error, "error")] {
+            if let url = Bundle.main.url(forResource: name, withExtension: "wav") {
+                sounds[sound] = url
+            } else {
+                log.error("安装包里没有提示音 \(name).wav")
+            }
+        }
+        let feedback = Feedback(sounds: sounds)
+        self.feedback = feedback
+
+        let microphone = Microphone(deviceSetting: { settings.settings.audio.inputDevice })
+        self.microphone = microphone
+        let delivery = Delivery(
+            pasteboard: SystemPasteboard(), keys: SystemKeyPoster(), frontmost: { Focus.frontmostApp() },
+            focus: { Focus.snapshot() }, settings: { settings.settings.output })
+        let dictation = Dictation(
+            recorder: microphone, delivery: delivery, feedback: feedback, history: sink,
+            pipeline: Pipeline(transcriber: transcriber, polisher: LLMPolisher()), settings: { settings.settings })
+        self.dictation = dictation
+        hotkey = Hotkey(
+            trigger: { settings.settings.hotkey.trigger }, isBusy: { dictation.phase != .idle },
+            onEvent: { event, time in dictation.handle(event, at: time) })
+        overlay = OverlayController(dictation: dictation, microphone: microphone, settings: settings)
+    }
+
+    func start() {
+        if !hotkey.start() {
+            _ = SystemChecks.isAccessibilityTrusted(prompt: true)
+            hotkey.startWhenPermitted()
+        }
+        Task {
+            while !hotkey.isRunning { try? await Task.sleep(for: .seconds(1)) }
+            accessibilityGranted = true
+        }
+        Task { await Feedback.requestNotificationPermission() }
+        loadSpeechModel()
+        pruneOldRecordings()
+        watchPython()
+        watchPhase()
+        refreshMenuData()
+        NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) {
+            [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshMenuData() }
+        }
+    }
+
+    // MARK: Start-up work
+
+    private func loadSpeechModel() {
+        let missingVAD = FileManager.default.fileExists(atPath: vadModel.path) ? nil : "找不到语音模型文件：\(vadModel.lastPathComponent)"
+        speechProblem = missingVAD
+        Task {
+            do {
+                try await transcriber.load()
+            } catch {
+                log.error("语音模型加载失败：\(error.localizedDescription)")
+                speechProblem = error.localizedDescription
+            }
+        }
+    }
+
+    private func pruneOldRecordings() {
+        guard let history else { return }
+        let days = settings.settings.history.audioRetentionDays
+        Task {
+            do {
+                let removed = try await history.pruneAudio(olderThanDays: days)
+                log.info("清理了 \(removed) 段过期录音")
+            } catch {
+                log.error("清理过期录音失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// `isPythonVersionRunning` blocks, so it runs off the main thread. While the other version is running, look
+    /// again now and then so the warning goes away once it is closed.
+    private func watchPython() {
+        Task {
+            var running = await Task.detached { SystemChecks.isPythonVersionRunning() }.value
+            pythonRunning = running
+            guard running else { return }
+            feedback.notify(title: "Python 版还在运行", body: "两个版本会同时录音，请先退出 Python 版")
+            while running {
+                try? await Task.sleep(for: .seconds(10))
+                running = await Task.detached { SystemChecks.isPythonVersionRunning() }.value
+                pythonRunning = running
+            }
+        }
+    }
+
+    // MARK: Phase
+
+    private func watchPhase() {
+        withObservationTracking {
+            _ = dictation.phase
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.phaseChanged()
+                self?.watchPhase()
+            }
+        }
+    }
+
+    /// Holding an activity while busy keeps App Nap from slowing the timers; while idle nothing is held.
+    private func phaseChanged() {
+        if dictation.phase != .idle {
+            if activity == nil {
+                activity = ProcessInfo.processInfo.beginActivity(
+                    options: .userInitiatedAllowingIdleSystemSleep, reason: "录音和整理")
+            }
+        } else {
+            if let activity { ProcessInfo.processInfo.endActivity(activity) }
+            activity = nil
+            refreshRecent()
+        }
+    }
+
+    // MARK: Menu data
+
+    func refreshMenuData() {
+        devices = AudioDevices.inputs()
+        refreshRecent()
+    }
+
+    private func refreshRecent() {
+        guard let history else { return }
+        Task {
+            do {
+                let rows = try await history.recent(limit: 30)
+                recent = rows.compactMap(Self.recentItem).prefix(10).map { $0 }
+            } catch {
+                log.error("读取最近记录失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    private static func recentItem(_ record: HistoryRecord) -> RecentItem? {
+        guard let id = record.id else { return nil }
+        let text = record.finalText.isEmpty ? record.rawText : record.finalText
+        guard let first = text.split(whereSeparator: \.isNewline).first else { return nil }
+        let title = first.count > 30 ? String(first.prefix(30)) + "…" : String(first)
+        return RecentItem(id: id, title: title, time: timeLabel(record.createdAt), text: text)
+    }
+
+    private static func timeLabel(_ createdAt: String) -> String {
+        guard let date = ISO8601DateFormatter().date(from: createdAt) else { return "" }
+        let formatter = DateFormatter()
+        formatter.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "M月d日 HH:mm"
+        return formatter.string(from: date)
+    }
+
+    func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    func openDataFolder() {
+        NSWorkspace.shared.open(dataDirectory)
+    }
+}

@@ -205,3 +205,16 @@ def test_native_core_has_no_ui_frameworks_and_confines_urlsession():
         if "URLSession" in text and p.name != "LLMClient.swift":
             bad.append(f"{_rel(p)} → URLSession 只允许出现在 LLMClient.swift")
     assert not bad, "\n".join(bad)
+
+
+def test_native_app_sounds_match_design_sounds():
+    design = ROOT / "docs" / "mac-app" / "sounds"
+    bundled = ROOT / "mac" / "App" / "Resources" / "Sounds"
+    names = sorted(p.name for p in design.glob("*.wav"))
+    assert names, "docs/mac-app/sounds 里没有 wav 文件"
+    bad = [
+        f"mac/App/Resources/Sounds/{n} → 与 docs/mac-app/sounds/{n} 不一致或缺失"
+        for n in names
+        if not (bundled / n).is_file() or (bundled / n).read_bytes() != (design / n).read_bytes()
+    ]
+    assert not bad, "\n".join(bad)
