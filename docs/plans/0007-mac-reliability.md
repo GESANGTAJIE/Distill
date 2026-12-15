@@ -29,7 +29,11 @@ M2 真机测试中发现四个问题，它们各自代表一类缺口：
 - 看门狗在 Microphone 内部，录音期间运行。以下三种情况都在同一设备上重开，沿用换设备的机制，已录部分保留：
   - 打开后 2 秒内没有收到第一块数据；
   - 数据中断超过 1 秒；
-  - 收到 `AVAudioEngineConfigurationChange`，立即重开。
+  - 收到 `AVAudioEngineConfigurationChange`：先在原地重启同一个引擎（最多 3 次，硬件格式没变时才行），不行再重开。
+- 蓝牙麦克风启动慢，前两个时限和重开的等待都放宽到 5 秒。
+- 重开成功以收到数据为准，不要求有声音：静音的麦克风应显示「没听到声音」，不能误报成「停止工作」。
+- 跟随系统默认设备时，重开要重新取当前的默认设备（录音中可能连上了 AirPods）。
+- 不打断用户正在进行的手动切换。旧输入自己恢复了，就不再算失败。
 - 重开 2 次仍没有数据，就停止尝试。
 - 约定（Core 协议 `MicRecorder` 新增两个只读属性）：
 ```swift
@@ -46,6 +50,7 @@ public struct InputStats: Sendable, Equatable, Codable {
     public var firstBufferDelay: Double?  // seconds; nil if no data ever came
     public var bufferCount: Int
     public var reopenCount: Int
+    public var engineRestarts: Int
 }
 var health: InputHealth { get }
 var stats: InputStats { get }
@@ -89,6 +94,7 @@ var stats: InputStats { get }
 
 **R6 浮层演示**（`App/Overlay/OverlayController.swift`、`MenuContent.swift`）
 - 「诊断」子菜单里加「浮层演示」：用假电平依次播放 `OverlayContent` 的所有状态，每个状态停 2 秒。
+- 用参数 `--overlay-demo 目录` 启动时只播放演示，并把每个状态存成 PNG。不监听快捷键，不录音，不读写真实数据。
 - 以后改浮层，先用它自己看一遍，再交给用户真机测试。
 
 ### 第二批（预判到但还没出现，列入 M5 前完成）
@@ -112,9 +118,9 @@ var stats: InputStats { get }
 
 | 任务 | 内容 | 执行（模型） | 状态 |
 |---|---|---|---|
-| T0 | 提交已完成的浮层宽度修复 | chore（Haiku） | 待开始 |
+| T0 | 提交已完成的浮层宽度修复 | chore（Haiku） | 完成 |
 | T1 | 改 `docs/mac-app/design.md` §3、§4（菜单栏状态） | Opus | 完成 |
-| T2 | R1 麦克风看门狗（Core 协议与 Dictation 处理、浮层文字、`Microphone.swift`，及测试） | implementer（Sonnet） | 待开始 |
+| T2 | R1 麦克风看门狗（Core 协议与 Dictation 处理、浮层文字、`Microphone.swift`，及测试） | implementer（Sonnet） | 完成，评审 PASS（待真机验证） |
 | T3 | R2–R6（`LLMHealth`、诊断、`AppModel`、菜单、浮层悬停与演示） | implementer（Sonnet） | 待开始 |
 | T4 | 评审、真机前自查（浮层演示截图、诊断文件抽查） | Opus | 待开始 |
 | T5 | 台账、日志、提交推送 | chore（Haiku） | 待开始 |
@@ -148,15 +154,22 @@ T2 和 T3 都要改 `Dictation.swift` 和 `OverlayContent.swift`，所以**依�
   - LLMHealth：用假服务器测连得上、连不上、模型不存在三种情况。
   - Diagnostics：测编码、轮转，以及不含文本内容。
   - OverlayContent：测新状态。
-- Mac（`docs/mac-checklist.md`）：
-  - M-59：连续快速录 20 次，没有一次误报「没听到声音」。
-  - M-60：关掉 Ollama，在开口前就能看到提示。
-  - M-61：鼠标经过浮层，悬停功能正常。
-  - M-62：浮层演示。
-  - M-63：复制诊断信息，粘贴出来能看懂。
+- Mac：`docs/mac-checklist.md` 的 M-59 到 M-64。
+- 浮层自查：`--overlay-demo` 导出的每个状态的 PNG，由 Opus 逐张核对。
 
 ## 评审
 
-- 结论：
-- 问题清单：
-- 日期：
+### T2 麦克风看门狗（2026-12-15）
+
+- 结论：PASS，待真机验证（M-59、M-62）。
+- 第一轮提出 9 条，均已改：
+  - 指定了具体麦克风时，重开会再次触发同样的配置变化竞争，可能误报「停止工作」。改为先原地重启同一个引擎。
+  - 跟随默认设备时，重开要重新取当前的默认设备。
+  - 引擎停止的通知不能取消用户正在进行的手动切换。
+  - 重开以收到数据为准，不要求有声音。
+  - 旧输入自己恢复时，不再计为失败；健康状态不能卡在「正在重开」。
+  - 蓝牙麦克风的时限放宽到 5 秒。
+  - 按住说话时，麦克风停掉后松开按键要忽略。
+  - 一处注释错位；补齐以上各条的测试。
+- 第二轮提出 1 条，已改：通知如果在引擎启动过程中到达，两个线程会同时启动引擎。改为在同一个队列里依次执行。
+- 已知限制：真实引擎的原地重启无法在没有硬件时做单元测试，只能靠真机用例 M-59 验证。
