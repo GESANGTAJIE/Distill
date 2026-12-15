@@ -326,7 +326,7 @@ const views = {
   home: () => `<section class="page panel" tabindex="-1">
     ${notices()}
     <h1 class="hero">按 <button class="key" data-act="start" title="开始录音">${triggerLabel()}</button> 开始说</h1>
-    <p class="muted">${ui.hold ? "松开就结束。" : "再按一次结束，Esc 取消。"}整理好的话会${ui.autoSend ? "发" : "粘贴"}到你正在用的输入框。</p>
+    <p class="muted">${ui.hold ? "松开就结束。" : "再按一次结束，Esc 取消。"}${ui.mode === "raw" ? "说的话" : "整理好的话"}会${ui.autoSend ? "发" : "粘贴"}到你正在用的输入框。</p>
     <div class="quick">
       ${segmented("mode", modeLabels, ui.mode, "整理模式")}
       <label>自动发送 ${toggle("auto-send", ui.autoSend, "自动发送")}</label>

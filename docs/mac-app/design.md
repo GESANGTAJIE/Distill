@@ -49,7 +49,7 @@
 | `--ease-settle` + `--t-enter` | `.timingCurve(0.16, 1, 0.3, 1, duration: 0.4)` |
 | `--ease-move` + `--t-morph` | `.timingCurve(0.45, 0, 0.55, 1, duration: 0.6)` |
 | `--ease-exit` + `--t-exit` | `.timingCurve(0.55, 0.06, 0.68, 0.19, duration: 0.22)` |
-| 开关 | `Toggle(…).toggleStyle(.switch).tint(Color("accent"))`（macOS 上默认是复选框，必须写明样式） |
+| 开关 | 自己画的 `ToggleStyle`：38 × 22，旋钮 18，关 `ghost`、开 `accent`。不用系统开关加 `tint`：实测系统会把橘色压暗、旋钮变灰。旁白仍读成系统开关 |
 | 侧栏与模块 | `HStack(spacing: 8)`：侧栏直接放在 `base` 上，内容放进 `RoundedRectangle(cornerRadius: 10, style: .continuous)` 的 `panel`。不用 `NavigationSplitView`，它自带分割线。侧栏按钮自绘选中底色 `fill-strong` |
 | 浮层图形 | `Capsule()` 底；`TimelineView(.animation)` + `Canvas`，几何与 `docs/mac-app/overlay.js` 一致 |
 
@@ -138,7 +138,7 @@
 
 - 启动 App、点程序坞图标、菜单栏「打开 Distill」都会打开它，并带到最前；只有一个窗口。关窗口只是关窗口，快捷键照常；⌘Q 才退出。
 - 记住位置和大小；记住的位置已经不在任何屏幕上时居中。
-- ⌘1 到 ⌘4 切换侧栏的四个页面，⌘, 打开设置，⌘F 到历史的搜索框。
+- ⌘1 到 ⌘4 切换侧栏的四个页面（随批次逐个加上），⌘, 打开设置，⌘F 到历史的搜索框。
 - **麦克风电平不自动开**（相对原型的改动，用户 2026-12-15 同意）：设置页点「试一下」才打开麦克风，10 秒后自动停。一直开着，系统会亮「正在使用麦克风」，戴蓝牙耳机听歌时音质也会变差。
 - 在自己的窗口里说话：光标在文本框里只粘贴、不发送；否则只复制（契约 N10）。首页大标题里的按键可以点，等于按一下快捷键，结果只复制。
 - **提示条**和菜单的问题区读同一份列表，写「发生了什么」，办法放在按钮上：`打开设置`、`复制启动命令`（点后变成 `已复制，去终端粘贴`）、`打开 Ollama`、`复制下载命令`。没有通知权限不在首页提示。
