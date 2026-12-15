@@ -13,23 +13,26 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     let model: WindowModel
     private let autosaveName: String?
+    /// A remembered frame handed in directly (the self-check uses it); otherwise the autosaved one is read.
+    private let savedFrame: NSRect?
     private(set) var window: NSWindow?
 
     /// `autosaveName` is nil for the picture export, which must not touch the saved position of the real window.
-    init(model: WindowModel, autosaveName: String? = MainWindowController.autosaveName) {
+    init(model: WindowModel, autosaveName: String? = MainWindowController.autosaveName, savedFrame: NSRect? = nil) {
         self.model = model
         self.autosaveName = autosaveName
+        self.savedFrame = savedFrame
     }
 
     /// Whether the page is in the window (the window object itself stays after it is closed).
-    var isShown: Bool { window?.contentView is NSHostingView<MainView> }
+    var isShown: Bool { window?.contentView is PageContainer }
 
     /// Brings the window to the front, putting the page in when it was closed, and restoring it when it was minimised.
     func show() {
         if window == nil { makeWindow() }
         guard let window else { return }
         // A new NSWindow starts with an empty content view of its own, so "nil" is not the test.
-        if !(window.contentView is NSHostingView<MainView>) { attachPage(to: window) }
+        if !isShown { attachPage(to: window) }
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
@@ -56,26 +59,39 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         self.window = window
     }
 
+    /// The page sits in a plain container that is the window's content view. An NSHostingView used as the content
+    /// view rewrites the window's minimum size at its first layout (B-006); inside a container it does not.
+    private final class PageContainer: NSView {}
+
     private func attachPage(to window: NSWindow) {
+        let container = PageContainer()
         let host = NSHostingView(rootView: MainView(model: model))
         // The window decides its size, not the page's ideal size.
         host.sizingOptions = []
-        window.contentView = host
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        window.contentView = container
         model.windowOpened()
     }
 
-    /// The remembered frame when it can still be reached on a screen; otherwise the default size, in the middle.
+    /// The remembered frame, at least the minimum size, when its title bar can still be reached on a screen;
+    /// otherwise the default size, in the middle. A frame that now hangs over an edge is left as it is.
     private func place(_ window: NSWindow) {
-        var restored = false
-        if let autosaveName {
-            restored = window.setFrameUsingName(autosaveName)
+        var saved = savedFrame
+        if saved == nil, let autosaveName {
+            if window.setFrameUsingName(autosaveName) { saved = window.frame }
             window.setFrameAutosaveName(autosaveName)
         }
-        let screens = NSScreen.screens.map(\.visibleFrame)
-        if !restored || !WindowPlacement.isReachable(window.frame, screens: screens) {
-            window.setContentSize(Self.defaultSize)
-            window.center()
+        if let saved {
+            let fitted = WindowPlacement.enforcingMinimum(saved, minimum: Self.minimumSize)
+            if WindowPlacement.isReachable(fitted, screens: NSScreen.screens.map(\.visibleFrame)) {
+                window.setFrame(fitted, display: false)
+                return
+            }
         }
+        window.setContentSize(Self.defaultSize)
+        window.center()
     }
 
     // MARK: NSWindowDelegate

@@ -113,3 +113,31 @@ import Testing
         #expect(!WindowPlacement.isReachable(CGRect(x: -900, y: 100, width: 960, height: 640), screens: [screen]))
     }
 }
+
+@Suite struct WindowMinimumSizeTests {
+    private let minimum = CGSize(width: 820, height: 560)
+
+    @Test func tooNarrowGrowsWiderOnly() {
+        let r = WindowPlacement.enforcingMinimum(CGRect(x: 100, y: 100, width: 445, height: 640), minimum: minimum)
+        #expect(r == CGRect(x: 100, y: 100, width: 820, height: 640))
+    }
+
+    @Test func tooLowGrowsDownwardAndKeepsTheTop() {
+        let before = CGRect(x: 100, y: 300, width: 900, height: 400)
+        let r = WindowPlacement.enforcingMinimum(before, minimum: minimum)
+        #expect(r.size == CGSize(width: 900, height: 560) && r.minX == 100 && r.maxY == before.maxY)
+    }
+
+    @Test func bothTooSmallKeepTheTopLeft() {
+        let before = CGRect(x: 50, y: 400, width: 300, height: 200)
+        let r = WindowPlacement.enforcingMinimum(before, minimum: minimum)
+        #expect(r.size == minimum && r.minX == 50 && r.maxY == before.maxY)
+    }
+
+    @Test func exactAndLargerStayAsTheyAre() {
+        let exact = CGRect(x: 10, y: 20, width: 820, height: 560)
+        let large = CGRect(x: 10, y: 20, width: 1200, height: 800)
+        #expect(WindowPlacement.enforcingMinimum(exact, minimum: minimum) == exact)
+        #expect(WindowPlacement.enforcingMinimum(large, minimum: minimum) == large)
+    }
+}

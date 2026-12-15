@@ -11,4 +11,12 @@ public enum WindowPlacement {
             return !overlap.isNull && overlap.width >= minimumWidth && overlap.height >= 20
         }
     }
+
+    /// A remembered frame made at least `minimum` wide and high. The top left corner stays: the frame's y axis points
+    /// up, so a taller window has a lower origin.
+    public static func enforcingMinimum(_ frame: CGRect, minimum: CGSize) -> CGRect {
+        let width = max(frame.width, minimum.width)
+        let height = max(frame.height, minimum.height)
+        return CGRect(x: frame.minX, y: frame.maxY - height, width: width, height: height)
+    }
 }

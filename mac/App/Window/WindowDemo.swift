@@ -91,7 +91,10 @@ final class WindowDemoExport {
         try? await Task.sleep(for: .milliseconds(300))
         let first = controller.window
         results.append(("打开后可见且有内容", first?.isVisible == true && controller.isShown && model.isOpen))
-        weak var page = first?.contentView
+        results.append(("显示后最小尺寸仍是 820 × 560", first?.minSize == MainWindowController.minimumSize))
+        // The hosting view inside the container is what must be released, not only the container.
+        weak var page = first?.contentView?.subviews.first
+        results.append(("打开时承载视图存在", page != nil))
         controller.show()
         controller.show()
         results.append(("连续打开三次仍是同一个窗口", controller.window === first && NSApp.windows.filter { $0.title == "Distill" }.count == 1))
@@ -102,6 +105,8 @@ final class WindowDemoExport {
         results.append(("关闭后模型停止", model.isIdle))
 
         controller.show()
+        try? await Task.sleep(for: .milliseconds(300))
+        results.append(("关闭再打开后最小尺寸仍在", first?.minSize == MainWindowController.minimumSize))
         results.append(("再次打开可见且有内容", first?.isVisible == true && controller.isShown && model.isOpen))
         results.append(("再次打开仍是同一个窗口", controller.window === first))
 
@@ -112,6 +117,20 @@ final class WindowDemoExport {
         try? await Task.sleep(for: .milliseconds(1200))
         results.append(("最小化后打开能还原", minimised && first?.isMiniaturized == false && first?.isVisible == true))
         controller.close()
+
+        // A frame saved too small (445 x 640, as an earlier build stored it) must come back at the minimum size with
+        // its top left corner where it was. The frame is handed in; nothing real is read or written.
+        let tooSmall = NSRect(x: 100, y: 100, width: 445, height: 640)
+        let small = MainWindowController(model: model, autosaveName: nil, savedFrame: tooSmall)
+        small.show()
+        try? await Task.sleep(for: .milliseconds(300))
+        let f = small.window?.frame ?? .zero
+        results.append((
+            "存了过小的尺寸，打开后恢复到最小尺寸",
+            f.width >= MainWindowController.minimumSize.width && f.size.height >= MainWindowController.minimumSize.height
+                && f.minX == tooSmall.minX && f.maxY == tooSmall.maxY
+        ))
+        small.close()
         return results
     }
 
