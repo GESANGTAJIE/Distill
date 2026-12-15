@@ -26,7 +26,7 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
             devices: { [builtIn, usb] }, defaultInputID: { 1 },
             deviceSetting: { box.device },
             requestPermission: { allowed.withLock { $0 } },
-            clock: { [clock] in clock.time }, switchTimeout: 10)
+            clock: { [clock] in clock.time }, switchTimeout: 10, watchdogInterval: 3600)
     }
 
     private func startRecording(_ mic: Microphone) async throws -> FakeInput {
@@ -39,7 +39,7 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
     @Test func followsTheSystemDefaultWhenTheSettingIsEmpty() async throws {
         let mic = makeMic()
         try await mic.start()
-        #expect(factory.requested == [1])
+        #expect(factory.requested == [nil])
         #expect(mic.deviceName == "MacBook Pro麦克风")
     }
 
@@ -51,11 +51,11 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
         _ = mic.stop()
         setting.device = "AirPods"  // not there: falls back to the default
         try await mic.start()
-        #expect(factory.requested == [2, 1] && mic.deviceName == "MacBook Pro麦克风")
+        #expect(factory.requested == [2, nil] && mic.deviceName == "MacBook Pro麦克风")
         _ = mic.stop()
         setting.device = ""
         try await mic.start()
-        #expect(factory.requested == [2, 1, 1])
+        #expect(factory.requested == [2, nil, nil])
     }
 
     @Test func elapsedIsRealTimeSinceOpenEvenWithoutSamples() async throws {
@@ -93,7 +93,7 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
 
     @Test func openFailureIsUnavailable() async {
         let mic = makeMic()
-        factory.fail(device: 1)
+        factory.fail(device: nil)
         await #expect(throws: MicrophoneError.unavailable) { try await mic.start() }
         #expect(mic.elapsed == 0)
     }
@@ -102,7 +102,7 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
 
     @Test func stopReturnsWhatWasRecordedAtTheDeviceRateAndClosesTheInput() async throws {
         let mic = makeMic()
-        factory.setRate(44100, for: 1)
+        factory.setRate(44100, for: nil)
         let input = try await startRecording(mic)
         input.emit([0.1, 0.2])
         input.emit([0.3])
@@ -146,7 +146,7 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
     // MARK: Switching (N2)
 
     private func recordWithOldDevice(_ mic: Microphone) async throws -> FakeInput {
-        factory.setRate(48000, for: 1)
+        factory.setRate(48000, for: nil)
         factory.setRate(16000, for: 2)
         let old = try await startRecording(mic)
         old.emit(0.1, count: 480)
@@ -218,7 +218,7 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
         let mic = makeMic()
         _ = try await recordWithOldDevice(mic)
         await #expect(throws: MicrophoneError.unavailable) { try await mic.switchInput(to: "AirPods") }
-        #expect(factory.requested == [1])
+        #expect(factory.requested == [nil])
     }
 
     @Test func stopDuringASwitchClosesBothDevices() async throws {

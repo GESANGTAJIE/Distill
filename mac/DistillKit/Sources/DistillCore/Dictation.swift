@@ -23,6 +23,44 @@ public enum MicrophoneError: Error, Equatable, Sendable {
     case unavailable
 }
 
+public enum InputHealth: Sendable, Equatable {
+    /// Data is arriving.
+    case receiving
+    /// No data; the same device is being reopened.
+    case reopening
+    /// Gave up after 2 reopens.
+    case stopped
+}
+
+/// What one recording's input looked like. Reset by every `start()`.
+public struct InputStats: Sendable, Equatable, Codable {
+    public var deviceName: String
+    /// builtIn, bluetooth, usb, virtual, aggregate, other
+    public var transport: String
+    public var isSystemDefault: Bool
+    public var sampleRate: Int
+    /// Seconds from opening to the first buffer; nil if no data ever came.
+    public var firstBufferDelay: Double?
+    public var bufferCount: Int
+    public var reopenCount: Int
+    /// Times the engine was restarted in place after a configuration change.
+    public var engineRestarts: Int
+
+    public init(
+        deviceName: String, transport: String, isSystemDefault: Bool, sampleRate: Int, firstBufferDelay: Double?,
+        bufferCount: Int, reopenCount: Int, engineRestarts: Int = 0
+    ) {
+        self.engineRestarts = engineRestarts
+        self.deviceName = deviceName
+        self.transport = transport
+        self.isSystemDefault = isSystemDefault
+        self.sampleRate = sampleRate
+        self.firstBufferDelay = firstBufferDelay
+        self.bufferCount = bufferCount
+        self.reopenCount = reopenCount
+    }
+}
+
 @MainActor
 public protocol MicRecorder: AnyObject {
     /// Real time since the microphone opened. It keeps running when the device delivers no samples at all;
@@ -35,6 +73,8 @@ public protocol MicRecorder: AnyObject {
     var peak: Float { get }
     /// The microphone in use now.
     var deviceName: String { get }
+    var health: InputHealth { get }
+    var stats: InputStats { get }
     /// Returns once the microphone is really open. `cancel()` during the wait must end it promptly
     /// (return or throw) without touching a session that was started after the cancel.
     func start() async throws
@@ -95,6 +135,8 @@ public final class Dictation {
     public private(set) var notice: Notice?
     public private(set) var hint: String?
     public private(set) var isSilent = false
+    /// The microphone delivers nothing and is being reopened.
+    public private(set) var isReopening = false
     /// For 2 seconds after recording starts or the microphone changes.
     public private(set) var showsMicrophoneName = false
     public private(set) var phaseStartedAt: TimeInterval = 0
@@ -164,6 +206,7 @@ public final class Dictation {
         if new != .starting, new != .recording {
             assign(\.isLocked, false)
             assign(\.isSilent, false)
+            assign(\.isReopening, false)
             assign(\.showsMicrophoneName, false)
             nameUntil = nil
         }
@@ -344,6 +387,12 @@ public final class Dictation {
         if let saved = recoverable, t >= saved.until { recoverable = nil }
         if phase == .recording {
             let elapsed = recorder.elapsed
+            let health = recorder.health
+            assign(\.isReopening, health == .reopening)
+            if health == .stopped {
+                if !isLocked { ignoreNextUp = true }
+                return finishRecording(microphoneStopped: true)
+            }
             assign(\.isSilent, silence.update(level: recorder.level, at: elapsed))
             if elapsed >= settings().audio.maxSeconds {
                 if !isLocked { ignoreNextUp = true }
@@ -430,12 +479,17 @@ public final class Dictation {
         if message == .tooShort { fail(message) } else { show(message) }
     }
 
-    private func finishRecording() {
+    /// `microphoneStopped`: the watchdog gave up; what was recorded is used if it is long enough and has a signal.
+    private func finishRecording(microphoneStopped: Bool = false) {
         let peak = recorder.peak
         let recording = recorder.stop()
         recordingID += 1
         let seconds = recording.sampleRate > 0 ? Double(recording.samples.count) / Double(recording.sampleRate) : 0
-        if seconds < settings().audio.minSeconds {
+        if microphoneStopped, seconds < settings().audio.minSeconds || peak < Self.minPeak {
+            log.info("microphone stopped, nothing usable")
+            setPhase(.idle)
+            fail(.microphoneStopped)
+        } else if seconds < settings().audio.minSeconds {
             log.info("recording too short")
             setPhase(.idle)
             fail(.tooShort)
@@ -446,6 +500,9 @@ public final class Dictation {
         } else {
             log.info("recording stopped: \(seconds, format: .fixed(precision: 1)) s")
             play(.stop)
+            if microphoneStopped {
+                feedback.notify(title: "麦克风中途停止工作，只录到前 \(OverlayContent.clock(seconds))", body: "已录到的部分照常处理")
+            }
             process(recording, target: target)
         }
     }

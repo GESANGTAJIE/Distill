@@ -47,6 +47,7 @@ public struct Notice: Sendable, Equatable {
     public static let recognitionFailed = Notice(icon: .warning, text: "识别出错，没有发送", action: nil, seconds: 4)
     public static let tooShort = Notice(icon: .warning, text: "太短了，没有录上", action: nil, seconds: 3)
     public static let microphoneDenied = Notice(icon: .warning, text: "没有麦克风权限", action: .openMicrophoneSettings, seconds: 6)
+    public static let microphoneStopped = Notice(icon: .warning, text: "麦克风停止工作，没有发送", action: .checkMicrophone, seconds: 6)
     public static let microphoneFailed = Notice(icon: .warning, text: "麦克风打不开，没有录上", action: .checkMicrophone, seconds: 6)
 
     /// The "view" button and "in the history" wording only appear when the text really is in the history.

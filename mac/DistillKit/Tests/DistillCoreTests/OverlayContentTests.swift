@@ -75,6 +75,19 @@ import Testing
         #expect(c.showsCancel && c.showsFinish)
     }
 
+    @Test func noDataOutranksSilenceAndTheCountdown() throws {
+        let c = try shown(.recording) {
+            $0.isReopening = true
+            $0.isSilent = true
+            $0.elapsed = 280
+        }
+        #expect(c.graphic == .flatLine)
+        #expect(c.text == "麦克风没反应，正在重开 · MacBook 麦克风")
+        #expect(c.time == "4:40")
+        #expect(c.action == OverlayContent.ActionButton(kind: .switchMicrophone, title: "换麦克风"))
+        #expect(c.showsCancel && c.showsFinish)
+    }
+
     @Test func thirtySecondsBeforeTheLimitTheCountdownStarts() throws {
         let before = try shown(.recording) { $0.elapsed = 269.9 }
         #expect(before.text == "发到 聊天")

@@ -32,6 +32,23 @@ public enum AudioDevices {
         return err == noErr && id != 0 ? id : nil
     }
 
+    /// builtIn, bluetooth, usb, virtual, aggregate or other. nil: the system default input.
+    public static func transport(of id: UInt32?) -> String {
+        guard let id = id ?? defaultInputID() else { return "other" }
+        var addr = address(kAudioDevicePropertyTransportType)
+        var type: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &type) == noErr else { return "other" }
+        switch type {
+        case kAudioDeviceTransportTypeBuiltIn: return "builtIn"
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "bluetooth"
+        case kAudioDeviceTransportTypeUSB: return "usb"
+        case kAudioDeviceTransportTypeVirtual: return "virtual"
+        case kAudioDeviceTransportTypeAggregate: return "aggregate"
+        default: return "other"
+        }
+    }
+
     private static func isVirtual(_ id: AudioDeviceID) -> Bool {
         var addr = address(kAudioDevicePropertyTransportType)
         var type: UInt32 = 0

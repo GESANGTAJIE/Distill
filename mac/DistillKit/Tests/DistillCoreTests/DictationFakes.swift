@@ -53,6 +53,10 @@ actor Gate {
     var level: Float = 0.3
     var peak: Float = 0.3
     var deviceName = "内置麦克风"
+    var health = InputHealth.receiving
+    var stats = InputStats(
+        deviceName: "内置麦克风", transport: "builtIn", isSystemDefault: true, sampleRate: 16000, firstBufferDelay: 0.1,
+        bufferCount: 0, reopenCount: 0)
     var recording = Recording(samples: [Float](repeating: 0.1, count: 32000), sampleRate: 16000)
     var startError: (any Error)?
     var switchFails = false

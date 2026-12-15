@@ -30,19 +30,30 @@ final class FakeInput: AudioInput {
     let sampleRate: Int
     let deviceID: UInt32?
     private let onSamples: @Sendable ([Float]) -> Void
+    private let onStopped: @Sendable () -> Void
     private let stops = OSAllocatedUnfairLock(initialState: 0)
+    private let restartCount = OSAllocatedUnfairLock(initialState: 0)
 
-    init(sampleRate: Int, deviceID: UInt32?, onSamples: @escaping @Sendable ([Float]) -> Void) {
+    init(
+        sampleRate: Int, deviceID: UInt32?, onSamples: @escaping @Sendable ([Float]) -> Void,
+        onStopped: @escaping @Sendable () -> Void = {}
+    ) {
         self.sampleRate = sampleRate
         self.deviceID = deviceID
         self.onSamples = onSamples
+        self.onStopped = onStopped
     }
 
+    var restarts: Int { restartCount.withLock { $0 } }
+    /// What the real input reports after restarting its engine in place.
+    func setRestarts(_ n: Int) { restartCount.withLock { $0 = n } }
     var stopCount: Int { stops.withLock { $0 } }
     var isStopped: Bool { stopCount > 0 }
     func stop() { stops.withLock { $0 += 1 } }
     /// What the audio thread would deliver.
     func emit(_ samples: [Float]) { onSamples(samples) }
+    /// The system stopped the engine by itself.
+    func reportStopped() { onStopped() }
     func emit(_ value: Float, count: Int) { onSamples([Float](repeating: value, count: count)) }
 }
 
@@ -68,7 +79,9 @@ final class FakeFactory: AudioInputFactory {
     var inputs: [FakeInput] { state.withLock { $0.inputs } }
     var holds: [Gate] { state.withLock { $0.holds } }
 
-    func open(deviceID: UInt32?, onSamples: @escaping @Sendable ([Float]) -> Void) async throws -> any AudioInput {
+    func open(
+        deviceID: UInt32?, onSamples: @escaping @Sendable ([Float]) -> Void, onStopped: @escaping @Sendable () -> Void
+    ) async throws -> any AudioInput {
         let (gate, fails, rate): (Gate?, Bool, Int) = state.withLock { s in
             s.requested.append(deviceID)
             var gate: Gate?
@@ -81,7 +94,7 @@ final class FakeFactory: AudioInputFactory {
         }
         if let gate { await gate.pass() }
         if fails { throw MicrophoneError.unavailable }
-        let input = FakeInput(sampleRate: rate, deviceID: deviceID, onSamples: onSamples)
+        let input = FakeInput(sampleRate: rate, deviceID: deviceID, onSamples: onSamples, onStopped: onStopped)
         state.withLock { $0.inputs.append(input) }
         return input
     }

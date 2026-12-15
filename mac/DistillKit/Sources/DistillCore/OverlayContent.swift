@@ -43,6 +43,7 @@ public struct OverlayInput: Sendable, Equatable {
     public var notice: Notice?
     public var hint: String?
     public var isSilent: Bool
+    public var isReopening: Bool
     public var showsMicrophoneName: Bool
     public var phaseStartedAt: TimeInterval
     public var now: TimeInterval
@@ -55,7 +56,7 @@ public struct OverlayInput: Sendable, Equatable {
 
     public init(
         phase: DictationPhase, target: AppInfo? = nil, notice: Notice? = nil, hint: String? = nil, isSilent: Bool = false,
-        showsMicrophoneName: Bool = false, phaseStartedAt: TimeInterval = 0, now: TimeInterval = 0,
+        isReopening: Bool = false, showsMicrophoneName: Bool = false, phaseStartedAt: TimeInterval = 0, now: TimeInterval = 0,
         elapsed: TimeInterval = 0, deviceName: String = "", maxSeconds: Double = 300, triggerLabel: String = "右⌥",
         isHovering: Bool = false
     ) {
@@ -64,6 +65,7 @@ public struct OverlayInput: Sendable, Equatable {
         self.notice = notice
         self.hint = hint
         self.isSilent = isSilent
+        self.isReopening = isReopening
         self.showsMicrophoneName = showsMicrophoneName
         self.phaseStartedAt = phaseStartedAt
         self.now = now
@@ -81,7 +83,8 @@ public struct OverlayInput: Sendable, Equatable {
     ) {
         self.init(
             phase: dictation.phase, target: dictation.target, notice: dictation.notice, hint: dictation.hint,
-            isSilent: dictation.isSilent, showsMicrophoneName: dictation.showsMicrophoneName,
+            isSilent: dictation.isSilent, isReopening: dictation.isReopening,
+            showsMicrophoneName: dictation.showsMicrophoneName,
             phaseStartedAt: dictation.phaseStartedAt, now: now, elapsed: elapsed, deviceName: deviceName,
             maxSeconds: maxSeconds, triggerLabel: triggerLabel, isHovering: isHovering)
     }
@@ -149,7 +152,11 @@ extension OverlayContent {
             graphic: .waveform, text: "", time: clock(input.elapsed), action: nil, showsCancel: true, showsFinish: true,
             finishHelp: "结束（\(input.triggerLabel)）")
         let app = input.target.map(\.name).flatMap { $0.isEmpty ? nil : $0 }
-        if input.isSilent {
+        if input.isReopening {
+            content.graphic = .flatLine
+            content.text = "麦克风没反应，正在重开 · \(input.deviceName)"
+            content.action = ActionButton(kind: .switchMicrophone, title: "换麦克风")
+        } else if input.isSilent {
             content.graphic = .flatLine
             content.text = "没听到声音 · \(input.deviceName)"
             content.action = ActionButton(kind: .switchMicrophone, title: "换麦克风")
