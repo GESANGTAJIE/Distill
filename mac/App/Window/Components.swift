@@ -322,7 +322,7 @@ enum FieldEditor {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             let isReturn = event.keyCode == 36 || event.keyCode == 76
-            returnWasForInputMethod = isReturn && (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() == true
+            returnWasForInputMethod = isReturn && (event.window?.firstResponder as? NSTextView)?.hasMarkedText() == true
             return event
         }
     }
