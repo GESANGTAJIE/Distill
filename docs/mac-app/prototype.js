@@ -41,7 +41,6 @@ const ui = {
   query: "",
   deleted: [],
   playing: null,
-  previewMode: "pyramid",
   terms: ["Distill", "Claude", "Ollama", "Qwen", "金字塔原理"],
   pairs: [["克劳德", "Claude"], ["欧拉玛", "Ollama"]],
   theme: "dark",
@@ -356,13 +355,12 @@ const views = {
       <form class="add" data-form="pair"><input type="text" id="new-from" placeholder="听成了" aria-label="听成了"><input type="text" id="new-to" placeholder="应该是" aria-label="应该是"><button class="btn">添加</button></form></div></section>`,
 
   modes: () => {
-    const m = ui.previewMode;
+    const m = ui.mode;
     const free = OTHER_APPS.filter((a) => !ui.overrides.some((o) => o.app === a));
     return `<section class="page panel" tabindex="-1">
     <h1>整理模式</h1>
-    <p class="muted">同一段话，看看三种模式各会怎么改。</p>
-    <div class="modebar">${segmented("preview-mode", modeLabels, m, "预览模式")}
-      ${m === ui.mode ? '<span class="muted">当前默认</span>' : '<button class="btn primary" data-act="set-default">设为默认</button>'}</div>
+    <p class="muted">选中哪种，以后就按哪种整理。下面用同一段话做对比。</p>
+    <div class="modebar">${segmented("mode", modeLabels, m, "默认整理模式")}</div>
     <p class="caption" style="margin-top:12px">${MODES[m].hint}</p>
     <div class="compare"><div><h3>你说的</h3><p class="read muted">${esc(SPEECH.weekly.heard)}</p></div>
       <div><h3>发出去的</h3><p class="read">${marked(SPEECH.weekly[m], m)}</p></div></div>
@@ -600,8 +598,6 @@ const acts = {
   },
   start: () => (dict.phase === "recording" ? finishDictation() : startDictation()),
   mode: (m) => { ui.mode = m; render(); },
-  "preview-mode": (m) => { ui.previewMode = m; render(); },
-  "set-default": () => { ui.mode = ui.previewMode; render(); },
   "auto-send": () => { ui.autoSend = !ui.autoSend; render(); },
   sounds: () => { ui.sounds = !ui.sounds; render(); },
   "set-flag": (k) => { ui.settings[k] = !ui.settings[k]; render(); },
