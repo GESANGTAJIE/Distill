@@ -1058,6 +1058,46 @@ final class WindowDemoExport {
         await settle(500)
         results.append(("再打开程序坞图标，窗口还在", controller.window?.isVisible == true && NSApp.activationPolicy() == .regular))
 
+        // B-007: the window's behaviour follows the icon, so it opens on the desktop, not in a full-screen Space.
+        func behaviour(_ on: Bool) -> Bool {
+            guard let b = controller.window?.collectionBehavior else { return false }
+            return on ? b.contains(.fullScreenPrimary) : (b.contains(.fullScreenNone) && !b.contains(.fullScreenPrimary))
+        }
+        func setIcon(_ on: Bool) async {
+            DockIcon.apply(showInDock: on, window: controller.window) { if controller.isShown { controller.show() } }
+            await settle(500)
+            controller.show()
+        }
+        await setIcon(true)
+        results.append(("全屏桌面：图标开着，窗口可以全屏", behaviour(true)))
+        await setIcon(false)
+        results.append(("全屏桌面：图标关着，窗口不进全屏桌面", behaviour(false)))
+        await setIcon(true)
+        await setIcon(false)
+        results.append(("全屏桌面：关、开、再关后设置正确", behaviour(false)))
+        controller.close()
+        controller.show()
+        results.append(("全屏桌面：图标关着，关窗口后再打开设置正确", behaviour(false)))
+        // Own full screen, then the icon goes: the window leaves full screen first, then the policy changes.
+        await setIcon(true)
+        if let window = controller.window {
+            controller.onExitFullScreen = { DockIcon.apply(showInDock: false, window: controller.window) { if controller.isShown { controller.show() } } }
+            window.toggleFullScreen(nil)
+            for _ in 0..<30 where !window.styleMask.contains(.fullScreen) { await settle(200) }
+            if window.styleMask.contains(.fullScreen) {
+                await settle(1500)
+                DockIcon.apply(showInDock: false, window: window) { controller.show() }
+                for _ in 0..<50 where window.styleMask.contains(.fullScreen) { await settle(200) }
+                await settle(800)
+                results.append((
+                    "全屏桌面：自己全屏时关图标，最后退出全屏、图标已关、设置正确",
+                    !window.styleMask.contains(.fullScreen) && NSApp.activationPolicy() == .accessory && behaviour(false)))
+            } else {
+                print("未验证：这台 Mac 没有让演示窗口进入全屏，「自己全屏时关图标」要在真机上试")
+            }
+            controller.onExitFullScreen = nil
+        }
+
         // The look follows the setting, for this window only.
         model.setAppearance(.dark)
         let dark = controller.window?.appearance?.name == .darkAqua

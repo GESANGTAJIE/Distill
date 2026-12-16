@@ -16,6 +16,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     /// A remembered frame handed in directly (the self-check uses it); otherwise the autosaved one is read.
     private let savedFrame: NSRect?
     private(set) var window: NSWindow?
+    /// Called after the window has left full screen, so the owner can finish a change that waited for it.
+    var onExitFullScreen: (() -> Void)?
 
     /// `autosaveName` is nil for the picture export, which must not touch the saved position of the real window.
     init(model: WindowModel, autosaveName: String? = MainWindowController.autosaveName, savedFrame: NSRect? = nil) {
@@ -45,6 +47,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         guard let window else { return }
         // A new NSWindow starts with an empty content view of its own, so "nil" is not the test.
         if !isShown { attachPage(to: window) }
+        DockIcon.applyBehavior(to: window)
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
@@ -64,7 +67,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window.minSize = Self.minimumSize
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.collectionBehavior = [.fullScreenPrimary]
+        DockIcon.applyBehavior(to: window)
         window.backgroundColor = NSColor(named: "Base")
         window.delegate = self
         place(window)
@@ -111,6 +114,11 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     func windowDidBecomeMain(_ notification: Notification) {
         model.windowBecameCurrent()
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        if let window { DockIcon.applyBehavior(to: window) }
+        onExitFullScreen?()
     }
 
     func windowWillClose(_ notification: Notification) {

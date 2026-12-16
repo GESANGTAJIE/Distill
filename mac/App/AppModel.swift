@@ -268,7 +268,12 @@ final class AppModel {
 
     private func settingsChanged() {
         pruner?.retentionMayHaveChanged()
-        DockIcon.apply(showInDock: settings.settings.ui.showInDock) { [weak self] in
+        applyDockIcon()
+    }
+
+    /// Reads the setting as it is now; also runs when the window has left full screen to let the icon go.
+    private func applyDockIcon() {
+        DockIcon.apply(showInDock: settings.settings.ui.showInDock, window: mainWindow?.window) { [weak self] in
             if let controller = self?.mainWindow, controller.isShown { controller.show() }
         }
     }
@@ -401,6 +406,7 @@ final class AppModel {
                     makeMicrophone: { [settings = self.settings] in Microphone(deviceSetting: { settings.settings.audio.inputDevice }) },
                     ollama: { [unowned self] in ollama }))
             mainWindow = MainWindowController(model: model)
+            mainWindow?.onExitFullScreen = { [weak self] in self?.applyDockIcon() }
         }
         mainWindow?.show()
         return mainWindow?.model
