@@ -21,7 +21,7 @@ import Testing
             "没听到声音 · MacBook Pro 麦克风", "麦克风没反应，正在重开 · MacBook Pro 麦克风", "还能说 28 秒", "识别中", "整理中",
             "没换成，还在用 MacBook Pro 麦克风", "上一段还在整理", "", /* the quiet organizing row */
         ]
-        for row in rows { #expect(texts.contains(row), "\(row)") }
+        for row in rows { #expect(texts.contains(row), "row: \(row)") }
         let slugs = OverlayDemo.states.map(\.slug)
         #expect(slugs.firstIndex(of: "recording-model-missing") == slugs.firstIndex(of: "recording-model-off").map { $0 + 1 })
         #expect(contents.contains { $0.isQuiet })
@@ -37,7 +37,7 @@ import Testing
         let all: [Notice] = [
             .sent(to: "聊天", polished: true), .sent(to: "聊天", polished: false), .pasted(to: "备忘录", polished: true),
             .pastedInTerminal(polished: true), .copied(polished: true), .fallbackPasted, .fallbackCopied, .llmOffPasted,
-            .llmOffCopied, .noSignal, .noText, .recognitionFailed, .tooShort, .microphoneDenied, .microphoneFailed,
+            .llmOffCopied, .noSignal, .noText, .noTextAfterSilence, .recognitionFailed, .tooShort, .microphoneDenied, .microphoneFailed,
             .microphoneStopped, .backgroundSound(recordID: 1), .clipboardFailed(recordID: 1), .cancelled(canRecover: false),
             .cancelled(canRecover: true),
         ]

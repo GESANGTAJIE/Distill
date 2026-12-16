@@ -433,4 +433,78 @@ private let chat = AppInfo(name: "Chat", bundleID: "com.example.chat", pid: 42)
         #expect(try await store.record(id: 3)?.status == "sent")
         #expect(try await store.recent(limit: 10).count == 3)
     }
+
+    // MARK: No text after "没听到声音" (F-107)
+
+    /// Lets the "没听到声音" hint show during the recording that is running.
+    private func hearNoSound(_ e: Env) {
+        // The fake clock keeps running across recordings; the detector counts from where this one started.
+        let base = e.recorder.elapsed
+        e.recorder.level = 0
+        e.recorder.elapsed = base + 3.5
+        e.dictation.tick()
+        e.recorder.elapsed = base + 4
+        e.dictation.tick()
+        #expect(e.dictation.isSilent)
+        e.recorder.level = 0.3
+        e.dictation.tick()
+        #expect(!e.dictation.isSilent, "the hint has gone again before the recording ends")
+    }
+
+    @Test func noTextAfterTheNoSoundHintHasTheMicrophoneButtonInBothPaths() async throws {
+        for text in ["", "呃 啊 嗯"] {
+            let e = Env()
+            e.transcriber.set { $0.text = text }
+            await e.startRecording()
+            hearNoSound(e)
+            await e.finishAndWait()
+            #expect(e.dictation.notice == .noTextAfterSilence, "recognised: \(text)")
+            #expect(e.dictation.notice?.action == .checkMicrophone && e.dictation.notice?.seconds == 6)
+            #expect(e.dictation.notice?.text == Notice.noText.text)
+        }
+    }
+
+    @Test func noTextWithoutTheHintStaysAsItWas() async throws {
+        let e = Env()
+        e.transcriber.set { $0.text = "" }
+        await run(e)
+        #expect(e.dictation.notice == .noText && e.dictation.notice?.action == nil && e.dictation.notice?.seconds == 3)
+    }
+
+    @Test func theHintFollowedBySpeechGivesTheNormalNotice() async throws {
+        let e = Env()
+        await e.startRecording()
+        hearNoSound(e)
+        await e.finishAndWait()
+        #expect(e.delivery.calls.count == 1)
+        #expect(e.dictation.notice != .noTextAfterSilence && e.dictation.notice != .noText)
+    }
+
+    @Test func eachRecordingKeepsItsOwnAnswer() async throws {
+        let e = Env()
+        e.transcriber.set { $0.text = "" }
+        await e.startRecording()
+        hearNoSound(e)
+        await e.finishAndWait()
+        #expect(e.dictation.notice == .noTextAfterSilence)
+        await run(e)
+        #expect(e.dictation.notice == .noText, "the next recording did not hear the hint")
+        await e.startRecording()
+        hearNoSound(e)
+        await e.finishAndWait()
+        #expect(e.dictation.notice == .noTextAfterSilence)
+    }
+
+    @Test func theHintBeforeAMicrophoneSwitchStillCounts() async throws {
+        let e = Env()
+        e.transcriber.set { $0.text = "" }
+        await e.startRecording()
+        e.recorder.level = 0
+        e.recorder.elapsed = 4
+        e.dictation.tick()
+        await e.dictation.switchMicrophone(to: "usb")
+        #expect(!e.dictation.isSilent)
+        await e.finishAndWait()
+        #expect(e.dictation.notice == .noTextAfterSilence)
+    }
 }

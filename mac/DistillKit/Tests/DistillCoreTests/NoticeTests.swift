@@ -20,6 +20,7 @@ import Testing
             (.fallbackCopied, .warning, "整理失败，原文已复制，按 ⌘V 粘贴", nil, 4),
             (.noSignal, .warning, "没录到声音，没有发送", .checkMicrophone, 6),
             (.noText, .warning, "没识别到内容，没有发送", nil, 3),
+            (.noTextAfterSilence, .warning, "没识别到内容，没有发送", .checkMicrophone, 6),
             (.recognitionFailed, .warning, "识别出错，没有发送", nil, 4),
             (.backgroundSound(recordID: 7), .warning, "没听清，没有发送。原文在历史里", .view(recordID: 7), 6),
             (.backgroundSound(recordID: nil), .warning, "没听清，没有发送", nil, 6),

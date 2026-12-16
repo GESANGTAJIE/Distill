@@ -49,6 +49,7 @@ public enum OverlayDemo {
             ("model-off-copied", notice(.llmOffCopied)),
             ("no-signal", notice(.noSignal)),
             ("no-text", notice(.noText)),
+            ("no-text-after-silence", notice(.noTextAfterSilence)),
             ("recognition-failed", notice(.recognitionFailed)),
             ("background-sound", notice(.backgroundSound(recordID: 1))),
             ("too-short", notice(.tooShort)),

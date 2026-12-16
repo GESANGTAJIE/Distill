@@ -171,6 +171,9 @@ public final class Dictation {
         /// a newer recording cannot take it over.
         var draft: (any RecordingDraft)?
         var lastAppend: TimeInterval = 0
+        /// "没听到声音" was shown at some time in this recording. It belongs to the recording, so a newer one
+        /// cannot change the answer of an older one.
+        var heardNoSound = false
 
         init(target: AppInfo?, mode: PolishMode, health: LLMHealth) {
             record = DiagnosticRecord(
@@ -517,6 +520,7 @@ public final class Dictation {
                 return finishRecording(microphoneStopped: true)
             }
             assign(\.isSilent, silence.update(level: recorder.level, at: elapsed))
+            if isSilent { trace?.heardNoSound = true }
             if elapsed >= settings().audio.maxSeconds {
                 if !isLocked { ignoreNextUp = true }
                 finishRecording()
@@ -784,7 +788,7 @@ public final class Dictation {
             endTrace(trace, transcript.kind == .lowDensity ? .backgroundNoise : .noText)
             if isCurrent(job) {
                 setPhase(.idle)
-                fail(transcript.kind == .lowDensity ? .backgroundSound(recordID: record?.id) : .noText)
+                fail(transcript.kind == .lowDensity ? .backgroundSound(recordID: record?.id) : (trace?.heardNoSound == true ? .noTextAfterSilence : .noText))
             }
             return
         }
@@ -822,7 +826,7 @@ public final class Dictation {
             endTrace(trace, .noText)
             if isCurrent(job) {
                 setPhase(.idle)
-                fail(.noText)
+                fail(trace?.heardNoSound == true ? .noTextAfterSilence : .noText)
             }
             return
         }

@@ -47,6 +47,8 @@ public struct Notice: Sendable, Equatable {
 
     public static let noSignal = Notice(icon: .warning, text: "没录到声音，没有发送", action: .checkMicrophone, seconds: 6)
     public static let noText = Notice(icon: .warning, text: "没识别到内容，没有发送", action: nil, seconds: 3)
+    /// "没听到声音" was shown during the recording: same words, plus the way to the microphone.
+    public static let noTextAfterSilence = Notice(icon: .warning, text: "没识别到内容，没有发送", action: .checkMicrophone, seconds: 6)
     public static let recognitionFailed = Notice(icon: .warning, text: "识别出错，没有发送", action: nil, seconds: 4)
     public static let tooShort = Notice(icon: .warning, text: "太短了，没有录上", action: nil, seconds: 3)
     public static let microphoneDenied = Notice(icon: .warning, text: "没有麦克风权限", action: .openMicrophoneSettings, seconds: 6)
