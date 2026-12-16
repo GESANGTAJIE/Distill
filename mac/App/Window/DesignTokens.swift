@@ -5,7 +5,6 @@ import SwiftUI
 
 enum Palette {
     static let accent = Color("Accent")
-    static let onAccent = Color("OnAccent")
     static let canvas = Color("Canvas")
     static let base = Color("Base")
     static let panel = Color("Panel")

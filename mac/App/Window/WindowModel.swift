@@ -98,8 +98,6 @@ final class WindowModel {
     /// The dictionary page's two boxes. Here and not in the view, so the picture export can fill them in.
     var termDraft = TermDraft()
     var pairDraft = ReplacementDraft()
-    /// The mode the modes page shows the sample in; nil is the default mode (so it follows a change of default).
-    var modesPreview: PolishMode?
     /// Nil until the apps have been looked up, so the list does not flash "已不在这台 Mac 上".
     private(set) var appCatalog: AppCatalog?
     /// Why the app chosen in the Applications folder was not added.
@@ -183,7 +181,6 @@ final class WindowModel {
         wantsSearchFocus = false
         termDraft = TermDraft()
         pairDraft = ReplacementDraft()
-        modesPreview = nil
         appCatalog = nil
         addAppNotice = nil
         leaveSettings()
@@ -218,7 +215,6 @@ final class WindowModel {
         if self.page == .settings { leaveSettings() }
         self.page = page
         if page != .history { historyPage.stopPlayback() }
-        modesPreview = nil
         addAppNotice = nil
         refresh()
     }
@@ -388,9 +384,6 @@ final class WindowModel {
     }
 
     // MARK: Modes
-
-    /// The mode the sample is shown in.
-    var previewedMode: PolishMode { modesPreview ?? settings.settings.output.mode }
 
     /// The lines of "单独设置某个 App".
     var overrideRows: [OverrideRow]? {

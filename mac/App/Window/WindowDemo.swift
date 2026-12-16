@@ -334,7 +334,7 @@ final class WindowDemoExport {
                 model.pairDraft.to = "Claude Code"
                 _ = model.pairDraft.submit(existing: model.settings.settings.dictionary.replace)
             case .modesClean:
-                model.modesPreview = .clean
+                model.setMode(.clean)
             default:
                 break
             }
@@ -832,7 +832,7 @@ final class WindowDemoExport {
         model.setOverrideAutoSend("com.example.mail", true)
         results.append(("App 查询：改一项不动其他项", settings.settings.apps["com.example.mail"] == AppOverride(mode: .clean, autoSend: true, sendKey: .cmdEnter)))
         model.setMode(.raw)
-        results.append(("整理模式：设为默认走同一个入口", settings.settings.output.mode == .raw))
+        results.append(("整理模式：在页面里选中走同一个入口，马上生效", settings.settings.output.mode == .raw))
         model.go(.home)
         await model.refresh()?.value
         controller.close()

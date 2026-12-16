@@ -39,9 +39,9 @@ struct KeyCap: View {
     }
 }
 
-/// How a button looks: the quiet grey one, the plain one with no fill (the second choice next to it), the one that
-/// deletes and the orange one (the one thing a page asks for, such as "设为默认").
-enum ButtonTone { case normal, plain, danger, primary }
+/// How a button looks: the quiet grey one, the plain one with no fill (the second choice next to it) and the one that
+/// deletes.
+enum ButtonTone { case normal, plain, danger }
 
 /// The look of the quiet button, 28 pt high. A modifier, so a menu can wear it too. Orange is not for buttons that only
 /// fix something.
@@ -58,7 +58,6 @@ struct QuietLook: ViewModifier {
         case .normal: return Palette.text
         case .plain: return hovering || isPressed ? Palette.text : Palette.text2
         case .danger: return Palette.danger
-        case .primary: return Palette.onAccent
         }
     }
 
@@ -67,7 +66,6 @@ struct QuietLook: ViewModifier {
         switch tone {
         case .normal: return isPressed || hovering ? Palette.text.opacity(0.18) : Palette.fillStrong
         case .plain, .danger: return isPressed || hovering ? Palette.fill : .clear
-        case .primary: return Palette.accent
         }
     }
 
@@ -78,12 +76,6 @@ struct QuietLook: ViewModifier {
             .padding(.horizontal, Space.s3)
             .frame(height: 28)
             .background(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(fill))
-            .overlay {
-                // The orange button darkens a little (the text colour mixed in at 12 %) while the pointer is over it.
-                if tone == .primary, isEnabled {
-                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(Palette.text.opacity(hovering || isPressed ? 0.12 : 0))
-                }
-            }
             .contentShape(RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
             .onHover { hovering = $0 }
             .animation(Motion.tint(reduceMotion: reduceMotion), value: hovering)

@@ -1,7 +1,7 @@
 import DistillCore
 import SwiftUI
 
-/// The modes page: the same spoken paragraph in each mode, the default, and the apps that go their own way.
+/// The modes page: choosing a mode here sets the default; the same spoken paragraph shows what it does; and the apps that go their own way.
 struct ModesView: View {
     let model: WindowModel
 
@@ -10,21 +10,14 @@ struct ModesView: View {
     ]
 
     var body: some View {
-        let shown = model.previewedMode
+        let shown = model.settings.settings.output.mode
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                PageHeader(title: "整理模式", subtitle: "同一段话，看看三种模式各会怎么改。")
-                FlowLayout(spacing: Space.s4) {
-                    SegmentedControl(
-                        label: "预览模式", options: modeOptions,
-                        selection: Binding(get: { shown }, set: { model.modesPreview = $0 }))
-                    if shown == model.settings.settings.output.mode {
-                        Text("当前默认").font(.body13).foregroundStyle(Palette.text2)
-                    } else {
-                        Button("设为默认") { model.setMode(shown) }.buttonStyle(QuietButtonStyle(tone: .primary))
-                    }
-                }
-                .padding(.top, Space.s5)
+                PageHeader(title: "整理模式", subtitle: "选中哪种，以后就按哪种整理。下面用同一段话做对比。")
+                SegmentedControl(
+                    label: "默认整理模式", options: modeOptions,
+                    selection: Binding(get: { shown }, set: { model.setMode($0) }))
+                    .padding(.top, Space.s5)
                 Text(ModeSamples.hint(for: shown)).font(.callout).foregroundStyle(Palette.text2).frame(minHeight: 17).padding(.top, Space.s3)
                 ColumnsOrStack {
                     sample("你说的", .status(ModeSamples.heard))
