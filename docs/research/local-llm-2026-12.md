@@ -1,5 +1,7 @@
 # 本地大模型选型调研（2026-12-14）
 
+> **已有更新版**：[本机可用的开源大模型档案（2026-12-17）](local-llm-profiles-2026-12-17.md)，数据在官方来源核对过，并有本机实测。本篇首推的 Qwen3.5-9B 实测漏内容更多，不再推荐。
+
 > 调研员产出，只含调研，不改代码。目标机器：M1 / 16 GB 统一内存，Ollama 可用 GPU 内存约 10.7 GB；任务：中文口述 → 金字塔式整理（忠实改写、不加事实、问句仍是问句），输入 50–800 字，延迟敏感。
 >
 > **可信度说明**：本环境网络受限，huggingface.co、ollama.com、registry.ollama.ai、benchlm.ai、modelgrep.com 全部无法访问（DNS 解析失败）。能用的只有搜索结果摘要和 github.com/QwenLM 页面（可达 1 个）。因此所有 Ollama 官方 tag、体积、速度都来自搜索摘要或第三方页面，标「未核实」的必须在 Mac 上确认。MiniCPM、GLM、InternLM、DeepSeek 在 2026 年是否有 14B 以下的新版本，本次搜索没有找到证据（未核实）；有二手说法称 Z.ai、Moonshot、MiniMax 几乎不发布 70B 以下模型（见下方来源 S9）。
