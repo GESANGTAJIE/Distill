@@ -2,7 +2,7 @@
 
 - 日期：2026-12-14
 - 设计 / 评审：Opus
-- 状态：进行中（M0、M1、M2、M3 完成；M4 进行中，见计划 0011）
+- 状态：进行中（M0、M1、M2、M3、M4 完成；M4 见计划 0011，2026-12-17 真机 M-101 至 M-115 通过；M5 待用户确认后开始）
 
 ## 背景与目标
 
@@ -115,7 +115,7 @@ Python 版是规格。新增 `scripts/export_fixtures.py`，导出两类东西�
 | T2 | M1：`scripts/export_fixtures.py`、`mac/DistillKit/` 的 Core，细则见 `0005-mac-core.md` | implementer（Sonnet） | 完成，评审 PASS |
 | T3 | M2：`DistillSpeech`、`DistillSystem`、`Overlay/`，细则见 `0006-mac-loop.md` | implementer（Sonnet） | 完成，评审 PASS，真机通过 |
 | T4 | M3：`Views/` | implementer（Sonnet） | 完成（计划 0010） |
-| T5 | M4、M5 | implementer（Sonnet） | 待开始 |
+| T5 | M4、M5 | implementer（Sonnet） | M4 完成（计划 0011）；M5 待开始 |
 | T6 | 每个阶段结束评审 | reviewer（Opus） | 待开始 |
 | T7 | 台账、日志、提交推送 | chore（Haiku） | 待开始 |
 
