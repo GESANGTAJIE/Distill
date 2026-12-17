@@ -147,6 +147,17 @@ struct SettingsView: View {
                         selection: Binding(get: { settings.ui.appearance }, set: { model.setAppearance($0) }))
                 }
                 SettingsRow(
+                    title: "登录时打开", caption: model.loginItem.row.caption, captionIsProblem: model.loginItem.row.captionIsProblem
+                ) {
+                    if model.loginItem.row.showsSettingsButton {
+                        Button("打开登录项设置") { model.loginItem.openSystemSettings() }.buttonStyle(QuietButtonStyle()).fixedSize()
+                    }
+                    switchControl(
+                        "登录时打开",
+                        isOn: Binding(get: { model.loginItem.row.isOn }, set: { model.loginItem.set($0) })
+                    ).disabled(!model.loginItem.row.isEnabled)
+                }
+                SettingsRow(
                     title: "在程序坞显示", caption: settings.ui.showInDock ? nil : "关掉后，从菜单栏图标打开，或在「应用程序」里再打开一次"
                 ) {
                     switchControl("在程序坞显示", isOn: Binding(get: { settings.ui.showInDock }, set: { model.setShowInDock($0) }))

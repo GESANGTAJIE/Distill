@@ -71,6 +71,8 @@ struct WindowActions {
     var ollama: () -> OllamaInstall
     /// How often the model list is read again while the page is open.
     var modelListInterval: Duration = .seconds(10)
+    /// The "登录时打开" row (N18). The default is the test build's: no switch.
+    var loginItem: any LoginItemService = StaticLoginItem(.unavailableInTestBuild)
 
     private struct NoModels: ModelLister { func models(for settings: LLMSettings) async throws -> [String] { [] } }
 
@@ -90,6 +92,15 @@ struct WindowActions {
     }
 
     static let none = SettingsServices(devices: .none, lister: NoModels(), makeMicrophone: { ClosedMicrophone() }, ollama: { .none })
+}
+
+/// A login item that never changes: the test build's, and the default of a window that has no settings page.
+@MainActor final class StaticLoginItem: LoginItemService {
+    let status: LoginItemStatus
+    init(_ status: LoginItemStatus) { self.status = status }
+    func register() throws {}
+    func unregister() throws {}
+    func openSystemSettings() {}
 }
 
 enum WindowPage: Hashable {
@@ -130,6 +141,8 @@ final class WindowModel {
     /// The settings page: the models of the service, the microphone test, the devices.
     let modelList: ModelList
     let micTest: MicTest
+    /// The "登录时打开" row; read again whenever the settings page is entered.
+    let loginItem: LoginItemModel
     private(set) var devices: [AudioDeviceInfo] = []
     private(set) var defaultDeviceID: UInt32?
     /// A shorter time for keeping recordings was just chosen: the page says when they are cleaned up.
@@ -177,6 +190,7 @@ final class WindowModel {
         self.ownBundleID = ownBundleID
         self.settingsServices = settingsServices
         onboarding = onboardingServices
+        loginItem = LoginItemModel(service: settingsServices.loginItem)
         modelList = ModelList(lister: settingsServices.lister, settings: { settings.settings.llm }, interval: settingsServices.modelListInterval)
         micTest = MicTest(
             makeRecorder: settingsServices.makeMicrophone, isRecording: actions.isRecording,
@@ -518,6 +532,7 @@ final class WindowModel {
     /// The settings page was opened (or the window came back): the devices are read, listened to, and the models of the
     /// service are read. Returns when the models are in.
     private func enterSettings() async {
+        loginItem.refresh()
         readDevices()
         if stopWatchingDevices == nil {
             stopWatchingDevices = settingsServices.devices.watch { [weak self] in self?.readDevices() }

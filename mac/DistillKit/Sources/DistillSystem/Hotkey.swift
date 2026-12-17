@@ -139,6 +139,15 @@ public final class Hotkey {
         }
     }
 
+    /// After wake or unlock: switch the tap back on if the system left it off, or start it if it is gone.
+    public func ensureEnabled() {
+        guard let tap else { return startWhenPermitted() }
+        if !CGEvent.tapIsEnabled(tap: tap) {
+            log.error("快捷键监听醒来后是关的，重新启用")
+            CGEvent.tapEnable(tap: tap, enable: true)
+        }
+    }
+
     public func stop() {
         retryTask?.cancel()
         retryTask = nil

@@ -94,6 +94,17 @@ private struct DemoLister: ModelLister {
     }
 }
 
+/// A login item whose state and failure are set by hand.
+@MainActor
+final class DemoLoginItem: LoginItemService {
+    struct Failure: LocalizedError { var errorDescription: String? { "系统拒绝了这个请求" } }
+    var status = LoginItemStatus.notRegistered
+    var fails = false
+    func register() throws { if fails { throw Failure() } else { status = .enabled } }
+    func unregister() throws { if fails { throw Failure() } else { status = .notRegistered } }
+    func openSystemSettings() {}
+}
+
 /// Everything the settings page gets from outside, made up: fixed devices, a model list, and microphones that are only
 /// counted. It reaches neither the network nor the real microphone nor CoreAudio.
 @MainActor
@@ -113,6 +124,7 @@ private final class DemoAudio {
     var modelListInterval = Duration.seconds(10)
     var microphonesFail = false
     var ollama = OllamaInstall.app
+    var login = DemoLoginItem()
 
     var openMicrophones: Int { microphones.filter(\.isOpen).count }
 
@@ -130,7 +142,7 @@ private final class DemoAudio {
                 microphone.failsToOpen = self.microphonesFail
                 self.microphones.append(microphone)
                 return microphone
-            }, ollama: { self.ollama }, modelListInterval: modelListInterval)
+            }, ollama: { self.ollama }, modelListInterval: modelListInterval, loginItem: login)
     }
 }
 
@@ -508,6 +520,7 @@ final class WindowDemoExport {
     private enum SettingsScene: CaseIterable {
         case normal, scrolledToEnd, micMissing, micTesting, micSilent, modelServiceDown, modelServiceSlow, modelMissing
         case oldSwitchesOff, oldSwitchesOffEnd, unreadable, consequences, consequencesEnd, minWindow
+        case loginOn, loginOff, loginApproval, loginNotFound, loginError, loginTestBuild
 
         var slug: String {
             switch self {
@@ -525,11 +538,19 @@ final class WindowDemoExport {
             case .consequences: "choices-with-consequences"
             case .consequencesEnd: "choices-with-consequences-scrolled-to-end"
             case .minWindow: "min-window"
+            case .loginOn: "login-on"
+            case .loginOff: "login-off"
+            case .loginApproval: "login-requires-approval"
+            case .loginNotFound: "login-not-found"
+            case .loginError: "login-error"
+            case .loginTestBuild: "login-test-build"
             }
         }
 
         var size: NSSize {
             switch self {
+            case .loginOn, .loginOff, .loginApproval, .loginNotFound, .loginError, .loginTestBuild:
+                NSSize(width: MainWindowController.defaultSize.width, height: 1500)
             case .minWindow: MainWindowController.minimumSize
             case .modelServiceDown, .modelServiceSlow, .modelMissing, .oldSwitchesOff, .oldSwitchesOffEnd, .unreadable, .consequences, .consequencesEnd:
                 NSSize(width: MainWindowController.defaultSize.width, height: 1500)
@@ -565,6 +586,11 @@ final class WindowDemoExport {
             case .micSilent: audio.level = 0
             case .modelServiceDown: audio.lister = DemoLister(answer: .failure(LLMError("连不上 Ollama", kind: .connection)))
             case .modelServiceSlow: audio.lister = DemoLister(answer: .failure(LLMError("慢", kind: .timeout)))
+            case .loginOn: audio.login.status = .enabled
+            case .loginApproval: audio.login.status = .requiresApproval
+            case .loginNotFound: audio.login.status = .notFound
+            case .loginError: audio.login.fails = true
+            case .loginTestBuild: audio.login.status = .unavailableInTestBuild
             default: break
             }
         }
@@ -1589,11 +1615,13 @@ final class WindowDemoExport {
             model.micTest.toggle()
             try? await Task.sleep(for: .milliseconds(300))
             model.micTest.toggle()
+        case .loginError:
+            model.loginItem.set(true)
         default: break
         }
         // Layout, the first draw and the switch of appearance.
         try? await Task.sleep(for: .milliseconds(700))
-        if [.scrolledToEnd, .oldSwitchesOffEnd, .consequencesEnd].contains(scene) {
+        if [.scrolledToEnd, .oldSwitchesOffEnd, .consequencesEnd, .loginOn, .loginOff, .loginApproval, .loginNotFound, .loginError, .loginTestBuild].contains(scene) {
             Self.scrollToEnd(window)
             try? await Task.sleep(for: .milliseconds(400))
         }

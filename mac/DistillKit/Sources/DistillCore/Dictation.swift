@@ -94,6 +94,29 @@ public protocol TextDelivery: AnyObject {
     /// An implementation falls back to copying by itself; `.failed` means even the clipboard could not be written.
     /// It must check for task cancellation before it presses the send key.
     func deliver(_ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey) async -> DeliveryStatus
+    /// Only puts the text on the clipboard: no paste, no send. Used when the user has left (N19).
+    func copy(_ text: String) -> DeliveryStatus
+}
+
+/// Why the user is no longer there (N19). Display sleep is not one of them.
+public enum AwayReason: String, Sendable, Equatable {
+    case sleep, lock, sessionSwitch
+
+    var endedBy: DiagnosticEndedBy {
+        switch self {
+        case .sleep: .sleep
+        case .lock: .lock
+        case .sessionSwitch: .sessionSwitch
+        }
+    }
+
+    var notificationTitle: String {
+        switch self {
+        case .sleep: "睡眠前说的话已复制"
+        case .lock: "锁屏前说的话已复制"
+        case .sessionSwitch: "切换用户前说的话已复制"
+        }
+    }
 }
 
 public enum FeedbackSound: Sendable, Equatable { case start, stop, error }
@@ -133,6 +156,8 @@ public final class Dictation {
     // MARK: Read by the interface
 
     public private(set) var phase = DictationPhase.idle
+    /// Counts the dictations that have started; the overlay picks its screen again when it changes.
+    public private(set) var startedCount = 0
     public private(set) var isLocked = false
     public private(set) var target: AppInfo?
     public private(set) var notice: Notice?
@@ -199,6 +224,8 @@ public final class Dictation {
     @ObservationIgnored private let recheckInterval: Duration
     @ObservationIgnored private var recheckTask: Task<Void, Never>?
     @ObservationIgnored private var trace: Trace?
+    /// Set when the user left (N19) while a dictation was under way; the delivery is then copy-only.
+    @ObservationIgnored private var awayReason: AwayReason?
 
     @ObservationIgnored private var downAt: TimeInterval = 0
     @ObservationIgnored private var ignoreNextUp = false
@@ -259,6 +286,7 @@ public final class Dictation {
             nameUntil = nil
         }
         // A hint belongs to the phase it was shown in; organizing follows transcribing, so it stays through that.
+        if new == .idle { awayReason = nil }
         if new == .idle || new == .transcribing {
             assign(\.hint, nil)
             hintUntil = nil
@@ -430,6 +458,22 @@ public final class Dictation {
         }
     }
 
+    /// The user left: system sleep, screen lock or user switch (N19). A recording ends as if the user had stopped it;
+    /// whatever is under way is only copied when it is done. Idle does nothing.
+    public func userLeft(_ reason: AwayReason) {
+        guard phase != .idle else { return }
+        log.info("user left (\(reason.rawValue, privacy: .public)) while \(String(describing: self.phase), privacy: .public)")
+        awayReason = reason
+        switch phase {
+        case .starting:
+            trace?.record.endedBy = reason.endedBy
+            abortStarting(.tooShort)
+        case .recording:
+            finishRecording(endedBy: reason.endedBy)
+        default: break
+        }
+    }
+
     /// Esc or the overlay's cross.
     public func cancel() {
         switch phase {
@@ -519,13 +563,13 @@ public final class Dictation {
             assign(\.isReopening, health == .reopening)
             if health == .stopped {
                 if !isLocked { ignoreNextUp = true }
-                return finishRecording(microphoneStopped: true)
+                return finishRecording(endedBy: .microphoneStopped)
             }
             assign(\.isSilent, silence.update(level: recorder.level, at: elapsed))
             if isSilent { trace?.heardNoSound = true }
             if elapsed >= settings().audio.maxSeconds {
                 if !isLocked { ignoreNextUp = true }
-                finishRecording()
+                finishRecording(endedBy: .maxDuration)
             }
         }
     }
@@ -553,6 +597,7 @@ public final class Dictation {
     // MARK: Recording
 
     private func startRecording(at time: TimeInterval, toggle: Bool) {
+        startedCount += 1
         ignoreNextUp = false
         recoverable = nil
         clearMessages()
@@ -627,8 +672,10 @@ public final class Dictation {
         if message == .tooShort { fail(message) } else { show(message) }
     }
 
-    /// `microphoneStopped`: the watchdog gave up; what was recorded is used if it is long enough and has a signal.
-    private func finishRecording(microphoneStopped: Bool = false) {
+    /// `.microphoneStopped`: the watchdog gave up; what was recorded is used if it is long enough and has a signal.
+    private func finishRecording(endedBy: DiagnosticEndedBy = .user) {
+        let microphoneStopped = endedBy == .microphoneStopped
+        trace?.record.endedBy = endedBy
         let peak = recorder.peak
         let stats = recorder.stats
         journalNewSamples(trace)
@@ -760,6 +807,7 @@ public final class Dictation {
 
         guard isCurrent(job) else { return await markCancelled() }
 
+        trace?.record.prepareMs = started.millisecondsUntilNow()
         let transcript: Transcript
         do {
             transcript = try await pipeline.transcribe(samples, settings: current)
@@ -847,12 +895,22 @@ public final class Dictation {
         // Like Python's total_ms: without the wait for the paste.
         record?.totalMs = started.millisecondsUntilNow()
         let deliveryStarted = ContinuousClock.now
-        let status = await delivery.deliver(
-            organized.final, to: target, autoSend: eff.autoSend && !organized.fallback, sendKey: eff.sendKey)
+        // N19 comes before every other check: the user left, so nothing is pasted or sent.
+        let away = awayReason
+        let status: DeliveryStatus
+        if let away {
+            log.info("user left (\(away.rawValue, privacy: .public)), delivery is copy-only")
+            trace?.record.away = away.rawValue
+            status = delivery.copy(organized.final)
+        } else {
+            status = await delivery.deliver(
+                organized.final, to: target, autoSend: eff.autoSend && !organized.fallback, sendKey: eff.sendKey)
+        }
         trace?.record.deliveryMs = deliveryStarted.millisecondsUntilNow()
         trace?.record.delivery = status.rawValue
         record?.status = status.rawValue
-        record = await write(record)
+        let written = await store(record)
+        record = written.record
         switch status {
         case .sent: endTrace(trace, .sent)
         case .pasted: endTrace(trace, .pasted)
@@ -864,6 +922,10 @@ public final class Dictation {
         )
         guard isCurrent(job) else { return }
 
+        if let away, status == .copied {
+            let how = written.stored ? "按 ⌘V 粘贴，文字也在历史里" : "按 ⌘V 粘贴"
+            feedback.notify(title: away.notificationTitle, body: organized.fallback ? "整理失败，复制的是原文。" + how : how)
+        }
         assign(\.lastText, organized.final)
         setPhase(.idle)
         let polished = organized.usedLLM && !organized.fallback
@@ -876,7 +938,7 @@ public final class Dictation {
             let off = organized.errorKind == .connection
             let failed = status == .copied ? (off ? Notice.llmOffCopied : .fallbackCopied) : (off ? .llmOffPasted : .fallbackPasted)
             fail(failed)
-            feedback.notify(title: failed.text, body: organized.error ?? "")
+            if away == nil { feedback.notify(title: failed.text, body: organized.error ?? "") }
         } else {
             switch status {
             case .sent: show(.sent(to: target?.name, polished: polished))

@@ -209,6 +209,7 @@ final class AppModel {
         let quick = speechFiles.quickCheck()
         speechModel = quick == .missing ? .missing : quick == .trusted ? .ready : .checking
         // 3. N15.
+        log.info("App 位置：\(SystemLoginItem.bundlePathForLog, privacy: .public)")
         let readiness = OnboardingReadiness(
             microphone: SystemChecks.microphoneStatus().onboarding, listenerRunning: listening, speechModel: speechModel)
         let completed = onboardingFlag.isCompleted
@@ -254,6 +255,7 @@ final class AppModel {
                 self?.historyServices?.pending.commitNow()
             }
         }
+        observeAwayEvents()
         NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) {
             [weak self] _ in
             MainActor.assumeIsolated { self?.refreshMenuData() }
@@ -553,7 +555,7 @@ final class AppModel {
                     lister: ServiceModelLister(),
                     // The test has a microphone of its own: the one for dictation is never touched.
                     makeMicrophone: { [settings = self.settings] in Microphone(deviceSetting: { settings.settings.audio.inputDevice }) },
-                    ollama: { [unowned self] in ollama }),
+                    ollama: { [unowned self] in ollama }, loginItem: SystemLoginItem()),
                 onboardingServices: OnboardingServices(
                     microphone: { SystemChecks.microphoneStatus().onboarding },
                     requestMicrophone: { _ = await SystemChecks.requestMicrophone() },
@@ -609,6 +611,29 @@ final class AppModel {
         } else {
             feedback.notify(title: "有记录没有删掉", body: kept.sorted { $0.key < $1.key }.first?.value ?? "")
         }
+    }
+
+    /// N19: sleep, screen lock and user switch mean the user left; waking, unlocking and coming back re-check the
+    /// parts that can fail quietly. Display sleep is not observed on purpose.
+    private func observeAwayEvents() {
+        func observe(_ center: NotificationCenter, _ name: Notification.Name, _ handler: @escaping @MainActor (AppModel) -> Void) {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { handler(self) } }
+            }
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        let distributed = DistributedNotificationCenter.default()
+        observe(workspace, NSWorkspace.willSleepNotification) { $0.dictation.userLeft(.sleep) }
+        observe(distributed, Notification.Name("com.apple.screenIsLocked")) { $0.dictation.userLeft(.lock) }
+        observe(workspace, NSWorkspace.sessionDidResignActiveNotification) { $0.dictation.userLeft(.sessionSwitch) }
+        observe(workspace, NSWorkspace.didWakeNotification) { $0.recheckAfterAway() }
+        observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.recheckAfterAway() }
+        observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) { $0.recheckAfterAway() }
+    }
+
+    private func recheckAfterAway() {
+        hotkey.ensureEnabled()
+        dictation.refreshLLMHealth()
     }
 
     /// The same as pressing the hotkey once. The target is Distill itself, so the words are only copied (N10).

@@ -20,3 +20,13 @@ public enum WindowPlacement {
         return CGRect(x: frame.minX, y: frame.maxY - height, width: width, height: height)
     }
 }
+
+/// Which screen the overlay appears on.
+public enum OverlayPlacement {
+    /// The index of the screen whose frame contains `point`; nil when the point is outside every screen or there are
+    /// none. A point on the seam between two screens belongs to the one whose minX or minY is the seam, whatever the
+    /// order of the list (frames are half-open: a frame does not contain its maxX or maxY edge).
+    public static func screenIndex(containing point: CGPoint, frames: [CGRect]) -> Int? {
+        frames.firstIndex { $0.contains(point) }
+    }
+}

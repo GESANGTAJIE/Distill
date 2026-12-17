@@ -24,6 +24,17 @@ public enum DiagnosticOutcome: String, Codable, Sendable, CaseIterable {
     case recoveryFailed
 }
 
+/// What ended a recording. The strings are written to the diagnostics file, so they must stay stable.
+public enum DiagnosticEndedBy: String, Codable, Sendable, CaseIterable {
+    /// The key, the overlay's check mark, or a second press.
+    case user
+    case maxDuration
+    /// The microphone stopped delivering and the watchdog gave up.
+    case microphoneStopped
+    /// The user left (N19): system sleep, screen lock, user switch.
+    case sleep, lock, sessionSwitch
+}
+
 /// One line of the diagnostics file. It never holds anything the user said: no text, no excerpt, no length.
 public struct DiagnosticRecord: Codable, Sendable, Equatable {
     /// ISO 8601, when the recording began.
@@ -46,12 +57,19 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
     public var fallbackReason: String?
     /// sent, pasted, copied or failed.
     public var delivery: String?
+    /// What ended the recording; nil for rows from before it was recorded or where no recording ended.
+    public var endedBy: DiagnosticEndedBy?
+    /// From the end of the recording to the start of recognition (resample and saving the audio file).
+    public var prepareMs: Int?
+    /// `AwayReason` raw value when the user left between the end of the recording and delivery (N19).
+    public var away: String?
 
     public init(
         time: String, targetBundleID: String?, mode: String, outcome: DiagnosticOutcome, input: InputStats? = nil,
         recordedSeconds: Double = 0, peakDbfs: Double? = nil, averageDbfs: Double? = nil, sttMs: Int? = nil,
         organizeMs: Int? = nil, deliveryMs: Int? = nil, llmHealth: String = "unknown", usedFallback: Bool = false,
-        fallbackReason: String? = nil, delivery: String? = nil
+        fallbackReason: String? = nil, delivery: String? = nil,
+        endedBy: DiagnosticEndedBy? = nil, prepareMs: Int? = nil, away: String? = nil
     ) {
         self.time = time
         self.targetBundleID = targetBundleID
@@ -68,6 +86,9 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
         self.usedFallback = usedFallback
         self.fallbackReason = fallbackReason
         self.delivery = delivery
+        self.endedBy = endedBy
+        self.prepareMs = prepareMs
+        self.away = away
     }
 
     /// One line of JSON with a fixed key order.
@@ -84,7 +105,7 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
         var parts = [
             time, outcome.rawValue, targetBundleID ?? "无目标", "模式 \(mode)",
             "录 \(String(format: "%.1f", recordedSeconds)) 秒", "峰值 \(db(peakDbfs)) dBFS", "平均 \(db(averageDbfs)) dBFS",
-            "识别 \(ms(sttMs))", "整理 \(ms(organizeMs))", "送达 \(ms(deliveryMs))", "大模型 \(llmHealth)",
+            "准备 \(ms(prepareMs))", "识别 \(ms(sttMs))", "整理 \(ms(organizeMs))", "送达 \(ms(deliveryMs))", "大模型 \(llmHealth)",
         ]
         if let input {
             let first = input.firstBufferDelay.map { String(format: "%.2f 秒", $0) } ?? "无数据"
@@ -94,6 +115,8 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
         }
         if usedFallback { parts.append("退回原文：\(fallbackReason ?? "原因未知")") }
         if let delivery { parts.append("送达方式 \(delivery)") }
+        if let away { parts.append("离开 \(away)") }
+        if let endedBy { parts.append("结束方式 \(endedBy.rawValue)") }
         return parts.joined(separator: " | ")
     }
 }

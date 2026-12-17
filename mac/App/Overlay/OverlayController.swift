@@ -16,6 +16,12 @@ protocol OverlaySource: AnyObject {
     /// Every action except opening the microphone menu, which the controller does itself.
     func perform(_ action: OverlayContent.ActionKind)
     func switchMicrophone(to name: String)
+    /// Changes whenever a new dictation starts, so the overlay can pick its screen again.
+    var dictationSerial: Int { get }
+}
+
+extension OverlaySource {
+    var dictationSerial: Int { 0 }
 }
 
 /// The overlay of the running app.
@@ -38,6 +44,7 @@ final class LiveOverlaySource: OverlaySource {
 
     var level: Double { Double(microphone.level) }
     var deviceName: String { microphone.deviceName }
+    var dictationSerial: Int { dictation.startedCount }
 
     func content(isHovering: Bool) -> OverlayContent? {
         let current = settings.settings
@@ -85,6 +92,9 @@ final class OverlayController {
     @ObservationIgnored private var lastDate: Date?
     @ObservationIgnored private var contentWidth = 0.0
     @ObservationIgnored private var spoken = ""
+    /// The display the overlay appeared on; kept until it hides, so the overlay does not follow the mouse.
+    @ObservationIgnored private var displayID: CGDirectDisplayID?
+    @ObservationIgnored private var lastSerial = 0
 
     init(source: any OverlaySource) {
         self.source = source
@@ -94,6 +104,15 @@ final class OverlayController {
         menuTarget.onPick = { [weak self] name in self?.source.switchMicrophone(to: name) }
         panel.contentView = host
         hostingView = host
+        // A display that goes away: fall back to the main screen from then on.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let id = self.displayID, Self.screen(withID: id) == nil else { return }
+                self.displayID = nil
+            }
+        }
         watch()
     }
 
@@ -103,15 +122,36 @@ final class OverlayController {
 
     /// Looks at what the state machine shows; when something appears while the window is away, brings it up.
     private func watch() {
-        let wants = withObservationTracking {
-            content() != nil
+        let (wants, serial) = withObservationTracking {
+            (content() != nil, source.dictationSerial)
         } onChange: { [weak self] in
             Task { @MainActor in self?.watch() }
+        }
+        // A new dictation while the last result is still showing: pick the screen again, then keep it.
+        if serial != lastSerial {
+            lastSerial = serial
+            if isRunning { displayID = Self.screenUnderMouse().flatMap(Self.displayID(of:)) }
         }
         if wants, !isRunning { present() }
     }
 
+    private static func displayID(of screen: NSScreen) -> CGDirectDisplayID? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    }
+
+    private static func screen(withID id: CGDirectDisplayID) -> NSScreen? {
+        NSScreen.screens.first { displayID(of: $0) == id }
+    }
+
+    /// The screen under the mouse; the main screen and then the first one when the mouse is on none.
+    private static func screenUnderMouse() -> NSScreen? {
+        let screens = NSScreen.screens
+        let index = OverlayPlacement.screenIndex(containing: NSEvent.mouseLocation, frames: screens.map(\.frame))
+        return index.map { screens[$0] } ?? NSScreen.main ?? screens.first
+    }
+
     private func present() {
+        displayID = Self.screenUnderMouse().flatMap(Self.displayID(of:))
         isRunning = true
         lastDate = nil
         panel.alphaValue = 0
@@ -126,7 +166,8 @@ final class OverlayController {
     }
 
     private func frame(width: Double, offsetY: Double) -> NSRect {
-        let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? .zero
+        let screen = displayID.flatMap(Self.screen(withID:)) ?? NSScreen.main ?? NSScreen.screens.first
+        let visible = screen?.visibleFrame ?? .zero
         let width = max(48, width.rounded())
         return NSRect(
             x: (visible.midX - width / 2).rounded(), y: visible.minY + 24 - offsetY, width: width, height: 48)

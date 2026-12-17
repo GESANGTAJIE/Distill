@@ -144,7 +144,7 @@ public final class Delivery: TextDelivery {
         }
     }
 
-    private func copy(_ text: String) -> DeliveryStatus {
+    public func copy(_ text: String) -> DeliveryStatus {
         do {
             _ = try pasteboard.setText(text, transient: false)
             return .copied

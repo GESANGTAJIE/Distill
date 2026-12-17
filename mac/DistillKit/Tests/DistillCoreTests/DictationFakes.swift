@@ -120,8 +120,16 @@ actor Gate {
     var status = DeliveryStatus.sent
     var gate: Gate?
     private(set) var calls: [Call] = []
+    /// Texts handed to `copy` (N19: the user left, so nothing is pasted).
+    private(set) var copies: [String] = []
 
     init(log: EventLog) { self.log = log }
+
+    func copy(_ text: String) -> DeliveryStatus {
+        log.add("copy")
+        copies.append(text)
+        return .copied
+    }
 
     func frontmostApp() -> AppInfo? { app }
 
