@@ -7,20 +7,28 @@ struct MainView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            sidebar
+            if model.guide.isActive { GuideSteps(model: model) } else { sidebar }
             Group {
-                switch model.page {
-                case .home: Panel { HomeView(model: model) }
-                case .history: HistoryView(model: model)
-                case .dictionary: Panel { DictionaryView(model: model) }
-                case .modes: Panel { ModesView(model: model) }
-                case .settings: Panel { SettingsView(model: model) }
+                if model.guide.isActive {
+                    Panel { OnboardingView(model: model) }
+                } else {
+                    page
                 }
             }
             .padding(EdgeInsets(top: Space.s2, leading: 0, bottom: Space.s2, trailing: Space.s2))
         }
         .background(Palette.base)
         .ignoresSafeArea()
+    }
+
+    @ViewBuilder private var page: some View {
+        switch model.page {
+        case .home: Panel { HomeView(model: model) }
+        case .history: HistoryView(model: model)
+        case .dictionary: Panel { DictionaryView(model: model) }
+        case .modes: Panel { ModesView(model: model) }
+        case .settings: Panel { SettingsView(model: model) }
+        }
     }
 
     /// The top 44 pt belong to the window's three buttons.

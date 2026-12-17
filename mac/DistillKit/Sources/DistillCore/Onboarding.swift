@@ -24,6 +24,16 @@ public enum OnboardingStep: Int, Sendable, Equatable, CaseIterable, Comparable {
         }
     }
 
+    /// The short name in the step list beside the guide (the prototype's step list).
+    public var listTitle: String {
+        switch self {
+        case .microphone: "麦克风"
+        case .accessibility: "辅助功能"
+        case .model: "模型"
+        case .tryIt: "试一次"
+        }
+    }
+
     /// The last step ends the guide.
     public var continueTitle: String { self == .tryIt ? "开始使用" : "继续" }
 }
@@ -90,6 +100,17 @@ public struct OnboardingContent: Sendable, Equatable {
     public var showsLevelMeter = false
     public var showsMicrophonePicker = false
     public var canContinue = false
+
+    public init(
+        lines: [String] = [], button: String? = nil, showsLevelMeter: Bool = false, showsMicrophonePicker: Bool = false,
+        canContinue: Bool = false
+    ) {
+        self.lines = lines
+        self.button = button
+        self.showsLevelMeter = showsLevelMeter
+        self.showsMicrophonePicker = showsMicrophonePicker
+        self.canContinue = canContinue
+    }
 }
 
 public enum Onboarding {
@@ -148,6 +169,9 @@ public enum Onboarding {
         public var note: String?
         /// Failed because no address could be reached: the file addresses and "打开模型文件夹" are shown.
         public var showsManualHelp = false
+
+        /// The note says something went wrong (a failure or a file that cannot be used): it is drawn in the warning colour.
+        public var noteIsProblem: Bool { button == "重试" || button == "重新下载" }
     }
 
     /// Megabytes of 1,000,000 bytes, rounded.
@@ -155,8 +179,9 @@ public enum Onboarding {
 
     public static func speechModel(status: SpeechModelStatus, download: SpeechModelDownloadState, totalBytes: Int64) -> ModelRow {
         let total = megabytes(totalBytes)
-        // A model that was installed but cannot be loaded is not "installed".
-        let download = if case .unloadable = status, download == .installed { SpeechModelDownloadState.idle } else { download }
+        // Section 5: a download in progress is shown as a download; a failure only while the model cannot be used;
+        // "installed" never counts on its own, the model status says what is on disk.
+        let download = Self.shownDownload(status: status, download: download)
         switch download {
         case .downloading(let received, let size, let source):
             let fromMirror = source != SpeechModelSource.standard.first?.host
@@ -166,12 +191,10 @@ public enum Onboarding {
                 note: fromMirror ? "\(SpeechModelSource.standard[0].host) 连不上，改从 \(source) 下载" : nil)
         case .paused(let received, let size):
             return ModelRow(
-                status: "\(megabytes(received)) / \(megabytes(size)) MB", button: "继续",
+                status: "\(megabytes(received)) / \(megabytes(size)) MB", button: "接着下载",
                 progress: size > 0 ? Double(received) / Double(size) : 0)
         case .verifying:
             return ModelRow(status: "正在校验")
-        case .installed:
-            return ModelRow(status: "已安装")
         case .failed(.unreachable):
             return ModelRow(button: "重试", note: "下载不了：两个下载地址都连不上。检查网络或代理后再试", showsManualHelp: true)
         case .failed(.insufficientSpace(let missing)):
@@ -180,7 +203,7 @@ public enum Onboarding {
             return ModelRow(button: "重试", note: "下回来的文件和官方的不一致，已经删掉，没有装上")
         case .failed(.writeFailed(let reason)):
             return ModelRow(button: "重试", note: "写不进模型文件夹：\(reason)")
-        case .idle:
+        case .idle, .installed:
             break
         }
         switch status {
@@ -192,11 +215,22 @@ public enum Onboarding {
         }
     }
 
+    /// The download state that wins over the model status, or `.idle` when the status speaks.
+    private static func shownDownload(status: SpeechModelStatus, download: SpeechModelDownloadState) -> SpeechModelDownloadState {
+        switch download {
+        case .downloading, .paused, .verifying: return download
+        case .failed:
+            switch status {
+            case .missing, .mismatch, .unloadable: return download
+            case .ready, .checking: return .idle
+            }
+        case .idle, .installed: return .idle
+        }
+    }
+
     /// "继续" on the model step needs the speech model only.
     public static func canContinueFromModel(status: SpeechModelStatus, download: SpeechModelDownloadState) -> Bool {
-        if case .unloadable = status { return false }
-        if case .installed = download { return true }
-        return !download.isInProgress && !status.blocksRecording && status != .checking
+        !download.isInProgress && !status.blocksRecording && status != .checking
     }
 
     // MARK: Step 3, model service
@@ -211,14 +245,14 @@ public enum Onboarding {
     public static let ollamaPullSize = "在终端里粘贴运行，大约 5 GB"
     public static let withoutOllamaNote = "先不装也能用，说完会粘贴原话，不整理也不发送"
 
-    /// `model` is the name actually used. The remedies come from the problem list, so the commands exist once.
+    /// The remedies come from the problem list, so the commands exist once.
     public static func polish(
-        health: LLMHealth, install: OllamaInstall, backend: LLMBackend, baseURL: String, defaultMode: PolishMode, model: String
+        health: LLMHealth, install: OllamaInstall, backend: LLMBackend, baseURL: String, defaultMode: PolishMode
     ) -> PolishRow {
         if defaultMode == .raw { return PolishRow(status: "原话直出不需要大模型") }
         guard let problem = llmProblem(health, backend: backend, baseURL: baseURL, ollama: install) else {
             if health == .unknown { return PolishRow(status: "正在检查") }
-            return PolishRow(status: backend == .ollama ? "已在 Ollama 里找到 \(model)" : "已找到 \(model)")
+            return PolishRow(status: backend == .ollama ? "已在 Ollama 里找到" : "已找到")
         }
         if case .modelMissing = health {
             guard backend == .ollama else { return PolishRow(note: problem.message) }
@@ -248,4 +282,52 @@ public enum Onboarding {
         }
         return OnboardingContent(lines: lines, canContinue: hasText)
     }
+}
+
+/// Where the guide stands during one run of the app. `step` is nil while the guide is not on screen. Closing the window
+/// does not touch it, so opening the window again returns to the step that was left (N15).
+public struct OnboardingProgress: Sendable, Equatable {
+    public private(set) var step: OnboardingStep?
+    /// The microphone that was heard at some time since the guide was started; "继续" on step 1 stays available.
+    public private(set) var heardDevice: String?
+    /// When the accessibility button was pressed, on the clock the screen reads (`systemUptime`).
+    public private(set) var accessibilityPressedAt: TimeInterval?
+
+    public init() {}
+
+    public var isActive: Bool { step != nil }
+
+    /// Jumps to a step; what was heard or pressed so far stays.
+    public mutating func open(at step: OnboardingStep) { self.step = step }
+
+    /// "重新走一遍": from the first step, with nothing remembered.
+    public mutating func restart() {
+        self = OnboardingProgress()
+        step = .microphone
+    }
+
+    /// "开始使用" or "跳过": back to the main window.
+    public mutating func finish() { self = OnboardingProgress() }
+
+    public mutating func next() {
+        guard let step, let following = OnboardingStep(rawValue: step.rawValue + 1) else { return }
+        self.step = following
+    }
+
+    public mutating func back() {
+        guard let step, let before = OnboardingStep(rawValue: step.rawValue - 1) else { return }
+        self.step = before
+    }
+
+    /// The steps before the current one carry a check mark.
+    public func isDone(_ other: OnboardingStep) -> Bool { step.map { other < $0 } ?? false }
+
+    public mutating func noteMicrophoneTest(_ state: MicTestState) {
+        switch state {
+        case .listening(let device, true), .finished(let device, true): heardDevice = device
+        default: break
+        }
+    }
+
+    public mutating func noteAccessibilityButton(at time: TimeInterval) { accessibilityPressedAt = time }
 }

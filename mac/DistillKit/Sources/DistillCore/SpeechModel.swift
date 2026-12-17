@@ -36,6 +36,14 @@ public struct SpeechModelFile: Sendable, Equatable {
 
     public var name: String { (path as NSString).lastPathComponent }
 
+    /// A regular file of exactly the listed size. The hash of the bundled copy is checked by a test at build time.
+    public func hasRightSize(at url: URL) -> Bool {
+        guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), values.isRegularFile == true else {
+            return false
+        }
+        return values.fileSize.map(Int64.init) == size
+    }
+
     /// The two files that are downloaded (docs/design.md N16).
     public static let standard = [
         SpeechModelFile(
@@ -129,6 +137,20 @@ public struct SpeechModelFiles: Sendable {
         let results = manifest.map { quickCheck($0) }
         if results.contains(.missing) { return .missing }
         return results.contains(.needsVerification) ? .needsVerification : .trusted
+    }
+
+    /// Size and modification time of every manifest file; a missing file is part of the value. Two equal values mean
+    /// nothing in the folder changed, so a broken model does not have to be checked again.
+    public struct Fingerprint: Sendable, Equatable {
+        struct Entry: Sendable, Equatable {
+            var size: Int64
+            var modified: Double
+        }
+        fileprivate var entries: [Entry?]
+    }
+
+    public func fingerprint() -> Fingerprint {
+        Fingerprint(entries: manifest.map { file in attributes(url(for: file)).map { Fingerprint.Entry(size: $0.size, modified: $0.modified) } })
     }
 
     // MARK: Full check

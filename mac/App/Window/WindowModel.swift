@@ -26,6 +26,29 @@ struct WindowActions {
     var checkModel: () -> Void = {}
     /// The system's keyboard settings (the fn key needs a change there).
     var openKeyboardSettings: () -> Void = {}
+    /// The window came to the front: whatever may have been fixed by hand (the speech model files) is looked at again.
+    var windowCameToFront: () -> Void = {}
+}
+
+/// What only the first-run guide needs from outside. The defaults are an app where everything is ready.
+@MainActor struct OnboardingServices {
+    var microphone: () -> OnboardingMicrophone = { .granted }
+    var requestMicrophone: () async -> Void = {}
+    /// The system's prompt, then the accessibility page of System Settings.
+    var requestAccessibility: () -> Void = {}
+    var listenerRunning: () -> Bool = { true }
+    var speechModel: () -> SpeechModelStatus = { .ready }
+    var download: () -> SpeechModelDownloadState = { .idle }
+    var downloadSize: Int64 = SpeechModelFile.standard.reduce(0) { $0 + $1.size }
+    /// The argument says whether files that are already in place are downloaded again.
+    var startDownload: (Bool) -> Void = { _ in }
+    var pauseDownload: () -> Void = {}
+    var openModelFolder: () -> Void = {}
+    var llmHealth: () -> LLMHealth = { .available }
+    /// The guide is finished: remembered, so it does not open again at launch.
+    var complete: () -> Void = {}
+
+    static let none = OnboardingServices()
 }
 
 /// Where the settings page gets the audio devices from, and how it hears about a change.
@@ -111,6 +134,16 @@ final class WindowModel {
     private(set) var defaultDeviceID: UInt32?
     /// A shorter time for keeping recordings was just chosen: the page says when they are cleaned up.
     private(set) var retentionShortened = false
+    /// The first-run guide: while a step is set, it replaces the pages.
+    private(set) var guide = OnboardingProgress()
+    private(set) var microphonePermission = OnboardingMicrophone.granted
+    /// Read once a second on the accessibility step, with the time the 20-second line needs.
+    private(set) var listenerRunning = true
+    private(set) var clock: TimeInterval = ProcessInfo.processInfo.systemUptime
+    /// The box of the last step, here so it survives a closed window.
+    var practiceText = ""
+    /// Counts the requests to put the cursor back in the box of the last step.
+    private(set) var practiceFocusRequest = 0
 
     @ObservationIgnored private let services: HistoryServices?
     @ObservationIgnored private let historyFailure: String?
@@ -119,6 +152,9 @@ final class WindowModel {
     @ObservationIgnored private let apps: AppLookup
     @ObservationIgnored private let ownBundleID: String
     @ObservationIgnored private let settingsServices: SettingsServices
+    @ObservationIgnored private let onboarding: OnboardingServices
+    @ObservationIgnored private var guideTask: Task<Void, Never>?
+    @ObservationIgnored private var micRequest: Task<Void, Never>?
     /// Set by the window: the look it shows follows `ui.appearance`.
     @ObservationIgnored var appearanceChanged: () -> Void = {}
     @ObservationIgnored private var stopWatchingDevices: (() -> Void)?
@@ -129,7 +165,7 @@ final class WindowModel {
     init(
         settings: SettingsStore, services: HistoryServices?, historyFailure: String?, player: any RecordingPlayer,
         problems: @escaping () -> [Problem], actions: WindowActions, apps: AppLookup = .none, ownBundleID: String = "",
-        settingsServices: SettingsServices = .none
+        settingsServices: SettingsServices = .none, onboardingServices: OnboardingServices = .none
     ) {
         self.settings = settings
         self.services = services
@@ -140,6 +176,7 @@ final class WindowModel {
         self.apps = apps
         self.ownBundleID = ownBundleID
         self.settingsServices = settingsServices
+        onboarding = onboardingServices
         modelList = ModelList(lister: settingsServices.lister, settings: { settings.settings.llm }, interval: settingsServices.modelListInterval)
         micTest = MicTest(
             makeRecorder: settingsServices.makeMicrophone, isRecording: actions.isRecording,
@@ -163,12 +200,14 @@ final class WindowModel {
     func windowBecameCurrent() {
         guard isOpen else { return }
         actions.refreshSystem()
+        actions.windowCameToFront()
         refresh()
+        syncGuide()
     }
 
     /// True while the window is shut and nothing of the model is running.
     var isIdle: Bool {
-        !isOpen && refreshTask == nil && copyTask == nil && historyPage.isIdle && stopWatchingDevices == nil && modelList.isIdle && micTest.isIdle
+        !isOpen && refreshTask == nil && copyTask == nil && guideTask == nil && micRequest == nil && historyPage.isIdle && stopWatchingDevices == nil && modelList.isIdle && micTest.isIdle
     }
 
     func windowClosed() {
@@ -184,6 +223,7 @@ final class WindowModel {
         appCatalog = nil
         addAppNotice = nil
         leaveSettings()
+        stopGuide()
         historyPage.windowClosed()
         actions.windowClosed()
     }
@@ -211,6 +251,8 @@ final class WindowModel {
     // MARK: Pages
 
     func go(_ page: WindowPage) {
+        // The guide covers every page: an entry from outside (menu, overlay, find) leaves it for this run.
+        if guide.isActive { leaveGuide() }
         guard page != self.page else { return }
         if self.page == .settings { leaveSettings() }
         self.page = page
@@ -221,6 +263,7 @@ final class WindowModel {
 
     /// One way to a record, for the home page's lines and the overlay's button: no search, this record chosen.
     func open(recordID: Int64) {
+        if guide.isActive { leaveGuide() }
         if page == .settings { leaveSettings() }
         page = .history
         historyPage.open(recordID: recordID)
@@ -266,6 +309,208 @@ final class WindowModel {
             log.error("首页读取历史失败：\(error.localizedDescription, privacy: .public)")
             historyLoad = .failed(error.localizedDescription)
         }
+    }
+
+    // MARK: First-run guide
+
+    /// Shows the guide at a step. The step stays while the window is closed and opened again.
+    func openGuide(at step: OnboardingStep) {
+        leaveForGuide()
+        guide.open(at: step)
+        syncGuide()
+    }
+
+    /// The settings page's "重新走一遍".
+    func restartGuide() {
+        leaveForGuide()
+        guide.restart()
+        practiceText = ""
+        syncGuide()
+    }
+
+    private func leaveForGuide() {
+        if page == .settings { leaveSettings() }
+        page = .home
+        historyPage.stopPlayback()
+    }
+
+    func guideNext() {
+        guide.next()
+        syncGuide()
+    }
+
+    func guideBack() {
+        guide.back()
+        syncGuide()
+    }
+
+    /// "开始使用" or "跳过": the guide is remembered as done and the home page comes back.
+    func finishGuide() {
+        onboarding.complete()
+        leaveGuide()
+    }
+
+    /// Back to the main window without recording the guide as done: it opens again the next time it is asked for.
+    private func leaveGuide() {
+        guide.finish()
+        practiceText = ""
+        stopGuide()
+        page = .home
+        refresh()
+    }
+
+    /// What the current step shows. Everything is decided in DistillCore; this only gathers the inputs.
+    func guideContent(_ step: OnboardingStep) -> OnboardingContent {
+        switch step {
+        case .microphone:
+            return Onboarding.microphone(permission: microphonePermission, test: micTest.state, heardDevice: guide.heardDevice)
+        case .accessibility:
+            return Onboarding.accessibility(listenerRunning: listenerRunning, buttonPressedAt: guide.accessibilityPressedAt, now: clock)
+        case .model:
+            let status = onboarding.speechModel()
+            var content = OnboardingContent()
+            content.canContinue = Onboarding.canContinueFromModel(status: status, download: onboarding.download())
+            return content
+        case .tryIt:
+            let output = settings.settings.output
+            let trigger = settings.settings.hotkey
+            return Onboarding.tryIt(
+                triggerLabel: trigger.trigger.label, isToggle: trigger.mode == .toggle, defaultMode: output.mode,
+                organizingWillFail: onboarding.llmHealth() == .unreachable, hasText: !practiceText.isEmpty)
+        }
+    }
+
+    var speechModelRow: Onboarding.ModelRow {
+        Onboarding.speechModel(status: onboarding.speechModel(), download: onboarding.download(), totalBytes: onboarding.downloadSize)
+    }
+
+    var polishRow: Onboarding.PolishRow {
+        let llm = settings.settings.llm
+        return Onboarding.polish(
+            health: onboarding.llmHealth(), install: ollama, backend: llm.backend, baseURL: llm.baseUrl,
+            defaultMode: settings.settings.output.mode)
+    }
+
+    /// The model organizing really uses: the chosen one, or the one picked from the service's list.
+    var polishModelName: String {
+        let chosen = settings.settings.llm.model
+        if !chosen.isEmpty { return chosen }
+        if case .loaded(let names) = modelList.state, let picked = pickModel(names) { return picked }
+        return LLMPolisher.suggestedModel
+    }
+
+    /// The button of the speech model row: what it says decides what it does.
+    func pressSpeechModelButton(_ title: String) {
+        switch title {
+        case "暂停": onboarding.pauseDownload()
+        case "重新下载": onboarding.startDownload(true)
+        default: onboarding.startDownload(false)
+        }
+    }
+
+    func runPolishRow(_ row: Onboarding.PolishRow) {
+        guard let action = row.action else { return }
+        perform(action, flashing: Problem.Kind.llm.rawValue)
+    }
+
+    func openModelFolder() { onboarding.openModelFolder() }
+
+    func requestMicrophone() {
+        guard micRequest == nil else { return }
+        micRequest = Task {
+            await onboarding.requestMicrophone()
+            micRequest = nil
+            guard isOpen else { return }
+            microphonePermission = onboarding.microphone()
+            syncGuide()
+        }
+    }
+
+    func listenAgain() {
+        micTest.start()
+    }
+
+    func requestAccessibility(at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guide.noteAccessibilityButton(at: time)
+        onboarding.requestAccessibility()
+    }
+
+    /// The key on the page: the cursor goes back into the box first, so the words are pasted there (N10).
+    func pressTriggerInGuide() {
+        practiceFocusRequest += 1
+        actions.pressTrigger()
+    }
+
+    /// Starts what the current step needs and stops what the others left. Timers and the microphone exist only while
+    /// the window is open and their step is on screen.
+    private func syncGuide() {
+        guard isOpen, let step = guide.step else {
+            stopGuide()
+            return
+        }
+        guideTask?.cancel()
+        guideTask = nil
+        if step != .microphone { micTest.cancel() }
+        if step != .microphone { stopWatchingGuideDevices() }
+        if step != .model { modelList.stop() }
+        switch step {
+        case .microphone:
+            microphonePermission = onboarding.microphone()
+            readDevices()
+            if stopWatchingDevices == nil {
+                stopWatchingDevices = settingsServices.devices.watch { [weak self] in self?.readDevices() }
+            }
+            if microphonePermission == .granted, micTest.state == .idle { micTest.start() }
+            guideTask = Task {
+                // What was heard is remembered at once: the test ends after ten seconds.
+                while !Task.isCancelled {
+                    guide.noteMicrophoneTest(micTest.state)
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+            }
+        case .accessibility:
+            guideTick(every: .seconds(1)) { [self] in
+                listenerRunning = onboarding.listenerRunning()
+                clock = ProcessInfo.processInfo.systemUptime
+            }
+            listenerRunning = onboarding.listenerRunning()
+            clock = ProcessInfo.processInfo.systemUptime
+        case .model:
+            actions.checkModel()
+            modelList.load()
+            guideTick(every: .seconds(3)) { [self] in
+                actions.refreshSystem()
+                modelList.load()
+            }
+        case .tryIt:
+            actions.checkModel()
+            practiceFocusRequest += 1
+        }
+    }
+
+    private func guideTick(every interval: Duration, _ work: @escaping @MainActor () -> Void) {
+        guideTask = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled else { return }
+                work()
+            }
+        }
+    }
+
+    private func stopGuide() {
+        guideTask?.cancel()
+        guideTask = nil
+        micRequest?.cancel()
+        micRequest = nil
+        micTest.cancel()
+        stopWatchingGuideDevices()
+        modelList.stop()
+    }
+
+    private func stopWatchingGuideDevices() {
+        stopWatchingDevices?()
+        stopWatchingDevices = nil
     }
 
     // MARK: Settings page

@@ -15,17 +15,27 @@ import Testing
         #expect(problems { $0.llm = .unknown }.isEmpty)
     }
 
-    @Test func theOrderIsAccessibilityMicrophoneModelPythonLLMHistory() throws {
+    @Test func theOrderIsAccessibilityMicrophoneModelAppFilesPythonLLMHistory() throws {
         let all = problems {
             $0.historyProblem = "历史库打不开"
             $0.llm = .unreachable
             $0.pythonRunning = true
+            $0.appFilesBroken = true
             $0.speechModel = .missing
             $0.microphoneDenied = true
             $0.accessibilityGranted = false
         }
-        #expect(all.map(\.kind) == [.accessibility, .microphone, .speechModel, .pythonVersion, .llm, .history])
-        #expect(all.map(\.id) == Array(0..<6))
+        #expect(all.map(\.kind) == [.accessibility, .microphone, .speechModel, .appFiles, .pythonVersion, .llm, .history])
+        #expect(all.map(\.id) == Array(0..<7))
+    }
+
+    @Test func brokenAppFilesAreOneLineWithoutAButtonThatLightsTheDot() throws {
+        let found = try #require(problems { $0.appFilesBroken = true }.first)
+        #expect(found.kind == .appFiles)
+        #expect(found.text == "App 文件不完整，长段录音可能识别不好：请重新安装 Distill")
+        #expect(found.buttonTitle == nil && found.action == nil)
+        #expect(shouldShowMenuBarDot([found]))
+        #expect(problems { $0.appFilesBroken = false }.isEmpty)
     }
 
     @Test func permissionsOpenTheirSettings() throws {

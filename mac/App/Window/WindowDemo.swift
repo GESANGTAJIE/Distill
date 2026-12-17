@@ -49,6 +49,8 @@ private final class DemoMicrophone: MicRecorder {
     var peak: Float { level }
     var health = InputHealth.receiving
     private(set) var isOpen = false
+    /// The microphone cannot be opened (the guide's "麦克风打不开").
+    var failsToOpen = false
     var stats: InputStats {
         InputStats(deviceName: deviceName, transport: "builtIn", isSystemDefault: true, sampleRate: 16000, firstBufferDelay: 0.1, bufferCount: 0, reopenCount: 0)
     }
@@ -58,7 +60,10 @@ private final class DemoMicrophone: MicRecorder {
         self.deviceName = deviceName
     }
 
-    func start() async throws { isOpen = true }
+    func start() async throws {
+        if failsToOpen { throw MicrophoneError.unavailable }
+        isOpen = true
+    }
     func stop() -> Recording {
         isOpen = false
         return Recording(samples: [], sampleRate: 16000)
@@ -106,6 +111,8 @@ private final class DemoAudio {
     var devices = DemoAudio.devices
     var lister = DemoLister(answer: .success(DemoAudio.models))
     var modelListInterval = Duration.seconds(10)
+    var microphonesFail = false
+    var ollama = OllamaInstall.app
 
     var openMicrophones: Int { microphones.filter(\.isOpen).count }
 
@@ -120,9 +127,165 @@ private final class DemoAudio {
             lister: lister,
             makeMicrophone: {
                 let microphone = DemoMicrophone(level: self.level, deviceName: "MacBook Pro 麦克风")
+                microphone.failsToOpen = self.microphonesFail
                 self.microphones.append(microphone)
                 return microphone
-            }, ollama: { .app }, modelListInterval: modelListInterval)
+            }, ollama: { self.ollama }, modelListInterval: modelListInterval)
+    }
+}
+
+/// What the first-run guide reads from outside, made up: every state of the permissions, the speech model and the
+/// model service is set by hand, and nothing real is touched.
+@MainActor
+private final class DemoGuide {
+    var microphone = OnboardingMicrophone.granted
+    var listener = false
+    var speech = SpeechModelStatus.ready
+    var download = SpeechModelDownloadState.idle
+    var health = LLMHealth.available
+    private(set) var downloadStarts: [Bool] = []
+    private(set) var paused = 0
+    private(set) var completed = 0
+    private(set) var accessibilityRequests = 0
+    private(set) var folderOpened = 0
+
+    func services() -> OnboardingServices {
+        OnboardingServices(
+            microphone: { self.microphone }, requestMicrophone: {}, requestAccessibility: { self.accessibilityRequests += 1 },
+            listenerRunning: { self.listener }, speechModel: { self.speech }, download: { self.download },
+            startDownload: { self.downloadStarts.append($0) }, pauseDownload: { self.paused += 1 },
+            openModelFolder: { self.folderOpened += 1 }, llmHealth: { self.health }, complete: { self.completed += 1 })
+    }
+}
+
+/// One picture of the first-run guide: a step in one state.
+private struct GuideScene {
+    var slug: String
+    var step: OnboardingStep
+    var size = MainWindowController.defaultSize
+    var guide: @MainActor (DemoGuide) -> Void = { _ in }
+    var settings: (inout AppSettings) -> Void = { _ in }
+    var audio: @MainActor (DemoAudio) -> Void = { _ in }
+    /// What happens after the window is open (a button pressed, a test ended).
+    var prepare: @MainActor (WindowModel, DemoGuide) async -> Void = { _, _ in }
+    var wait = Duration.milliseconds(0)
+
+    private static let total = SpeechModelFile.standard.reduce(Int64(0)) { $0 + $1.size }
+
+    static var all: [GuideScene] { microphoneScenes + accessibilityScenes + speechScenes + polishScenes + tryItScenes + sizeScenes }
+
+    private static var microphoneScenes: [GuideScene] {
+        [
+            GuideScene(slug: "mic-not-asked", step: .microphone, guide: { $0.microphone = .notDetermined }),
+            GuideScene(slug: "mic-denied", step: .microphone, guide: { $0.microphone = .denied }),
+            GuideScene(slug: "mic-restricted", step: .microphone, guide: { $0.microphone = .restricted }),
+            GuideScene(slug: "mic-listening", step: .microphone, audio: { $0.level = 0 }, wait: .milliseconds(500)),
+            GuideScene(slug: "mic-heard", step: .microphone, wait: .milliseconds(700)),
+            GuideScene(
+                slug: "mic-heard-nothing", step: .microphone, audio: { $0.level = 0 },
+                prepare: { model, _ in
+                    try? await Task.sleep(for: .milliseconds(400))
+                    model.micTest.toggle()
+                }),
+            GuideScene(slug: "mic-cannot-open", step: .microphone, audio: { $0.microphonesFail = true }, wait: .milliseconds(500)),
+        ]
+    }
+
+    private static var accessibilityScenes: [GuideScene] {
+        [
+            GuideScene(slug: "access-off", step: .accessibility),
+            GuideScene(
+                slug: "access-off-after-20s", step: .accessibility,
+                prepare: { model, _ in
+                    model.requestAccessibility(at: ProcessInfo.processInfo.systemUptime - 25)
+                    // The page reads the clock once a second.
+                    try? await Task.sleep(for: .milliseconds(1300))
+                }),
+            GuideScene(slug: "access-on", step: .accessibility, guide: { $0.listener = true }, wait: .milliseconds(1300)),
+        ]
+    }
+
+    private static func speech(
+        _ slug: String, _ status: SpeechModelStatus, _ download: SpeechModelDownloadState = .idle
+    ) -> GuideScene {
+        GuideScene(slug: "speech-\(slug)", step: .model, guide: { $0.speech = status; $0.download = download })
+    }
+
+    private static var speechScenes: [GuideScene] {
+        [
+            speech("missing", .missing),
+            speech("checking", .checking),
+            speech("downloading", .missing, .downloading(received: 86_000_000, total: total, source: "huggingface.co")),
+            speech("downloading-mirror", .missing, .downloading(received: 86_000_000, total: total, source: "hf-mirror.com")),
+            speech("paused", .missing, .paused(received: 86_000_000, total: total)),
+            speech("verifying", .missing, .verifying),
+            speech("installed", .ready, .installed),
+            speech("unreachable", .missing, .failed(.unreachable)),
+            speech("no-space", .missing, .failed(.insufficientSpace(missingBytes: 320_000_000))),
+            speech("wrong-file", .missing, .failed(.mismatch)),
+            speech("write-failed", .missing, .failed(.writeFailed("没有写入权限"))),
+            speech("unloadable", .unloadable("demo")),
+            speech("mismatch", .mismatch),
+        ]
+    }
+
+    private static func polish(
+        _ slug: String, health: LLMHealth, install: OllamaInstall = .app, backend: LLMBackend = .ollama,
+        url: String = "http://127.0.0.1:11434", model: String = "qwen3:8b", mode: PolishMode = .pyramid
+    ) -> GuideScene {
+        GuideScene(
+            slug: "polish-\(slug)", step: .model, guide: { $0.speech = .ready; $0.download = .installed; $0.health = health },
+            settings: {
+                $0.llm.backend = backend
+                $0.llm.baseUrl = url
+                $0.llm.model = model
+                $0.output.mode = mode
+            }, audio: { $0.ollama = install })
+    }
+
+    private static var polishScenes: [GuideScene] {
+        let other = "http://192.168.1.20:1234"
+        return [
+            polish("checking", health: .unknown),
+            polish("found", health: .available),
+            polish("found-other-service", health: .available, backend: .openai, url: other, model: "qwen2.5-7b-instruct"),
+            polish("raw-mode", health: .unreachable, mode: .raw),
+            polish("no-ollama", health: .unreachable, install: .none),
+            polish("ollama-app", health: .unreachable, install: .app),
+            polish("ollama-homebrew", health: .unreachable, install: .homebrew),
+            polish("pull-recommended", health: .modelMissing("qwen3:8b")),
+            polish("pull-other", health: .modelMissing("qwen2.5:14b"), model: "qwen2.5:14b"),
+            polish("other-service-down", health: .unreachable, backend: .openai, url: other, model: "qwen2.5-7b-instruct"),
+            polish("other-service-no-model", health: .modelMissing("qwen2.5-7b-instruct"), backend: .openai, url: other, model: "qwen2.5-7b-instruct"),
+        ]
+    }
+
+    private static var tryItScenes: [GuideScene] {
+        return [
+            GuideScene(slug: "try-empty", step: .tryIt),
+            GuideScene(slug: "try-empty-hold", step: .tryIt, settings: { $0.hotkey.mode = .hold; $0.hotkey.trigger = .rightCommand }),
+            GuideScene(
+                slug: "try-with-text", step: .tryIt,
+                prepare: { model, _ in
+                    model.practiceText = "那个，明天下午三点的会议，嗯，我想把它改到四点半，因为产品那边还要再对一下数据，对，然后你帮我跟大家说一声。"
+                }),
+            GuideScene(slug: "try-model-off", step: .tryIt, guide: { $0.health = .unreachable }),
+            GuideScene(slug: "try-raw-mode", step: .tryIt, settings: { $0.output.mode = .raw }),
+        ]
+    }
+
+    /// The longest step at the default window and at the smallest: the buttons must stay inside.
+    private static var sizeScenes: [GuideScene] {
+        func longest(_ slug: String, _ size: NSSize) -> GuideScene {
+            GuideScene(
+                slug: slug, step: .model, size: size,
+                guide: { $0.speech = .missing; $0.download = .failed(.unreachable); $0.health = .unreachable },
+                audio: { $0.ollama = .none })
+        }
+        return [
+            longest("size-default-longest", MainWindowController.defaultSize),
+            longest("size-min-longest", MainWindowController.minimumSize),
+        ]
     }
 }
 
@@ -414,7 +577,7 @@ final class WindowDemoExport {
 
     /// How many pictures a complete run writes: every state in both appearances.
     static var pictureCount: Int {
-        (Scene.allCases.count + HistoryScene.allCases.count + PageScene.allCases.count + SettingsScene.allCases.count) * 2
+        (Scene.allCases.count + HistoryScene.allCases.count + PageScene.allCases.count + SettingsScene.allCases.count + GuideScene.all.count) * 2
     }
 
     private static func noActions(_ settings: SettingsStore, windowClosed: @escaping () -> Void = {}) -> WindowActions {
@@ -492,7 +655,69 @@ final class WindowDemoExport {
                 && f.minX == tooSmall.minX && f.maxY == tooSmall.maxY
         ))
         small.close()
-        return results + (await checkHistoryLifecycle())
+        return results + (await checkGuideLifecycle()) + (await checkHistoryLifecycle())
+    }
+
+    /// What the guide leaves running: the microphone only on step 1, the timers only while their step is on screen and the
+    /// window is open, and the place in the guide kept for the next opening.
+    private func checkGuideLifecycle() async -> [(name: String, passed: Bool)] {
+        var results: [(String, Bool)] = []
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        let audio = DemoAudio()
+        let guide = DemoGuide()
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: audio.services(),
+            onboardingServices: guide.services())
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        func settle(_ milliseconds: Int = 300) async { try? await Task.sleep(for: .milliseconds(milliseconds)) }
+
+        model.openGuide(at: .microphone)
+        controller.show()
+        await settle(500)
+        results.append(("引导第 1 步：窗口打开后开始听麦克风，并监听设备", audio.openMicrophones == 1 && audio.listening == 1))
+        model.guideNext()
+        await settle()
+        results.append(("引导：离开第 1 步，麦克风和设备监听都松开", audio.openMicrophones == 0 && audio.listening == 0))
+        results.append(("引导第 2 步：每秒刷新的定时器在跑", !model.isIdle))
+        model.guideNext()
+        await settle()
+        results.append(("引导第 3 步：按钮「下载」「重新下载」「暂停」各走各的", {
+            model.pressSpeechModelButton("下载")
+            model.pressSpeechModelButton("重试")
+            model.pressSpeechModelButton("接着下载")
+            model.pressSpeechModelButton("重新下载")
+            model.pressSpeechModelButton("暂停")
+            return guide.downloadStarts == [false, false, false, true] && guide.paused == 1
+        }()))
+        controller.close()
+        await settle(400)
+        results.append(("引导：关窗口后定时器、麦克风、设备监听全部停止", model.isIdle && audio.openMicrophones == 0 && audio.listening == 0))
+        results.append(("引导：关窗口后仍记得在第 3 步", model.guide.step == .model))
+        controller.show()
+        await settle()
+        results.append(("引导：再打开回到离开的那一步", model.guide.step == .model && !model.isIdle))
+        model.openGuide(at: .tryIt)
+        model.practiceText = "试试"
+        model.finishGuide()
+        await settle()
+        results.append(("引导：开始使用记为完成，回到首页，输入框清空", guide.completed == 1 && !model.guide.isActive && model.page == .home && model.practiceText.isEmpty))
+        results.append(("引导：结束后没有东西还在跑", audio.openMicrophones == 0 && audio.listening == 0))
+        model.openGuide(at: .accessibility)
+        await settle()
+        let completedBefore = guide.completed
+        model.go(.settings)
+        await settle()
+        results.append(("引导开着时从别处去设置页：离开引导、显示设置页、不记为完成", !model.guide.isActive && model.page == .settings && guide.completed == completedBefore && audio.openMicrophones == 0))
+        model.go(.settings)
+        await settle()
+        model.restartGuide()
+        await settle()
+        results.append(("设置页「重新走一遍」：从第 1 步开始，设置页的监听停掉，换成引导自己的", model.guide.step == .microphone && model.page == .home && audio.listening == 1))
+        controller.close()
+        await settle(400)
+        results.append(("引导重新开始后关窗口：全部停止", model.isIdle && audio.openMicrophones == 0 && audio.listening == 0))
+        return results
     }
 
     /// What the history page leaves running (a playing recording, a waiting search) and where the keyboard goes.
@@ -1207,6 +1432,12 @@ final class WindowDemoExport {
                 if await shoot(scene, appearance: appearance, file: file) { written += 1 }
             }
         }
+        for (index, scene) in GuideScene.all.enumerated() {
+            for (appearance, name) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
+                let file = String(format: "%02d-onboarding-step%d-%@-%@.png", index + 1, scene.step.rawValue + 1, scene.slug, name)
+                if await shoot(scene, appearance: appearance, file: file) { written += 1 }
+            }
+        }
         return written
     }
 
@@ -1366,6 +1597,32 @@ final class WindowDemoExport {
             Self.scrollToEnd(window)
             try? await Task.sleep(for: .milliseconds(400))
         }
+        return await save(window, controller: controller, as: file)
+    }
+
+    private func shoot(_ scene: GuideScene, appearance: NSAppearance.Name, file: String) async -> Bool {
+        let settings = SettingsStore(defaults: InMemoryDefaults(), configURL: nil)
+        settings.update { scene.settings(&$0) }
+        let guide = DemoGuide()
+        scene.guide(guide)
+        let audio = DemoAudio()
+        scene.audio(audio)
+        let model = WindowModel(
+            settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: { [] },
+            actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: audio.services(),
+            onboardingServices: guide.services())
+        model.openGuide(at: scene.step)
+        let controller = MainWindowController(model: model, autosaveName: nil)
+        controller.show()
+        guard let window = controller.window else { return false }
+        window.appearance = NSAppearance(named: appearance)
+        window.setContentSize(scene.size)
+        Self.placeAwayFromPointer(window)
+        await model.refresh()?.value
+        await scene.prepare(model, guide)
+        if scene.wait > .zero { try? await Task.sleep(for: scene.wait) }
+        // Layout, the first draw and the switch of appearance.
+        try? await Task.sleep(for: .milliseconds(700))
         return await save(window, controller: controller, as: file)
     }
 

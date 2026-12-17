@@ -133,9 +133,9 @@ import Testing
         let mirror = row(.missing, .downloading(received: 86_400_000, total: total, source: "hf-mirror.com"))
         #expect(mirror.note == "huggingface.co 连不上，改从 hf-mirror.com 下载")
         let paused = row(.missing, .paused(received: 86_400_000, total: total))
-        #expect(paused.status == "86 / 240 MB" && paused.button == "继续" && paused.progress != nil)
+        #expect(paused.status == "86 / 240 MB" && paused.button == "接着下载" && paused.progress != nil)
         #expect(row(.missing, .verifying) == Onboarding.ModelRow(status: "正在校验"))
-        #expect(row(.missing, .installed) == Onboarding.ModelRow(status: "已安装"))
+        #expect(row(.missing, .installed) == row(.missing))
     }
 
     @Test func theFailuresNameTheReasonAndOfferARetry() {
@@ -154,32 +154,56 @@ import Testing
         func can(_ status: SpeechModelStatus, _ download: SpeechModelDownloadState = .idle) -> Bool {
             Onboarding.canContinueFromModel(status: status, download: download)
         }
-        #expect(can(.ready) && can(.mismatch) && can(.missing, .installed))
+        #expect(can(.ready) && can(.mismatch) && can(.ready, .installed) && can(.ready, .failed(.unreachable)))
         #expect(!can(.missing) && !can(.checking) && !can(.unloadable("x")))
-        #expect(!can(.missing, .downloading(received: 1, total: 2, source: "huggingface.co")))
-        #expect(!can(.missing, .paused(received: 1, total: 2)) && !can(.missing, .verifying))
-        #expect(!can(.missing, .failed(.unreachable)))
+        #expect(!can(.missing, .installed) && !can(.checking, .installed) && !can(.unloadable("x"), .installed))
+        #expect(!can(.ready, .downloading(received: 1, total: 2, source: "huggingface.co")))
+        #expect(!can(.ready, .paused(received: 1, total: 2)) && !can(.ready, .verifying))
     }
 
-    @Test func anUnloadableModelBeatsInstalledButInstalledBeatsMissingAndChecking() {
-        #expect(row(.unloadable("x"), .installed) == Onboarding.ModelRow(button: "重新下载", note: "模型文件无法加载，可能已损坏"))
-        #expect(!Onboarding.canContinueFromModel(status: .unloadable("x"), download: .installed))
-        #expect(row(.missing, .installed).status == "已安装" && row(.checking, .installed).status == "已安装")
-        #expect(Onboarding.canContinueFromModel(status: .missing, download: .installed))
-        #expect(Onboarding.canContinueFromModel(status: .checking, download: .installed))
+    /// Section 5: every model status against every download state. A download in progress is shown as a download, a
+    /// failure only while the model cannot be used, "installed" and "idle" never speak.
+    @Test func everyStatusAgainstEveryDownloadState() {
+        let statuses: [(String, SpeechModelStatus)] = [
+            ("missing", .missing), ("checking", .checking), ("ready", .ready), ("mismatch", .mismatch), ("unloadable", .unloadable("x")),
+        ]
+        let downloads: [(String, SpeechModelDownloadState)] = [
+            ("idle", .idle), ("downloading", .downloading(received: 1, total: 2, source: "huggingface.co")),
+            ("paused", .paused(received: 1, total: 2)), ("verifying", .verifying), ("installed", .installed),
+            ("failed", .failed(.unreachable)),
+        ]
+        for (statusName, status) in statuses {
+            let alone = row(status, .idle)
+            for (downloadName, download) in downloads {
+                let shown = row(status, download)
+                let failedShows = ["missing", "mismatch", "unloadable"].contains(statusName)
+                let downloadWins = ["downloading", "paused", "verifying"].contains(downloadName) || (downloadName == "failed" && failedShows)
+                let label = "\(statusName) + \(downloadName)"
+                if downloadWins {
+                    #expect(shown != alone, Comment(rawValue: label))
+                } else {
+                    #expect(shown == alone, Comment(rawValue: label))
+                }
+                let inProgress = ["downloading", "paused", "verifying"].contains(downloadName)
+                let blocked = ["missing", "unloadable", "checking"].contains(statusName)
+                #expect(
+                    Onboarding.canContinueFromModel(status: status, download: download) == (!inProgress && !blocked),
+                    Comment(rawValue: label))
+            }
+        }
     }
 
     // MARK: Step 3, polishing
 
     private func polish(
         _ health: LLMHealth, install: OllamaInstall = .none, backend: LLMBackend = .ollama,
-        url: String = "http://127.0.0.1:11434", mode: PolishMode = .pyramid, model: String = "qwen3:8b"
+        url: String = "http://127.0.0.1:11434", mode: PolishMode = .pyramid
     ) -> Onboarding.PolishRow {
-        Onboarding.polish(health: health, install: install, backend: backend, baseURL: url, defaultMode: mode, model: model)
+        Onboarding.polish(health: health, install: install, backend: backend, baseURL: url, defaultMode: mode)
     }
 
     @Test func thePolishRowInEveryState() {
-        #expect(polish(.available) == Onboarding.PolishRow(status: "已在 Ollama 里找到 qwen3:8b"))
+        #expect(polish(.available) == Onboarding.PolishRow(status: "已在 Ollama 里找到"))
         #expect(polish(.unreachable, mode: .raw) == Onboarding.PolishRow(status: "原话直出不需要大模型"))
         #expect(polish(.unknown) == Onboarding.PolishRow(status: "正在检查"))
 
@@ -208,7 +232,7 @@ import Testing
         #expect(other == Onboarding.PolishRow(note: "连不上 http://127.0.0.1:1234，请先启动它"))
         let remote = polish(.unreachable, install: .homebrew, url: "http://example.com:11434")
         #expect(remote.note == "连不上 http://example.com:11434，请先启动它" && remote.button == nil)
-        #expect(polish(.available, backend: .openai, model: "m").status == "已找到 m")
+        #expect(polish(.available, backend: .openai).status == "已找到")
         #expect(polish(.modelMissing("m"), backend: .openai, url: "http://x:1").button == nil)
     }
 
@@ -235,5 +259,83 @@ import Testing
         let raw = Onboarding.tryIt(triggerLabel: "右⌥", isToggle: false, defaultMode: .raw, organizingWillFail: true, hasText: false)
         #expect(raw.lines == ["按 右⌥ 开始，松开结束", "现在是原话直出，不经过整理"])
         #expect(Onboarding.tryPlaceholder == "整理好的话会出现在这里")
+    }
+}
+
+@Suite struct OnboardingProgressTests {
+    @Test func startsHiddenAndWalksThroughTheFourSteps() {
+        var progress = OnboardingProgress()
+        #expect(progress.step == nil && !progress.isActive)
+        progress.restart()
+        #expect(progress.step == .microphone)
+        progress.next(); progress.next(); progress.next()
+        #expect(progress.step == .tryIt)
+        progress.next()
+        #expect(progress.step == .tryIt)
+        progress.back()
+        #expect(progress.step == .model)
+        progress.back(); progress.back(); progress.back()
+        #expect(progress.step == .microphone)
+    }
+
+    @Test func stepsBeforeTheCurrentOneAreChecked() {
+        var progress = OnboardingProgress()
+        #expect(OnboardingStep.allCases.allSatisfy { !progress.isDone($0) })
+        progress.open(at: .model)
+        #expect(progress.isDone(.microphone) && progress.isDone(.accessibility) && !progress.isDone(.model) && !progress.isDone(.tryIt))
+    }
+
+    @Test func openingAtAStepKeepsWhatWasHeardAndPressed() {
+        var progress = OnboardingProgress()
+        progress.restart()
+        progress.noteMicrophoneTest(.listening(device: "内置麦克风", heard: true))
+        progress.noteAccessibilityButton(at: 12)
+        progress.open(at: .model)
+        #expect(progress.step == .model && progress.heardDevice == "内置麦克风" && progress.accessibilityPressedAt == 12)
+    }
+
+    @Test func restartAndFinishForgetEverything() {
+        var progress = OnboardingProgress()
+        progress.restart()
+        progress.noteMicrophoneTest(.finished(device: "A", heard: true))
+        progress.noteAccessibilityButton(at: 1)
+        progress.restart()
+        #expect(progress.step == .microphone && progress.heardDevice == nil && progress.accessibilityPressedAt == nil)
+        progress.noteMicrophoneTest(.listening(device: "A", heard: true))
+        progress.finish()
+        #expect(progress == OnboardingProgress())
+    }
+
+    @Test func onlyAHeardTestRemembersTheDevice() {
+        var progress = OnboardingProgress()
+        for state in [MicTestState.idle, .opening, .listening(device: "A", heard: false), .finished(device: "A", heard: false), .failed(.unavailable)] {
+            progress.noteMicrophoneTest(state)
+        }
+        #expect(progress.heardDevice == nil)
+        progress.noteMicrophoneTest(.finished(device: "A", heard: true))
+        #expect(progress.heardDevice == "A")
+        // Later silence does not take it back.
+        progress.noteMicrophoneTest(.finished(device: "B", heard: false))
+        #expect(progress.heardDevice == "A")
+    }
+}
+
+@Suite struct OnboardingListTests {
+    @Test func theStepListUsesTheShortNames() {
+        #expect(OnboardingStep.allCases.map(\.listTitle) == ["麦克风", "辅助功能", "模型", "试一次"])
+    }
+
+    @Test func aNoteIsAProblemOnlyWhenTheRowOffersARetry() {
+        let total: Int64 = 240_000_000
+        func row(_ status: SpeechModelStatus, _ download: SpeechModelDownloadState) -> Onboarding.ModelRow {
+            Onboarding.speechModel(status: status, download: download, totalBytes: total)
+        }
+        #expect(row(.missing, .failed(.unreachable)).noteIsProblem)
+        #expect(row(.missing, .failed(.mismatch)).noteIsProblem)
+        #expect(row(.unloadable("x"), .idle).noteIsProblem)
+        #expect(row(.mismatch, .idle).noteIsProblem)
+        #expect(!row(.missing, .idle).noteIsProblem)
+        #expect(!row(.missing, .downloading(received: 1, total: total, source: "hf-mirror.com")).noteIsProblem)
+        #expect(!row(.ready, .installed).noteIsProblem)
     }
 }

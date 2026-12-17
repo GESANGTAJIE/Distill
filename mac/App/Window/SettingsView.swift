@@ -147,10 +147,12 @@ struct SettingsView: View {
                         selection: Binding(get: { settings.ui.appearance }, set: { model.setAppearance($0) }))
                 }
                 SettingsRow(
-                    title: "在程序坞显示", caption: settings.ui.showInDock ? nil : "关掉后，从菜单栏图标打开，或在「应用程序」里再打开一次",
-                    isLast: true
+                    title: "在程序坞显示", caption: settings.ui.showInDock ? nil : "关掉后，从菜单栏图标打开，或在「应用程序」里再打开一次"
                 ) {
                     switchControl("在程序坞显示", isOn: Binding(get: { settings.ui.showInDock }, set: { model.setShowInDock($0) }))
+                }
+                SettingsRow(title: "首次引导", isLast: true) {
+                    Button("重新走一遍") { model.restartGuide() }.buttonStyle(QuietButtonStyle())
                 }
             }
         }

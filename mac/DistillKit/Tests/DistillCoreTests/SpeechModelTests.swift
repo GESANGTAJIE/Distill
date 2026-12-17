@@ -41,6 +41,27 @@ struct FakeModels {
 }
 
 @Suite struct SpeechModelTests {
+    @Test func theFingerprintChangesWithSizeTimeAndPresenceOnly() throws {
+        let models = FakeModels()
+        defer { models.remove() }
+        let files = models.files
+        let empty = files.fingerprint()
+        try models.placeBoth()
+        let placed = files.fingerprint()
+        #expect(placed != empty)
+        #expect(files.fingerprint() == placed)
+        let url = files.url(for: models.manifest[1])
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: url.path)
+        let touched = files.fingerprint()
+        #expect(touched != placed)
+        try Data("longer tokens file\n".utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: url.path)
+        #expect(files.fingerprint() != touched)
+        try FileManager.default.removeItem(at: url)
+        #expect(files.fingerprint() != touched)
+        #expect(SpeechModelFiles(directory: models.directory.appendingPathComponent("none"), manifest: models.manifest).fingerprint() == empty)
+    }
+
     @Test func theManifestHoldsTheTwoOfficialFilesAndTheBundledVAD() {
         let files = SpeechModelFile.standard
         #expect(files.map(\.path) == ["sensevoice/model.int8.onnx", "sensevoice/tokens.txt"])
@@ -129,5 +150,18 @@ struct FakeModels {
         #expect(SpeechModelStatus.missing.blocksRecording && SpeechModelStatus.unloadable("x").blocksRecording)
         #expect(!SpeechModelStatus.checking.blocksRecording && !SpeechModelStatus.ready.blocksRecording)
         #expect(!SpeechModelStatus.mismatch.blocksRecording)
+    }
+}
+
+@Suite struct BundledFileSizeTests {
+    @Test func onlyARegularFileOfTheListedSizePasses() throws {
+        let fake = FakeModels()
+        defer { fake.remove() }
+        try fake.placeBoth()
+        let file = fake.manifest[1]
+        #expect(file.hasRightSize(at: fake.directory.appendingPathComponent(file.path)))
+        #expect(!file.hasRightSize(at: fake.directory.appendingPathComponent("sensevoice/model.int8.onnx")))
+        #expect(!file.hasRightSize(at: fake.directory.appendingPathComponent("absent.bin")))
+        #expect(!file.hasRightSize(at: fake.directory))
     }
 }

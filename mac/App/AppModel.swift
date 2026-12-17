@@ -25,6 +25,30 @@ private struct UnavailableHistory: HistorySink {
     func update(_ record: HistoryRecord) async throws { throw Failure() }
 }
 
+extension MicrophoneStatus {
+    var onboarding: OnboardingMicrophone {
+        switch self {
+        case .notDetermined: .notDetermined
+        case .authorized: .granted
+        case .denied: .denied
+        case .restricted: .restricted
+        }
+    }
+}
+
+extension SpeechModelStatus {
+    /// For the log: the state, never the reason text.
+    var diagnosticName: String {
+        switch self {
+        case .missing: "missing"
+        case .checking: "checking"
+        case .ready: "ready"
+        case .mismatch: "mismatch"
+        case .unloadable: "unloadable"
+        }
+    }
+}
+
 /// Owns everything that has to live as long as the process: settings, history, the model, the microphone, the
 /// hotkey and the overlay. The menu and the overlay only read from it.
 @MainActor @Observable
@@ -35,6 +59,8 @@ final class AppModel {
 
     private(set) var accessibilityGranted = false
     private(set) var speechModel = SpeechModelStatus.checking
+    /// Owned here, so closing the window does not stop a download (N16).
+    let speechDownloader: SpeechModelDownloader
     private(set) var historyProblem: String?
     private(set) var pythonRunning = false
     private(set) var microphoneDenied = false
@@ -49,7 +75,7 @@ final class AppModel {
         return menuProblems(
             ProblemInputs(
                 accessibilityGranted: accessibilityGranted, microphoneDenied: microphoneDenied, speechModel: speechModel,
-                pythonRunning: pythonRunning, llm: dictation.llmHealth, backend: llm.backend, baseURL: llm.baseUrl,
+                speechModelDownloading: speechDownloader.state.isInProgress, appFilesBroken: appFilesBroken, pythonRunning: pythonRunning, llm: dictation.llmHealth, backend: llm.backend, baseURL: llm.baseUrl,
                 ollama: ollama, historyProblem: historyProblem, settingsUnreadable: !settings.unreadableSections.isEmpty,
                 notificationsDenied: notificationsDenied))
     }
@@ -69,13 +95,32 @@ final class AppModel {
     /// Decides when old recordings are deleted (N14); built last, because it calls back into this model.
     @ObservationIgnored private var pruner: AudioPruner?
     @ObservationIgnored private let speechFiles: SpeechModelFiles
+    @ObservationIgnored private let onboardingFlag = OnboardingFlag(defaults: .standard)
+    /// The voice-detection file inside the app is missing or the wrong size: shown in the problem list, never blocks.
+    @ObservationIgnored private let appFilesBroken: Bool
+    /// Set at launch when the guide has to open; the window picks it up when it is first made.
+    @ObservationIgnored private var launchGuideStep: OnboardingStep?
+    /// Every speech model check takes the next number; only the newest one may write its result.
+    @ObservationIgnored private var speechCheckGeneration = 0
+    /// The files as they were when the last check began: a broken model is not checked again while they are the same.
+    @ObservationIgnored private var speechFingerprint: SpeechModelFiles.Fingerprint?
+    /// N15 is decided again once, when the first check of this run has its final answer.
+    @ObservationIgnored private var launchDecisionPending = true
+    @ObservationIgnored private var recoveredThisRun = false
+    @ObservationIgnored private var lastDownloadState = SpeechModelDownloadState.idle
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
     @ObservationIgnored private var historyFailure: String?
     @ObservationIgnored private var mainWindow: MainWindowController?
 
     init() {
+        // The debug build is a new user: it reads nothing of the installed app's settings, history or models.
+        #if DEBUG
+        let folder = "Distill-Debug"
+        #else
+        let folder = "Distill"
+        #endif
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Distill", isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true)
         dataDirectory = directory
         let settings = SettingsStore(defaults: .standard, configURL: directory.appendingPathComponent("config.toml"))
         self.settings = settings
@@ -94,12 +139,15 @@ final class AppModel {
         }
 
         let models = directory.appendingPathComponent("models", isDirectory: true)
+        let bundledVAD = Bundle.main.url(forResource: "silero_vad", withExtension: "onnx")
+        appFilesBroken = !(bundledVAD.map { SpeechModelFile.bundledVAD.hasRightSize(at: $0) } ?? false)
         var speech = SpeechConfig(
             modelDir: models.appendingPathComponent("sensevoice", isDirectory: true),
-            vadModel: models.appendingPathComponent("silero_vad.onnx"))
+            vadModel: appFilesBroken ? nil : bundledVAD)
         speech.language = settings.settings.stt.language.rawValue
         speech.numThreads = settings.settings.stt.numThreads
         speechFiles = SpeechModelFiles(directory: models)
+        speechDownloader = SpeechModelDownloader(files: speechFiles)
         transcriber = SenseVoiceTranscriber(config: speech)
 
         var sounds: [FeedbackSound: URL] = [:]
@@ -155,8 +203,28 @@ final class AppModel {
     }
 
     func start() {
-        if !hotkey.start() {
-            _ = SystemChecks.isAccessibilityTrusted(prompt: true)
+        // 1. The listener, without the system's prompt: the guide's step 2 asks for it when the guide opens.
+        let listening = hotkey.start()
+        // 2. The files only; the check and the loading run in the background below.
+        let quick = speechFiles.quickCheck()
+        speechModel = quick == .missing ? .missing : quick == .trusted ? .ready : .checking
+        // 3. N15.
+        let readiness = OnboardingReadiness(
+            microphone: SystemChecks.microphoneStatus().onboarding, listenerRunning: listening, speechModel: speechModel)
+        let completed = onboardingFlag.isCompleted
+        let decision = readiness.launch(completed: completed)
+        log.info(
+            "引导判断：已完成=\(completed, privacy: .public) 麦克风=\(String(describing: readiness.microphone), privacy: .public) 监听=\(listening, privacy: .public) 语音模型=\(self.speechModel.diagnosticName, privacy: .public) → \(String(describing: decision), privacy: .public)"
+        )
+        // 4.
+        switch decision {
+        case .completeWithoutOpening: onboardingFlag.isCompleted = true
+        case .open(let step): launchGuideStep = step
+        case .dontOpen: break
+        }
+        // 5. Two system windows at once would hide each other.
+        if !listening {
+            if launchGuideStep == nil { _ = SystemChecks.isAccessibilityTrusted(prompt: true) }
             hotkey.startWhenPermitted()
         }
         Task {
@@ -168,7 +236,8 @@ final class AppModel {
             await refreshNotificationStatus()
         }
         dictation.refreshLLMHealth()
-        loadSpeechModel()
+        checkSpeechModel(reload: false)
+        watchDownload()
         pruner?.launch()
         watchPython()
         watchPhase()
@@ -193,36 +262,102 @@ final class AppModel {
 
     // MARK: Start-up work
 
-    /// Checks the speech model files, then loads them. Recording is refused while the files are missing or cannot be
-    /// loaded (N17); a mismatch only shows in the problem list.
-    private func loadSpeechModel() {
+    /// Checks the speech model files and loads them. Recording is refused while the files are missing or cannot be
+    /// loaded (N17); a mismatch only shows in the problem list. `reload` throws away a model that is already loaded:
+    /// the files may have changed (a download, a file put there by hand, one deleted in Finder). `afterInstall` is the
+    /// downloader's own finish: the files were verified there, so they are only loaded. This is the only place that
+    /// writes `speechModel` after launch.
+    private func checkSpeechModel(reload: Bool, afterInstall: Bool = false) {
+        guard afterInstall || !speechDownloader.state.isInProgress else { return }
+        speechCheckGeneration += 1
+        let generation = speechCheckGeneration
         let files = speechFiles
-        switch files.quickCheck() {
-        case .missing:
-            speechModel = .missing
+        let fingerprint = files.fingerprint()
+        let quick: SpeechModelFiles.QuickCheck = afterInstall ? .trusted : files.quickCheck()
+        if quick == .missing {
+            finishSpeechCheck(.missing, generation: generation, fingerprint: fingerprint)
             return
-        case .trusted:
-            speechModel = .ready
-        case .needsVerification:
-            speechModel = .checking
         }
+        if afterInstall || (quick == .needsVerification && !isUnloadable) { speechModel = .checking }
         Task {
-            if speechModel == .checking { speechModel = await files.verify() }
-            do {
-                try await transcriber.load()
-            } catch {
-                log.error("语音模型加载失败：\(error.localizedDescription, privacy: .public)")
-                speechModel = .unloadable(error.localizedDescription)
-                return
+            var status = SpeechModelStatus.ready
+            if quick == .needsVerification { status = await files.verify() }
+            if status != .missing {
+                do {
+                    if reload { try await transcriber.reload() } else { try await transcriber.load() }
+                } catch {
+                    log.error("语音模型加载失败：\(error.localizedDescription, privacy: .public)")
+                    status = .unloadable(error.localizedDescription)
+                }
             }
-            recoverInterruptedRecordings()
+            finishSpeechCheck(status, generation: generation, fingerprint: fingerprint)
         }
+    }
+
+    private func finishSpeechCheck(_ status: SpeechModelStatus, generation: Int, fingerprint: SpeechModelFiles.Fingerprint) {
+        guard generation == speechCheckGeneration else { return }
+        speechModel = status
+        speechFingerprint = fingerprint
+        if launchDecisionPending {
+            launchDecisionPending = false
+            decideGuideAgain(after: status)
+        }
+        if !status.blocksRecording { recoverInterruptedRecordings() }
+    }
+
+    /// N15 once more with the final answer: the first decision was made on the quick check, which cannot tell that a
+    /// model fails to load.
+    private func decideGuideAgain(after status: SpeechModelStatus) {
+        guard status.blocksRecording, launchGuideStep == nil, mainWindow?.model.guide.isActive != true else { return }
+        let readiness = OnboardingReadiness(
+            microphone: SystemChecks.microphoneStatus().onboarding, listenerRunning: hotkey.isRunning, speechModel: status)
+        let decision = readiness.launch(completed: onboardingFlag.isCompleted)
+        log.info(
+            "引导判断（检查结束）：已完成=\(self.onboardingFlag.isCompleted, privacy: .public) 语音模型=\(status.diagnosticName, privacy: .public) → \(String(describing: decision), privacy: .public)"
+        )
+        if case .open(let step) = decision { openGuide(at: step) }
+    }
+
+    private var isUnloadable: Bool {
+        if case .unloadable = speechModel { return true }
+        return false
+    }
+
+    /// The window came to the front: files that were missing, wrong or unloadable may have been fixed by hand. A
+    /// mismatch or a failed load costs a hash of 240 MB and a reload, so it is only looked at again when the files changed.
+    private func recheckSpeechModelIfBroken() {
+        switch speechModel {
+        case .missing: checkSpeechModel(reload: true)
+        case .mismatch, .unloadable:
+            if speechFiles.fingerprint() != speechFingerprint { checkSpeechModel(reload: true) }
+        case .checking, .ready: break
+        }
+    }
+
+    /// A finished download: the new files are loaded at once, without a restart (N16).
+    private func watchDownload() {
+        withObservationTracking {
+            _ = speechDownloader.state
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.downloadChanged()
+                self?.watchDownload()
+            }
+        }
+    }
+
+    private func downloadChanged() {
+        let state = speechDownloader.state
+        defer { lastDownloadState = state }
+        guard state == .installed, lastDownloadState != .installed else { return }
+        checkSpeechModel(reload: true, afterInstall: true)
     }
 
     /// Once per launch, after the model is loaded and only if the history opened. Recognition queues behind
     /// whatever the user dictates meanwhile.
     private func recoverInterruptedRecordings() {
-        guard let history else { return }
+        guard let history, !recoveredThisRun else { return }
+        recoveredThisRun = true
         let recovery = Recovery(history: history, journal: journal, pipeline: pipeline, diagnostics: diagnostics)
         let current = settings.settings
         Task {
@@ -405,7 +540,8 @@ final class AppModel {
                     },
                     isRecording: { [unowned self] in dictation.phase == .starting || dictation.phase == .recording },
                     checkModel: { [unowned self] in dictation.refreshLLMHealth() },
-                    openKeyboardSettings: { SystemChecks.openSettings(.keyboard) }),
+                    openKeyboardSettings: { SystemChecks.openSettings(.keyboard) },
+                    windowCameToFront: { [unowned self] in recheckSpeechModelIfBroken() }),
                 apps: InstalledApps.lookup, ownBundleID: Bundle.main.bundleIdentifier ?? "",
                 settingsServices: SettingsServices(
                     devices: DeviceSource(
@@ -417,12 +553,38 @@ final class AppModel {
                     lister: ServiceModelLister(),
                     // The test has a microphone of its own: the one for dictation is never touched.
                     makeMicrophone: { [settings = self.settings] in Microphone(deviceSetting: { settings.settings.audio.inputDevice }) },
-                    ollama: { [unowned self] in ollama }))
+                    ollama: { [unowned self] in ollama }),
+                onboardingServices: OnboardingServices(
+                    microphone: { SystemChecks.microphoneStatus().onboarding },
+                    requestMicrophone: { _ = await SystemChecks.requestMicrophone() },
+                    // The prompt makes the system list Distill; the settings page is opened for the switch.
+                    requestAccessibility: {
+                        _ = SystemChecks.isAccessibilityTrusted(prompt: true)
+                        SystemChecks.openSettings(.accessibility)
+                    },
+                    listenerRunning: { [unowned self] in hotkey.isRunning },
+                    speechModel: { [unowned self] in speechModel },
+                    download: { [unowned self] in speechDownloader.state },
+                    downloadSize: speechFiles.totalSize,
+                    startDownload: { [unowned self] in speechDownloader.start(replacingExisting: $0) },
+                    pauseDownload: { [unowned self] in speechDownloader.pause() },
+                    openModelFolder: { [unowned self] in openModelFolder() },
+                    llmHealth: { [unowned self] in dictation.llmHealth },
+                    complete: { [unowned self] in onboardingFlag.isCompleted = true }))
             mainWindow = MainWindowController(model: model)
             mainWindow?.onExitFullScreen = { [weak self] in self?.applyDockIcon() }
         }
+        if let step = launchGuideStep {
+            launchGuideStep = nil
+            mainWindow?.model.openGuide(at: step)
+        }
         mainWindow?.show()
         return mainWindow?.model
+    }
+
+    /// The guide at one step: "去下载" and the first launch.
+    func openGuide(at step: OnboardingStep) {
+        openMainWindow()?.openGuide(at: step)
     }
 
     /// The history page on this record: from the overlay's "查看" button.
@@ -456,6 +618,18 @@ final class AppModel {
         dictation.handle(.triggerUp, at: now + 0.01)
     }
 
+    /// Opens `models/` in Finder; the folder is made first, so the button works before anything was downloaded.
+    private func openModelFolder() {
+        let folder = speechFiles.directory
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            log.error("模型文件夹建不了：\(error.localizedDescription, privacy: .public)")
+            return
+        }
+        NSWorkspace.shared.open(folder)
+    }
+
     func openDataFolder() {
         NSWorkspace.shared.open(dataDirectory)
     }
@@ -468,8 +642,7 @@ final class AppModel {
         case .copy(let text): copy(text)
         case .openOllamaApp: NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Ollama.app"))
         case .openOllamaWebsite: NSWorkspace.shared.open(URL(string: "https://ollama.com/download")!)
-        // Batch B routes this to the guide's model step.
-        case .openSpeechModelStep: openMainWindow()
+        case .openSpeechModelStep: openGuide(at: .model)
         case .openSettingsPage: openMainWindow()?.go(.settings)
         }
     }
@@ -485,7 +658,8 @@ final class AppModel {
                 DiagnosticsReport.text(
                     appVersion: info?["CFBundleShortVersionString"] as? String ?? "?", build: info?["CFBundleVersion"] as? String ?? "?",
                     osVersion: ProcessInfo.processInfo.operatingSystemVersionString, problems: problems,
-                    llm: dictation.llmHealth, records: records))
+                    llm: dictation.llmHealth, records: records,
+                    speechModelDownloadFailure: speechDownloader.lastFailure))
         }
     }
 

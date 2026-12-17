@@ -237,3 +237,23 @@ def test_native_app_sounds_match_design_sounds():
         if not (bundled / n).is_file() or (bundled / n).read_bytes() != (design / n).read_bytes()
     ]
     assert not bad, "\n".join(bad)
+
+
+def test_bundled_vad_matches_the_manifest_and_has_its_licence():
+    # silero_vad.onnx ships inside the app; its size and hash are read from the Swift source, not repeated here
+    import hashlib
+
+    source = (ROOT / "mac" / "DistillKit" / "Sources" / "DistillCore" / "SpeechModel.swift").read_text(encoding="utf-8")
+    m = re.search(
+        r'bundledVAD\s*=\s*SpeechModelFile\(\s*path:\s*"([^"]+)",\s*size:\s*([\d_]+),\s*sha256:\s*"([0-9a-f]{64})"', source
+    )
+    assert m, "SpeechModel.swift 里找不到 bundledVAD 的清单"
+    path, size, sha = m.group(1), int(m.group(2).replace("_", "")), m.group(3)
+    resources = ROOT / "mac" / "App" / "Resources"
+    data = (resources / path).read_bytes() if (resources / path).is_file() else None
+    assert data is not None, f"mac/App/Resources/{path} 不存在"
+    assert len(data) == size, f"{path} 大小 {len(data)}，清单写 {size}"
+    assert hashlib.sha256(data).hexdigest() == sha, f"{path} 的 SHA-256 与清单不一致"
+    licence = resources / "Licenses" / "silero-vad-LICENSE.txt"
+    assert licence.is_file(), "缺少 silero-vad 的许可证文件"
+    assert "MIT License" in licence.read_text(encoding="utf-8"), "silero-vad 许可证应是 MIT"

@@ -15,7 +15,7 @@ public enum OllamaInstall: Sendable, Equatable {
 public struct Problem: Sendable, Equatable, Identifiable {
     /// Declaration order is the order in the menu: the most damaging first.
     public enum Kind: Int, Sendable, Equatable, Comparable {
-        case accessibility, microphone, speechModel, pythonVersion, llm, history, settings, notifications
+        case accessibility, microphone, speechModel, appFiles, pythonVersion, llm, history, settings, notifications
         public static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
 
         /// Whether this problem puts the dot on the menu bar icon. Notifications may be off on purpose and do not
@@ -71,6 +71,8 @@ public struct ProblemInputs: Sendable, Equatable {
     public var speechModel: SpeechModelStatus
     /// A speech model download is under way or paused.
     public var speechModelDownloading: Bool
+    /// A file shipped inside the app (the voice-detection model) is missing or has the wrong size.
+    public var appFilesBroken: Bool
     public var pythonRunning: Bool
     public var llm: LLMHealth
     public var backend: LLMBackend
@@ -83,7 +85,7 @@ public struct ProblemInputs: Sendable, Equatable {
 
     public init(
         accessibilityGranted: Bool = true, microphoneDenied: Bool = false, speechModel: SpeechModelStatus = .ready,
-        speechModelDownloading: Bool = false, pythonRunning: Bool = false, llm: LLMHealth = .available, backend: LLMBackend = .ollama,
+        speechModelDownloading: Bool = false, appFilesBroken: Bool = false, pythonRunning: Bool = false, llm: LLMHealth = .available, backend: LLMBackend = .ollama,
         baseURL: String = "http://127.0.0.1:11434", ollama: OllamaInstall = .none, historyProblem: String? = nil,
         settingsUnreadable: Bool = false, notificationsDenied: Bool = false
     ) {
@@ -91,6 +93,7 @@ public struct ProblemInputs: Sendable, Equatable {
         self.microphoneDenied = microphoneDenied
         self.speechModel = speechModel
         self.speechModelDownloading = speechModelDownloading
+        self.appFilesBroken = appFilesBroken
         self.pythonRunning = pythonRunning
         self.llm = llm
         self.backend = backend
@@ -126,6 +129,10 @@ public func menuProblems(_ input: ProblemInputs) -> [Problem] {
         add(.speechModel, text, hint: "点此去下载", button: "去下载", speechAction)
     case .mismatch:
         add(.speechModel, "语音模型文件和官方版本不一致，识别可能出错", hint: "点此去下载", button: "去下载", speechAction)
+    }
+    if input.appFilesBroken {
+        // No button: only a reinstall helps. Recording is not blocked.
+        add(.appFiles, "App 文件不完整，长段录音可能识别不好：请重新安装 Distill")
     }
     if input.pythonRunning {
         add(.pythonVersion, "Python 版还在运行，会重复录音：请先退出它")
