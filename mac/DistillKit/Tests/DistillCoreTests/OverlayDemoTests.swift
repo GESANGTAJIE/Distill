@@ -38,13 +38,13 @@ import Testing
             .sent(to: "聊天", polished: true), .sent(to: "聊天", polished: false), .pasted(to: "备忘录", polished: true),
             .pastedInTerminal(polished: true), .copied(polished: true), .fallbackPasted, .fallbackCopied, .llmOffPasted,
             .llmOffCopied, .noSignal, .noText, .noTextAfterSilence, .recognitionFailed, .tooShort, .microphoneDenied, .microphoneFailed,
-            .microphoneStopped, .backgroundSound(recordID: 1), .clipboardFailed(recordID: 1), .cancelled(canRecover: false),
+            .microphoneStopped, .speechModelMissing, .speechModelUnusable, .backgroundSound(recordID: 1), .clipboardFailed(recordID: 1), .cancelled(canRecover: false),
             .cancelled(canRecover: true),
         ]
         for notice in all { #expect(shown.contains(notice), "\(notice.text)") }
         // The buttons that belong to the rows.
         let titles = Set(contents.compactMap(\.action?.title))
-        #expect(titles == ["换麦克风", "查麦克风", "去打开", "恢复", "查看"])
+        #expect(titles == ["换麦克风", "查麦克风", "去打开", "恢复", "查看", "去下载"])
     }
 
     @Test func theSampleDataIsNotRealUserData() {

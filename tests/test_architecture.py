@@ -195,6 +195,9 @@ def test_rule5_every_module_in_design_ownership_table():
 
 # ---- 原生 App：DistillCore 不碰界面框架，网络只在 LLMClient ----
 
+_NETWORK_FILES = {"LLMClient.swift", "SpeechModelDownload.swift"}
+
+
 def test_native_core_has_no_ui_frameworks_and_confines_urlsession():
     core = ROOT / "mac" / "DistillKit" / "Sources" / "DistillCore"
     bad = []
@@ -202,8 +205,24 @@ def test_native_core_has_no_ui_frameworks_and_confines_urlsession():
         text = p.read_text(encoding="utf-8")
         for m in re.finditer(r"\b(AppKit|SwiftUI|Cocoa)\b", text):
             bad.append(f"{_rel(p)} → DistillCore 不得引用 {m.group(1)}")
-        if "URLSession" in text and p.name != "LLMClient.swift":
-            bad.append(f"{_rel(p)} → URLSession 只允许出现在 LLMClient.swift")
+        if "URLSession" in text and p.name not in _NETWORK_FILES:
+            bad.append(f"{_rel(p)} → URLSession 只允许出现在 LLMClient.swift 和 SpeechModelDownload.swift")
+    assert not bad, "\n".join(bad)
+
+
+def test_native_model_download_only_names_the_two_download_hosts():
+    download = ROOT / "mac" / "DistillKit" / "Sources" / "DistillCore" / "SpeechModelDownload.swift"
+    assert download.is_file(), "找不到 SpeechModelDownload.swift"
+    # 地址写在 SpeechModel.swift 的来源清单里；两个文件里出现的网址主机都只能是这两个
+    sources = download.with_name("SpeechModel.swift")
+    bad = []
+    seen = set()
+    for p in (download, sources):
+        for m in re.finditer(r'https?://([^/\s"\\]+)', p.read_text(encoding="utf-8")):
+            seen.add(m.group(1))
+            if m.group(1) not in {"huggingface.co", "hf-mirror.com"}:
+                bad.append(f"{_rel(p)} → 下载网址的主机只能是 huggingface.co 或 hf-mirror.com，发现 {m.group(1)}")
+    assert seen == {"huggingface.co", "hf-mirror.com"}, f"来源清单应该正好是这两个主机，实际 {seen}"
     assert not bad, "\n".join(bad)
 
 

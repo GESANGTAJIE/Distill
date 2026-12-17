@@ -140,6 +140,14 @@ public actor SenseVoiceTranscriber: Transcriber {
         loadedWith = (config.language, config.numThreads)
     }
 
+    /// Drops the loaded recogniser and loads again from the files as they are now. The app calls this after new model
+    /// files were installed. Throws, never crashes, on bad files.
+    public func reload() throws {
+        recognizer = nil
+        loadedWith = nil
+        try load()
+    }
+
     /// Transcriber: `samples` are 16 kHz mono. The filter settings apply to this call; a changed language or thread
     /// count reloads the model first.
     public func transcribe(_ samples: [Float], settings: SpeechSettings) throws -> String {

@@ -54,6 +54,8 @@ public enum OverlayDemo {
             ("background-sound", notice(.backgroundSound(recordID: 1))),
             ("too-short", notice(.tooShort)),
             ("microphone-denied", notice(.microphoneDenied)),
+            ("speech-model-missing", notice(.speechModelMissing)),
+            ("speech-model-unusable", notice(.speechModelUnusable)),
             ("microphone-failed", notice(.microphoneFailed)),
             ("microphone-stopped", notice(.microphoneStopped)),
             ("clipboard-failed", notice(.clipboardFailed(recordID: 1))),

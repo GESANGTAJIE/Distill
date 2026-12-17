@@ -233,6 +233,10 @@ import Testing
         let denied = try idle(.microphoneDenied)
         #expect(denied.text == "没有麦克风权限")
         #expect(denied.action == OverlayContent.ActionButton(kind: .openMicrophoneSettings, title: "去打开"))
+        let missing = try idle(.speechModelMissing)
+        #expect(missing.graphic == .warning && missing.text == "语音模型还没装好，没有录音")
+        #expect(missing.action == OverlayContent.ActionButton(kind: .openSpeechModel, title: "去下载"))
+        #expect(try idle(.speechModelUnusable).text == "语音模型不能用，没有录音")
     }
 
     @Test func cancelled() throws {

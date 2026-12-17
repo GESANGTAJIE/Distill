@@ -26,6 +26,8 @@ import Testing
             (.backgroundSound(recordID: nil), .warning, "没听清，没有发送", nil, 6),
             (.tooShort, .warning, "太短了，没有录上", nil, 3),
             (.microphoneDenied, .warning, "没有麦克风权限", .openMicrophoneSettings, 6),
+            (.speechModelMissing, .warning, "语音模型还没装好，没有录音", .openSpeechModel, 6),
+            (.speechModelUnusable, .warning, "语音模型不能用，没有录音", .openSpeechModel, 6),
             (.microphoneFailed, .warning, "麦克风打不开，没有录上", .checkMicrophone, 6),
             (.microphoneStopped, .warning, "麦克风停止工作，没有发送", .checkMicrophone, 6),
             (.clipboardFailed(recordID: 9), .warning, "出错了，没有发送。文字在历史里", .view(recordID: 9), 6),

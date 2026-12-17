@@ -8,6 +8,8 @@ public struct Notice: Sendable, Equatable {
         case recover
         case checkMicrophone
         case openMicrophoneSettings
+        /// The speech model step of the first-run guide.
+        case openSpeechModel
         case view(recordID: Int64)
     }
 
@@ -54,6 +56,10 @@ public struct Notice: Sendable, Equatable {
     public static let microphoneDenied = Notice(icon: .warning, text: "没有麦克风权限", action: .openMicrophoneSettings, seconds: 6)
     public static let microphoneStopped = Notice(icon: .warning, text: "麦克风停止工作，没有发送", action: .checkMicrophone, seconds: 6)
     public static let microphoneFailed = Notice(icon: .warning, text: "麦克风打不开，没有录上", action: .checkMicrophone, seconds: 6)
+
+    /// Recording is refused before the microphone opens (N17).
+    public static let speechModelMissing = Notice(icon: .warning, text: "语音模型还没装好，没有录音", action: .openSpeechModel, seconds: 6)
+    public static let speechModelUnusable = Notice(icon: .warning, text: "语音模型不能用，没有录音", action: .openSpeechModel, seconds: 6)
 
     /// The "view" button and "in the history" wording only appear when the text really is in the history.
     public static func backgroundSound(recordID: Int64?) -> Notice {

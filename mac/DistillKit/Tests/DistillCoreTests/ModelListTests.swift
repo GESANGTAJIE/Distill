@@ -279,6 +279,6 @@ private final class HandLister: ModelLister, @unchecked Sendable {
 
     @Test func nothingUsableWithAutomaticChoiceSuggestsTheUsualModel() {
         let found = note(.loaded(["nomic-embed-text"]))
-        #expect(found.text == "找不到模型 qwen2.5:7b" && found.isProblem)
+        #expect(found.text == "找不到模型 qwen3:8b" && found.isProblem)
     }
 }

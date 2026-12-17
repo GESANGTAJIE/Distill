@@ -13,6 +13,8 @@ public enum DiagnosticOutcome: String, Codable, Sendable, CaseIterable {
     case microphoneStopped
     case microphoneDenied
     case microphoneFailed
+    /// Refused at the key press because the speech model is missing or cannot be loaded (N17).
+    case speechModelMissing
     case noText
     case backgroundNoise
     case recognitionFailed
@@ -135,11 +137,12 @@ enum Levels {
 public enum DiagnosticsReport {
     public static func text(
         appVersion: String, build: String, osVersion: String, problems: [Problem], llm: LLMHealth,
-        records: [DiagnosticRecord]
+        records: [DiagnosticRecord], speechModelDownloadFailure: SpeechModelDownloadFailureInfo? = nil
     ) -> String {
         var lines = ["Distill \(appVersion)（\(build)）", "macOS \(osVersion)", "大模型：\(llm.diagnosticName)"]
         lines.append(problems.isEmpty ? "当前问题：无" : "当前问题：")
         lines += problems.map { "- \($0.text)" }
+        if let speechModelDownloadFailure { lines.append(speechModelDownloadFailure.text) }
         lines.append("最近 \(records.count) 次录音：")
         lines += records.map(\.readableLine)
         return lines.joined(separator: "\n")

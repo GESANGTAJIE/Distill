@@ -28,6 +28,7 @@ final class LiveOverlaySource: OverlaySource {
     var openRecord: (Int64) -> Void = { _ in }
     /// Opens the settings page, where the microphone is chosen and tried.
     var openSettings: () -> Void = {}
+    var openSpeechModel: () -> Void = {}
 
     init(dictation: Dictation, microphone: Microphone, settings: SettingsStore) {
         self.dictation = dictation
@@ -55,6 +56,7 @@ final class LiveOverlaySource: OverlaySource {
         case .recover: dictation.recover()
         case .checkMicrophone: openSettings()
         case .openMicrophoneSettings: SystemChecks.openSettings(.microphone)
+        case .openSpeechModel: openSpeechModel()
         case .view(let recordID): openRecord(recordID)
         case .switchMicrophone: break
         }

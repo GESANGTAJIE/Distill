@@ -34,7 +34,7 @@ final class AppModel {
     let dataDirectory: URL
 
     private(set) var accessibilityGranted = false
-    private(set) var speechProblem: String?
+    private(set) var speechModel = SpeechModelStatus.checking
     private(set) var historyProblem: String?
     private(set) var pythonRunning = false
     private(set) var microphoneDenied = false
@@ -48,7 +48,7 @@ final class AppModel {
         let llm = settings.settings.llm
         return menuProblems(
             ProblemInputs(
-                accessibilityGranted: accessibilityGranted, microphoneDenied: microphoneDenied, speechProblem: speechProblem,
+                accessibilityGranted: accessibilityGranted, microphoneDenied: microphoneDenied, speechModel: speechModel,
                 pythonRunning: pythonRunning, llm: dictation.llmHealth, backend: llm.backend, baseURL: llm.baseUrl,
                 ollama: ollama, historyProblem: historyProblem, settingsUnreadable: !settings.unreadableSections.isEmpty,
                 notificationsDenied: notificationsDenied))
@@ -68,7 +68,7 @@ final class AppModel {
     @ObservationIgnored private let pipeline: Pipeline
     /// Decides when old recordings are deleted (N14); built last, because it calls back into this model.
     @ObservationIgnored private var pruner: AudioPruner?
-    @ObservationIgnored private let vadModel: URL
+    @ObservationIgnored private let speechFiles: SpeechModelFiles
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
     @ObservationIgnored private var historyFailure: String?
     @ObservationIgnored private var mainWindow: MainWindowController?
@@ -99,7 +99,7 @@ final class AppModel {
             vadModel: models.appendingPathComponent("silero_vad.onnx"))
         speech.language = settings.settings.stt.language.rawValue
         speech.numThreads = settings.settings.stt.numThreads
-        vadModel = models.appendingPathComponent("silero_vad.onnx")
+        speechFiles = SpeechModelFiles(directory: models)
         transcriber = SenseVoiceTranscriber(config: speech)
 
         var sounds: [FeedbackSound: URL] = [:]
@@ -149,6 +149,8 @@ final class AppModel {
         historyServices?.pending.onKept = { [unowned self] kept in deletionKept(kept) }
         historyServices?.repolisher.onChange = { [unowned self] in historyChanged() }
         live.openSettings = { [unowned self] in openMainWindow()?.go(.settings) }
+        live.openSpeechModel = { [unowned self] in run(.openSpeechModelStep) }
+        dictation.speechModel = { [unowned self] in speechModel }
         pruner = AudioPruner(days: { settings.settings.history.audioRetentionDays }, run: { [unowned self] in pruneOldRecordings(days: $0) })
     }
 
@@ -191,15 +193,26 @@ final class AppModel {
 
     // MARK: Start-up work
 
+    /// Checks the speech model files, then loads them. Recording is refused while the files are missing or cannot be
+    /// loaded (N17); a mismatch only shows in the problem list.
     private func loadSpeechModel() {
-        let missingVAD = FileManager.default.fileExists(atPath: vadModel.path) ? nil : "找不到语音模型文件：\(vadModel.lastPathComponent)"
-        speechProblem = missingVAD
+        let files = speechFiles
+        switch files.quickCheck() {
+        case .missing:
+            speechModel = .missing
+            return
+        case .trusted:
+            speechModel = .ready
+        case .needsVerification:
+            speechModel = .checking
+        }
         Task {
+            if speechModel == .checking { speechModel = await files.verify() }
             do {
                 try await transcriber.load()
             } catch {
                 log.error("语音模型加载失败：\(error.localizedDescription, privacy: .public)")
-                speechProblem = error.localizedDescription
+                speechModel = .unloadable(error.localizedDescription)
                 return
             }
             recoverInterruptedRecordings()
@@ -454,6 +467,9 @@ final class AppModel {
         case .openNotificationSettings: SystemChecks.openSettings(.notifications)
         case .copy(let text): copy(text)
         case .openOllamaApp: NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Ollama.app"))
+        case .openOllamaWebsite: NSWorkspace.shared.open(URL(string: "https://ollama.com/download")!)
+        // Batch B routes this to the guide's model step.
+        case .openSpeechModelStep: openMainWindow()
         case .openSettingsPage: openMainWindow()?.go(.settings)
         }
     }

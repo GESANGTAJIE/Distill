@@ -111,7 +111,7 @@ public actor LLMPolisher: Polisher {
     }
 
     /// Named in the "pull" command when nothing fits and no model is configured.
-    public static let suggestedModel = "qwen2.5:7b"
+    public static let suggestedModel = "qwen3:8b"
     public static let noModelMessage = "没有找到可用的本地模型。请先启动 Ollama 并拉取千问模型（如 ollama pull \(suggestedModel)），然后在设置里选择模型"
 
     /// The configured service first, then the usual local ones. `unreachable` is true when the configured service

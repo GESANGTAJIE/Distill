@@ -48,6 +48,27 @@ import Testing
         }
     }
 
+    /// `reload()` reads the files as they are now: the first call finds nothing, the second finds broken files.
+    @Test func reloadLooksAtTheFilesAgain() async throws {
+        let dir = try modelDir(model: nil, tokens: nil)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let t = SenseVoiceTranscriber(config: SpeechConfig(modelDir: dir, vadModel: nil))
+        do {
+            try await t.reload()
+            Issue.record("应该抛错")
+        } catch let error as SpeechError {
+            #expect(error.localizedDescription.hasPrefix("找不到语音模型文件"))
+        }
+        try Data([0x08, 0x07, 0x12]).write(to: dir.appendingPathComponent("model.int8.onnx"))
+        try Data("a 0\n".utf8).write(to: dir.appendingPathComponent("tokens.txt"))
+        do {
+            try await t.reload()
+            Issue.record("应该抛错")
+        } catch let error as SpeechError {
+            #expect(error.localizedDescription.hasPrefix("语音模型无法加载"))
+        }
+    }
+
     @Test func errorsAreChinese() {
         #expect(SpeechError.modelLoadFailed("识别模型").localizedDescription.contains("重新下载"))
         #expect(SpeechError.missingFile("tokens.txt").localizedDescription == "找不到语音模型文件：tokens.txt")

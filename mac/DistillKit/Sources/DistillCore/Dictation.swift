@@ -193,6 +193,8 @@ public final class Dictation {
     @ObservationIgnored private let healthChecker: (any LLMHealthChecker)?
     @ObservationIgnored private let diagnostics: (any DiagnosticsSink)?
     @ObservationIgnored private let journal: (any RecordingJournal)?
+    /// Where the speech model stands; read at every key press (N17). The default is "usable".
+    @ObservationIgnored public var speechModel: @MainActor () -> SpeechModelStatus = { .ready }
     @ObservationIgnored private var healthCheckID = 0
     @ObservationIgnored private let recheckInterval: Duration
     @ObservationIgnored private var recheckTask: Task<Void, Never>?
@@ -556,6 +558,14 @@ public final class Dictation {
         clearMessages()
         assign(\.target, delivery.frontmostApp())
         trace = makeTrace(target: target)
+        let model = speechModel()
+        if model.blocksRecording {
+            // Nothing is recorded and the microphone stays closed; the key-up that follows finds the dictation idle.
+            log.warning("speech model not usable, recording refused")
+            endTrace(trace, .speechModelMissing)
+            fail(model == .missing ? .speechModelMissing : .speechModelUnusable)
+            return
+        }
         refreshLLMHealth(bundleID: target?.bundleID, keepsStateWhenSkipped: true)
         assign(\.isLocked, toggle)
         assign(\.isSilent, false)

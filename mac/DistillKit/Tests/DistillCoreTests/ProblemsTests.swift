@@ -20,7 +20,7 @@ import Testing
             $0.historyProblem = "历史库打不开"
             $0.llm = .unreachable
             $0.pythonRunning = true
-            $0.speechProblem = "找不到语音模型文件"
+            $0.speechModel = .missing
             $0.microphoneDenied = true
             $0.accessibilityGranted = false
         }
@@ -123,6 +123,42 @@ import Testing
     @Test func onlyProblemsThatBreakUseCountForTheWindow() throws {
         let all = problems { $0.notificationsDenied = true; $0.microphoneDenied = true }
         #expect(all.map(\.affectsUse) == [true, false])
+    }
+
+    /// docs/mac-app/design.md section 4: the four speech model lines, all with the same button and the same action.
+    @Test func theSpeechModelLinesFollowTheTable() throws {
+        let cases: [(SpeechModelStatus, Bool, String)] = [
+            (.missing, false, "还没装语音模型，不能录音：点此去下载"),
+            (.missing, true, "正在下载语音模型，下完才能录音：点此去下载"),
+            (.unloadable("坏了"), false, "语音模型无法加载，不能录音：点此去下载"),
+            (.mismatch, false, "语音模型文件和官方版本不一致，识别可能出错：点此去下载"),
+        ]
+        for (status, downloading, text) in cases {
+            let found = try #require(problems { $0.speechModel = status; $0.speechModelDownloading = downloading }.first)
+            #expect(found.text == text)
+            #expect(found.kind == .speechModel && found.buttonTitle == "去下载" && found.action == .openSpeechModelStep)
+            #expect(found.affectsUse, "\(text)")
+        }
+        #expect(shouldShowMenuBarDot(problems { $0.speechModel = .mismatch }))
+        #expect(problems { $0.speechModel = .ready }.isEmpty && problems { $0.speechModel = .checking }.isEmpty)
+        #expect(!problems { $0.speechModel = .unloadable("原因只进日志") }.contains { $0.text.contains("原因只进日志") })
+    }
+
+    @Test func theSuggestedModelIsQwen3() {
+        #expect(LLMPolisher.suggestedModel == "qwen3:8b")
+        #expect(LLMPolisher.noModelMessage.contains("ollama pull qwen3:8b"))
+    }
+
+    @Test func theReportHasOneLineForTheLastDownloadFailureOnlyWhenThereIsOne() {
+        func report(_ failure: SpeechModelDownloadFailureInfo?) -> String {
+            DiagnosticsReport.text(
+                appVersion: "0.1", build: "7", osVersion: "15.7", problems: [], llm: .available, records: [],
+                speechModelDownloadFailure: failure)
+        }
+        #expect(!report(nil).contains("语音模型下载失败"))
+        let line = report(SpeechModelDownloadFailureInfo(kind: "unreachable", host: "hf-mirror.com", httpStatus: 503))
+        #expect(line.contains("语音模型下载失败：unreachable，来源 hf-mirror.com，HTTP 503"))
+        #expect(report(SpeechModelDownloadFailureInfo(kind: "mismatch", host: nil, httpStatus: nil)).contains("来源 无，HTTP 无"))
     }
 
     @Test func theReportListsProblemsAndRecords() throws {
