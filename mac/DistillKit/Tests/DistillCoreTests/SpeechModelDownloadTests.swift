@@ -228,7 +228,7 @@ private func isEnd(_ state: SpeechModelDownloadState) -> Bool {
         #expect(downloader.lastFailure?.kind == "mismatch")
     }
 
-    @Test func aSourceThatCannotBeReachedIsTriedTwiceThenTheNextOneIsUsed() async throws {
+    @Test func aSourceThatDeliversNothingIsTriedOnceThenTheNextOneIsUsed() async throws {
         for failure in [FakeHub.Reply.fail(.cannotConnectToHost), .fail(.timedOut), .data(status: 503, chunks: [])] {
             let models = FakeModels()
             defer { models.remove() }
@@ -237,9 +237,26 @@ private func isEnd(_ state: SpeechModelDownloadState) -> Bool {
             let downloader = makeDownloader(models)
             downloader.start()
             #expect(await wait(downloader, until: isEnd) == .installed)
-            #expect(Array(FakeHub.seen.map(\.host).prefix(3)) == ["huggingface.co", "huggingface.co", "hf-mirror.com"])
+            #expect(Array(FakeHub.seen.map(\.host).prefix(2)) == ["huggingface.co", "hf-mirror.com"])
             #expect(read(models, models.manifest[0]) == models.model)
         }
+    }
+
+    @Test func aSourceThatDropsMidTransferIsAskedAgainWithRangeAndFinishesThere() async throws {
+        let models = FakeModels()
+        defer { models.remove() }
+        let right = served(models)
+        FakeHub.reset { seen in
+            seen.range == nil && seen.name == "model.int8.onnx"
+                ? .cutOff(chunks: [Data(models.model.prefix(6))], code: .networkConnectionLost) : right(seen)
+        }
+        let downloader = makeDownloader(models)
+        downloader.start()
+        #expect(await wait(downloader, until: isEnd) == .installed)
+        let model = FakeHub.seen.filter { $0.name == "model.int8.onnx" }
+        #expect(model.map(\.host) == ["huggingface.co", "huggingface.co"])
+        #expect(model.map(\.range) == [nil, "bytes=6-"])
+        #expect(read(models, models.manifest[0]) == models.model)
     }
 
     @Test func aSourceThatGoesSilentIsGivenUpAfterTheIdleTimeout() async throws {
@@ -250,7 +267,7 @@ private func isEnd(_ state: SpeechModelDownloadState) -> Bool {
         let downloader = makeDownloader(models, idleTimeout: 0.3)
         downloader.start()
         #expect(await wait(downloader, until: isEnd) == .installed)
-        #expect(Array(FakeHub.seen.map(\.host).prefix(3)) == ["huggingface.co", "huggingface.co", "hf-mirror.com"])
+        #expect(Array(FakeHub.seen.map(\.host).prefix(2)) == ["huggingface.co", "hf-mirror.com"])
     }
 
     @Test func whenNoSourceWorksTheDownloadFailsAndKeepsWhatWasDownloaded() async throws {

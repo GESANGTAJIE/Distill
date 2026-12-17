@@ -178,12 +178,14 @@ public final class SpeechModelDownloader {
     private enum Attempt {
         case installed
         /// Connection, timeout or HTTP error: the part stays, the next try resumes it.
-        case failed
+        /// `receivedData` is true when this attempt added bytes to the part (a drop mid-transfer, worth resuming).
+        case failed(receivedData: Bool)
         /// The finished file is not the official one; the part is gone.
         case mismatch
     }
 
-    /// One file: the preferred address first, one more try on each, then the next address.
+    /// One file: the preferred address first, then the next. An address gets a second try only when the first one
+    /// received data (a drop mid-transfer, resumed with Range); no data (connection, timeout, HTTP error) moves on at once.
     private func fetch(_ file: SpeechModelFile) async throws {
         var sawMismatch = false
         for offset in 0..<sources.count {
@@ -196,8 +198,8 @@ public final class SpeechModelDownloader {
                     return
                 case .mismatch:
                     sawMismatch = true
-                case .failed:
-                    continue
+                case .failed(let receivedData):
+                    if receivedData { continue }
                 }
                 break
             }
@@ -242,8 +244,9 @@ public final class SpeechModelDownloader {
         guard complete else {
             let error = outcome.error as NSError?
             log.error("attempt failed: host \(host, privacy: .public) status \(outcome.status ?? 0, privacy: .public) error \(error?.domain ?? "-", privacy: .public) \(error?.code ?? 0, privacy: .public)")
-            partBytes = fileSize(part)
-            return .failed
+            let size = fileSize(part)
+            partBytes = size
+            return .failed(receivedData: outcome.status == 200 ? size > 0 : size > existing)
         }
         let size = fileSize(part)
         partBytes = size
