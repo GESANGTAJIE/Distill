@@ -259,10 +259,10 @@ function step(now) {
 
   for (const m of document.querySelectorAll("[data-meter]")) m.style.transform = `scaleX(${dict.level.toFixed(3)})`;
   if (ui.setup.loading) {
-    ui.setup.bytes = Math.min(163, ui.setup.bytes + 0.45);
-    if (ui.setup.bytes >= 163) ui.setup.loading = false;
-    $("#dl-bar") && ($("#dl-bar").style.width = `${(ui.setup.bytes / 163) * 100}%`);
-    $("#dl-text") && ($("#dl-text").textContent = `${Math.round(ui.setup.bytes)} / 163 MB`);
+    ui.setup.bytes = Math.min(240, ui.setup.bytes + 0.45);
+    if (ui.setup.bytes >= 240) ui.setup.loading = false;
+    $("#dl-bar") && ($("#dl-bar").style.width = `${(ui.setup.bytes / 240) * 100}%`);
+    $("#dl-text") && ($("#dl-text").textContent = `${Math.round(ui.setup.bytes)} / 240 MB`);
     if (!ui.setup.loading) render();
   }
   if (ui.playing) {
@@ -452,11 +452,11 @@ const onboarding = [
       : `<button class="btn primary big" data-act="ask-access">打开系统设置</button><p class="caption" style="margin-top:16px">也可以自己去：系统设置 → 隐私与安全性 → 辅助功能 → 打开 Distill</p>`,
   }),
   () => ({
-    title: "装好两个模型", body: "一个负责听，一个负责整理。都在本机运行，断网也能用。", ready: ui.setup.bytes >= 163,
+    title: "装好两个模型", body: "一个负责听，一个负责整理。都在本机运行，断网也能用。", ready: ui.setup.bytes >= 240,
     task: `<div class="rows"><div class="row"><div class="grow">语音识别 <span class="muted">SenseVoice</span>
-        ${ui.setup.bytes && ui.setup.bytes < 163 ? `<div class="bar-track"><i id="dl-bar" style="width:${(ui.setup.bytes / 163) * 100}%"></i></div>` : ""}</div>
-        <span class="caption num" id="dl-text">${ui.setup.bytes >= 163 ? "已安装" : ui.setup.bytes ? `${Math.round(ui.setup.bytes)} / 163 MB` : "163 MB"}</span>
-        ${ui.setup.bytes >= 163 ? "" : `<button class="btn ${ui.setup.loading ? "" : "primary"}" data-act="download">${ui.setup.loading ? "暂停" : ui.setup.bytes ? "继续" : "下载"}</button>`}</div>
+        ${ui.setup.bytes && ui.setup.bytes < 240 ? `<div class="bar-track"><i id="dl-bar" style="width:${(ui.setup.bytes / 240) * 100}%"></i></div>` : ""}</div>
+        <span class="caption num" id="dl-text">${ui.setup.bytes >= 240 ? "已安装" : ui.setup.bytes ? `${Math.round(ui.setup.bytes)} / 240 MB` : "240 MB"}</span>
+        ${ui.setup.bytes >= 240 ? "" : `<button class="btn ${ui.setup.loading ? "" : "primary"}" data-act="download">${ui.setup.loading ? "暂停" : ui.setup.bytes ? "继续" : "下载"}</button>`}</div>
       <div class="row"><div class="grow">整理 <span class="muted">${ui.ollama ? ui.settings.llm : "需要 Ollama"}</span>
         ${ui.ollama ? "" : '<div class="caption">先不装也能用，会直接粘贴原话</div>'}</div>
         ${ui.ollama ? '<span class="caption">已在 Ollama 里找到</span>' : '<button class="btn" data-act="fix-ollama">启动 Ollama</button>'}</div></div>`,
