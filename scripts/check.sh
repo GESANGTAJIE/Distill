@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Distill 唯一的质量闸门。用法：scripts/check.sh [--full]
+# Distill 的质量闸门，每次提交前都要过；改了 mac/ 的还要过 scripts/check-mac.sh。用法：scripts/check.sh [--full]
 # 兼容 macOS 自带的 bash 3.2。
 set -euo pipefail
 

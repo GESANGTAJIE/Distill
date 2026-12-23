@@ -253,7 +253,7 @@ mlx_lm.server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8080
 - [CLAUDE.md](CLAUDE.md)：项目驾驶手册（每个会话先读）
 - [docs/](docs/)：`design.md` 架构设计、`prompt.md` 提示词、`harness.md` 工程规则、`plans/` 执行计划、`progress.md` 进度、`features.json` 功能台账、`mac-checklist.md` Mac 真机验证清单
 - `src/distill/`：核心逻辑（`llm/` `stt/` `audio/` 与流水线、配置、历史）；`src/distill/macos/`：只能在 Mac 上运行的系统层
-- `scripts/check.sh`：唯一的质量闸门（`--full` 另加集成测试）；`scripts/install.sh`：一键安装
+- `scripts/check.sh`：质量闸门（`--full` 另加集成测试），改了 `mac/` 再跑 `scripts/check-mac.sh`；`scripts/install.sh`：一键安装
 - 开发：`uv sync && scripts/check.sh`。项目按「分工代理」协作：Opus 设计与评审，Sonnet 实现，Haiku 做机械任务（见 `.claude/agents/`）。
 
 ## 已知限制（v0.1）

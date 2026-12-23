@@ -20,7 +20,7 @@ Distill：macOS 本地语音输入工具。按键说话 → SenseVoice 本地识
 | 路径 | 内容 |
 |---|---|
 | `docs/progress.md` | 进度日志（最新在上）：每个会话从这里开始，也在这里收尾 |
-| `docs/handoff.md` | 交接文档：云端 → 本地 Mac 继续开发的说明、已确认的产品与品牌决定、下一阶段计划 |
+| `docs/handoff.md` | 用户已确认的产品、品牌和图标决定，以及真机得出的结论 |
 | `docs/features.json` | 功能/缺陷台账，状态的唯一来源 |
 | `docs/plans/` | 执行计划：每个非平凡改动一份，含验收标准与评审结论 |
 | `docs/design.md` | 架构设计、决策、状态机、文件归属表 |
@@ -41,7 +41,7 @@ Distill：macOS 本地语音输入工具。按键说话 → SenseVoice 本地识
 ## 2. 铁律
 
 1. **模型分工（节省额度）**：代理每次都要重新读项目、再汇报一遍，任务大到值得这笔开销时才派。
-   - 顶层设计与最终评审：Opus（主会话，或 `reviewer` 代理，high effort）。
+   - 顶层设计与最终评审：Opus（主会话，或 `reviewer` 代理，high effort）。在 Codex 里做的改动，最终评审也要回到 Claude Code 由 Opus 做；Codex 的 `reviewer` 用的是 Codex 自己的模型，只算预审。
    - 主会话直接做：几次工具调用就能完成的事，例如小改动、跑检查、更新台账和日志、提交推送。
    - `implementer` 代理（Sonnet）：计划里能独立完成的大块实现、集成和写测试。
    - `chore` 代理（Haiku）：步骤多、不需要判断的批量机械修改。
