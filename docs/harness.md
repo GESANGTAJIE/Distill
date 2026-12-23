@@ -12,7 +12,7 @@
 1. **仓库是唯一的事实来源**：不在仓库里的信息，等于不存在。
 2. **地图，不是百科**：CLAUDE.md 只负责导航，细节分层放在 `docs/`。
 3. **能让机器检查的，就不靠自觉**：规则尽量写成测试或脚本。
-4. **每个会话都留下干净的状态**：闸门全绿、进度已记录、已提交推送。
+4. **每个有改动的会话都留下干净的状态**：闸门全绿、进度已记录、已提交推送。
 5. **分工固化**：模型分工写在 `.claude/agents/` 里，不靠临场判断。
 
 ## 2. 组成
@@ -25,7 +25,7 @@
 | 契约与设计 | `docs/design.md`、`docs/prompt.md`、`src/distill/interfaces.py` | 改动先改这里 |
 | 执行计划 | `docs/plans/NNNN-slug.md`（模板 `TEMPLATE.md`） | 设计 + 验收标准 + 评审记录 |
 | 台账 | `docs/features.json` | 功能与缺陷的状态 |
-| 会话日志 | `docs/progress.md` | 每个会话一条 |
+| 会话日志 | `docs/progress.md` | 每个有改动的会话一条 |
 | 版本记录 | `CHANGELOG.md` | 面向用户的版本变化 |
 | Mac 验证 | `docs/mac-checklist.md` | 只能真机验证的用例与结果 |
 | 闸门 | `scripts/check.sh`、`tests/test_architecture.py`、`tests/test_harness.py` | 自动检查 |
@@ -35,12 +35,12 @@
 
 | 角色 | 由谁担任 | 负责 | 不负责 |
 |---|---|---|---|
-| 架构师 / 评审 | Opus（主会话或 `reviewer` 代理，max effort） | 需求分析、顶层设计、计划、提示词设计、最终评审（PASS/FAIL） | 写生产代码、跑机械任务 |
+| 架构师 / 评审 | Opus（主会话或 `reviewer` 代理，high effort） | 需求分析、顶层设计、计划、提示词设计、最终评审（PASS/FAIL） | 写成块的生产代码、做成批的机械修改 |
 | `implementer` | Sonnet | 按计划实现、写测试、跑闸门、集成调试 | 修改契约、git 写操作 |
 | `chore` | Haiku | git 提交推送、跑检查并汇报、更新台账/日志/CHANGELOG、按明确指令做的机械修改 | 需要设计判断或代码逻辑判断的事 |
 | `researcher` | Sonnet | 联网调研，核实外部 API、模型、下载地址、竞品 | 改代码 |
 
-区分复杂与简单：需要理解多个模块、写新逻辑、调试的交给 implementer；照单执行、不需要判断的交给 chore。
+什么时候派：代理每次都要重新读项目、再汇报一遍，任务大到值得这笔开销时才派。计划里能独立完成的大块实现交给 implementer；步骤多、不需要判断的批量修改交给 chore；要查多个来源的调研交给 researcher。几次工具调用就能完成的事（小改动、跑检查、更新台账和日志、提交推送）由主会话直接做。
 
 ## 4. 台账 `docs/features.json`
 
@@ -118,6 +118,7 @@
 2. plans 文件名格式正确，且包含全部必填的节。
 3. CLAUDE.md 里引用的仓库路径都存在。
 4. `.claude/agents/*.md` 的 frontmatter 有 name / description / model，且分工正确：implementer=sonnet、chore=haiku、reviewer=opus、researcher=sonnet。
+5. `AGENTS.md` 与 `CLAUDE.md` 一致，只允许标题和代理目录不同；`.codex/agents/*.toml` 与 `.claude/agents/*.md` 一致，只允许 `CLAUDE.md` 换成 `AGENTS.md`。改了 Claude 这边，要同步 Codex 那边。
 
 ## 9. 提交规范
 

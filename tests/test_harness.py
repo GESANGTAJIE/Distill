@@ -1,9 +1,10 @@
-"""Harness 测试：台账、计划、CLAUDE.md 路径引用、分工代理。规则见 docs/harness.md §8。"""
+"""Harness 测试：台账、计划、CLAUDE.md 路径引用、分工代理、Codex 副本一致性。规则见 docs/harness.md §8。"""
 
 from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -104,7 +105,36 @@ def test_agent_definitions():
         found.add(name)
         if name in AGENT_MODELS and fm.get("model") != AGENT_MODELS[name]:
             errors.append(f"{p.name}: model 应为 {AGENT_MODELS[name]}，实际 {fm.get('model')}")
-        if name == "reviewer" and fm.get("effort") != "max":
-            errors.append(f"{p.name}: reviewer 必须 effort: max")
+        if name == "reviewer" and fm.get("effort") != "high":
+            errors.append(f"{p.name}: reviewer 必须 effort: high")
     errors.extend(f"缺少代理 {n}" for n in AGENT_MODELS if n not in found)
+    assert not errors, "\n".join(errors)
+
+
+def test_agents_md_matches_claude_md():
+    expected = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    expected = expected.replace("# CLAUDE.md — ", "# AGENTS.md — ", 1).replace("`.claude/agents/`", "`.codex/agents/`")
+    actual = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    want, got = expected.splitlines(), actual.splitlines()
+    diff = [i for i, (a, b) in enumerate(zip(want, got, strict=False), 1) if a != b]
+    assert actual == expected, f"AGENTS.md 与 CLAUDE.md 不同步，不同的行: {diff or '行数或结尾换行不同'}"
+
+
+def test_codex_agents_match_claude_agents():
+    claude = {p.stem: p for p in (ROOT / ".claude" / "agents").glob("*.md")}
+    codex = {p.stem: p for p in (ROOT / ".codex" / "agents").glob("*.toml")}
+    assert claude.keys() == codex.keys(), f"两边的代理不一致: {sorted(claude.keys() ^ codex.keys())}"
+    errors: list[str] = []
+    for name, p in sorted(claude.items()):
+        fm = _frontmatter(p)
+        body = p.read_text(encoding="utf-8").split("\n---\n", 1)[1].replace("`CLAUDE.md`", "`AGENTS.md`")
+        expected = {
+            "name": fm["name"],
+            "description": fm["description"],
+            "model_reasoning_effort": fm.get("effort"),
+            "developer_instructions": body.strip(),
+        }
+        actual = tomllib.loads(codex[name].read_text(encoding="utf-8"))
+        actual["developer_instructions"] = actual.get("developer_instructions", "").strip()
+        errors.extend(f"{codex[name].name}: {k} 与 {p.name} 不同步" for k, v in expected.items() if actual.get(k) != v)
     assert not errors, "\n".join(errors)
