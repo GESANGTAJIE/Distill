@@ -268,6 +268,7 @@ public final class Microphone: MicRecorder {
     private var frozenStats: InputStats?
 
     public private(set) var deviceName = "系统默认输入"
+    private var missingDevice: String?
     public private(set) var health = InputHealth.receiving
 
     /// `deviceSetting` is read at every `start()`. `clock` defaults to the same clock as the state machine.
@@ -304,7 +305,7 @@ public final class Microphone: MicRecorder {
             deviceName: current?.route.name ?? deviceName, transport: current?.route.transport ?? "other",
             isSystemDefault: current?.route.isSystemDefault ?? true, sampleRate: current?.rate ?? 0,
             firstBufferDelay: firstDelay, bufferCount: bufferBase + (current?.box.buffers ?? 0), reopenCount: reopenCount,
-            engineRestarts: restartBase + (current?.input.restarts ?? 0))
+            engineRestarts: restartBase + (current?.input.restarts ?? 0), missingDevice: missingDevice)
     }
 
     /// The system default follows the engine (`deviceID` nil) unless the menu asked for a device explicitly:
@@ -337,7 +338,9 @@ public final class Microphone: MicRecorder {
         guard gen == generation else { throw CancellationError() }
         guard allowed else { throw MicrophoneError.permissionDenied }
 
-        let choice = chooseDevice(from: devices(), setting: deviceSetting(), systemDefault: defaultInputID())
+        let wanted = deviceSetting()
+        let choice = chooseDevice(from: devices(), setting: wanted, systemDefault: defaultInputID())
+        missingDevice = choice.fellBack ? wanted : nil
         if choice.fellBack { log.notice("指定的麦克风不在，改用系统默认输入") }
         let route = route(for: choice.device, followDefault: true)
         let box = SampleBox()

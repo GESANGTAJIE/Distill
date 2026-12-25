@@ -116,11 +116,13 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
             parts.append(
                 "麦克风 \(input.deviceName)（\(input.transport)\(input.isSystemDefault ? "，系统默认" : "")，\(input.sampleRate) Hz，"
                     + "首块 \(first)，\(input.bufferCount) 块，重开 \(input.reopenCount)，引擎重启 \(input.engineRestarts)）")
+            if let missing = input.missingDevice { parts.append("选的 \(missing) 没接上") }
         }
         if let segments {
             parts.append(
                 "片段 \(segments.total)（救回 \(segments.rescued)，丢弃：语言 \(segments.droppedLanguage)、音量 \(segments.droppedQuiet)、"
                     + "音乐 \(segments.droppedBgm)，共 \(String(format: "%.1f", segments.droppedSeconds)) 秒）")
+            if let gain = segments.gainDb { parts.append("识别前放大 \(String(format: "%.1f", gain)) dB") }
         }
         if usedFallback { parts.append("退回原文：\(fallbackReason ?? "原因未知")") }
         if let delivery { parts.append("送达方式 \(delivery)") }

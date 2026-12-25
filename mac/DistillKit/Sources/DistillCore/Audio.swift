@@ -20,6 +20,36 @@ public func decibels(_ amplitude: Double) -> Double {
     20.0 * log10(max(amplitude, 1e-6))
 }
 
+/// How full a level (RMS x 8) is drawn, 0...1 (N25): in decibels, the way loudness is heard. Flat at -60 dBFS, full at
+/// -18 dBFS, where the level itself tops out.
+public func shownLevel(_ level: Float) -> Double {
+    min(1, max(0, 1 + decibels(Double(level)) / 42))
+}
+
+/// Makes a quiet recording louder for the recogniser (N26); a loud one is never made quieter. The same input always
+/// gives the same output. The noise is far below hearing: speech over digital silence is recognised worse.
+public func preparedForRecognition(_ audio: [Float], sampleRate: Int) -> (samples: [Float], gainDb: Double) {
+    let block = sampleRate / 10
+    let levels = stride(from: 0, to: audio.count - block + 1, by: block).map { rms(Array(audio[$0..<$0 + block])) }.sorted()
+    guard let loudest = levels.last else { return (audio, 0) }
+    // The usual loud part goes to -26 dBFS. The loudest moment stays below -14: with a few words in a long recording
+    // the usual level is the room's, and the words themselves would be distorted.
+    let usual = levels[(levels.count - 1) * 95 / 100]
+    let gainDb = max(0, min(24, -26 - decibels(usual), -14 - decibels(loudest)))
+    let gain = Float(pow(10, gainDb / 20))
+    var seed: UInt64 = 0
+    let samples = audio.map { x in
+        // SplitMix64: two uniform values from one step, their sum is the noise (about one 16-bit step).
+        seed &+= 0x9E37_79B9_7F4A_7C15
+        var z = (seed ^ (seed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        z ^= z >> 31
+        let noise = Float(Int32(truncatingIfNeeded: z)) + Float(Int32(truncatingIfNeeded: z >> 32))
+        return max(-1, min(1, x * gain + noise / 2_147_483_648 / 32768))
+    }
+    return (samples, gainDb)
+}
+
 /// Port of `audio.utils.resample`: windowed-sinc low-pass when downsampling, then linear interpolation.
 public func resample(_ audio: [Float], from srcRate: Int, to dstRate: Int = 16000) -> [Float] {
     precondition(srcRate > 0 && dstRate > 0, "sample rates must be positive")

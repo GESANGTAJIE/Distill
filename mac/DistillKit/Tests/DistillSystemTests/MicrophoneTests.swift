@@ -48,10 +48,12 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
         setting.device = "yeti"
         try await mic.start()
         #expect(factory.requested == [2] && mic.deviceName == "Blue Yeti USB")
+        #expect(mic.stats.missingDevice == nil)
         _ = mic.stop()
         setting.device = "AirPods"  // not there: falls back to the default
         try await mic.start()
         #expect(factory.requested == [2, nil] && mic.deviceName == "MacBook Pro麦克风")
+        #expect(mic.stats.missingDevice == "AirPods")
         _ = mic.stop()
         setting.device = ""
         try await mic.start()

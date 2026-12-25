@@ -45,11 +45,14 @@ public struct InputStats: Sendable, Equatable, Codable {
     public var reopenCount: Int
     /// Times the engine was restarted in place after a configuration change.
     public var engineRestarts: Int
+    /// The microphone chosen in settings, when it was not there at the start and the system default was used (N28).
+    public var missingDevice: String?
 
     public init(
         deviceName: String, transport: String, isSystemDefault: Bool, sampleRate: Int, firstBufferDelay: Double?,
-        bufferCount: Int, reopenCount: Int, engineRestarts: Int = 0
+        bufferCount: Int, reopenCount: Int, engineRestarts: Int = 0, missingDevice: String? = nil
     ) {
+        self.missingDevice = missingDevice
         self.engineRestarts = engineRestarts
         self.deviceName = deviceName
         self.transport = transport
@@ -166,6 +169,8 @@ public final class Dictation {
     public private(set) var notice: Notice?
     public private(set) var hint: String?
     public private(set) var isSilent = false
+    /// The voice is too quiet to be recognised well.
+    public private(set) var isFaint = false
     /// The microphone delivers nothing and is being reopened.
     public private(set) var isReopening = false
     /// For 2 seconds after recording starts or the microphone changes.
@@ -286,6 +291,7 @@ public final class Dictation {
         if new != .starting, new != .recording {
             assign(\.isLocked, false)
             assign(\.isSilent, false)
+            assign(\.isFaint, false)
             assign(\.isReopening, false)
             assign(\.showsMicrophoneName, false)
             nameUntil = nil
@@ -537,6 +543,7 @@ public final class Dictation {
             guard id == recordingID, phase == .recording else { return }
             silence.restart(at: recorder.elapsed)
             assign(\.isSilent, false)
+            assign(\.isFaint, false)
             assign(\.showsMicrophoneName, true)
             nameUntil = now() + 2
         } catch {
@@ -570,6 +577,7 @@ public final class Dictation {
             assign(\.isReopening, health == .reopening)
             if let name = microphoneName, name != recorder.deviceName {
                 microphoneName = recorder.deviceName
+                silence.restart(at: elapsed)
                 setHint("麦克风已换成 \(recorder.deviceName)")
             }
             if health == .stopped {
@@ -577,6 +585,7 @@ public final class Dictation {
                 return finishRecording(endedBy: .microphoneStopped)
             }
             assign(\.isSilent, silence.update(level: recorder.level, at: elapsed))
+            assign(\.isFaint, silence.isFaint)
             if isSilent { trace?.heardNoSound = true }
             if elapsed >= settings().audio.maxSeconds {
                 if !isLocked { ignoreNextUp = true }
@@ -625,6 +634,7 @@ public final class Dictation {
         refreshLLMHealth(bundleID: target?.bundleID, keepsStateWhenSkipped: true)
         assign(\.isLocked, toggle)
         assign(\.isSilent, false)
+        assign(\.isFaint, false)
         downAt = time
         recordingID += 1
         silence = SilenceDetector()
@@ -671,6 +681,7 @@ public final class Dictation {
         silence = SilenceDetector(at: recorder.elapsed)
         assign(\.showsMicrophoneName, true)
         nameUntil = now() + 2
+        if let missing = recorder.stats.missingDevice { setHint("\(missing) 没接上，在用 \(recorder.deviceName)") }
         play(.start)
         log.info("recording started")
     }

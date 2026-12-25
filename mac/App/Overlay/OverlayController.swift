@@ -42,7 +42,7 @@ final class LiveOverlaySource: OverlaySource {
         self.settings = settings
     }
 
-    var level: Double { Double(microphone.level) }
+    var level: Double { shownLevel(microphone.level) }
     var deviceName: String { microphone.deviceName }
     var dictationSerial: Int { dictation.startedCount }
 

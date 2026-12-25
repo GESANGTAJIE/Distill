@@ -75,6 +75,14 @@ import Testing
         #expect(c.showsCancel && c.showsFinish)
     }
 
+    @Test func aFaintVoiceKeepsTheWaveformAndYieldsToWorseProblems() throws {
+        let c = try shown(.recording) { $0.isFaint = true; $0.llmHealth = .unreachable }
+        #expect(c.graphic == .waveform && c.text == "声音偏小，靠近一点说 · MacBook 麦克风")
+        #expect(c.action == OverlayContent.ActionButton(kind: .switchMicrophone, title: "换麦克风"))
+        #expect(try shown(.recording) { $0.isFaint = true; $0.isSilent = true }.text == "没听到声音 · MacBook 麦克风")
+        #expect(try shown(.recording) { $0.isFaint = true; $0.elapsed = 280 }.text == "还能说 20 秒")
+    }
+
     @Test func noDataOutranksSilenceAndTheCountdown() throws {
         let c = try shown(.recording) {
             $0.isReopening = true

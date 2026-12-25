@@ -19,7 +19,8 @@ import Testing
         let rows = [
             "正在打开麦克风", "发到 聊天 · MacBook Pro 麦克风", "发到 聊天", "大模型没开，说完只粘贴原文", "找不到模型，说完只粘贴原文",
             "没听到声音 · MacBook Pro 麦克风", "麦克风没反应，正在重开 · MacBook Pro 麦克风", "还能说 28 秒", "识别中", "整理中",
-            "没换成，还在用 MacBook Pro 麦克风", "麦克风已换成 MacBook Pro 麦克风", "上一段还在整理", "", /* the quiet organizing row */
+            "没换成，还在用 MacBook Pro 麦克风", "麦克风已换成 MacBook Pro 麦克风", "上一段还在整理",
+            "声音偏小，靠近一点说 · MacBook Pro 麦克风", "Wireless Mic Rx 没接上，在用 MacBook Pro 麦克风", "", /* the quiet organizing row */
         ]
         for row in rows { #expect(texts.contains(row), "row: \(row)") }
         let slugs = OverlayDemo.states.map(\.slug)

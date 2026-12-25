@@ -687,14 +687,14 @@ extension SelectBox where Value: Sendable {
 
 /// The microphone level: a 120 x 4 pt bar that fills from the left. It only follows the level, with no movement of its own.
 struct LevelMeter: View {
-    /// 0...1
+    /// RMS x 8, as the recorder reports it.
     let level: Float
 
     var body: some View {
         Capsule().fill(Palette.ghost)
             .frame(width: 120, height: 4)
             .overlay(alignment: .leading) {
-                Rectangle().fill(Palette.text).frame(width: 120 * CGFloat(min(1, max(0, level))), height: 4)
+                Rectangle().fill(Palette.text).frame(width: 120 * shownLevel(level), height: 4)
             }
             .clipShape(Capsule())
             .accessibilityHidden(true)

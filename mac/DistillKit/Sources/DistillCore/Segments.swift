@@ -17,6 +17,20 @@ public struct Segment: Sendable, Equatable {
     }
 }
 
+/// Where someone speaks, in samples. Speech is found in the louder copy (`loud`), which brings back the soft beginnings
+/// and ends of sentences (N26). But made louder, room noise passes for speech too, so it only counts where the
+/// untouched recording has speech (`heard`), and reaches at most `margin` beyond it. What only the untouched recording
+/// has is kept: nothing that was said may get lost here.
+public func speechRanges(loud: [Range<Int>], heard: [Range<Int>], margin: Int) -> [Range<Int>] {
+    let kept = loud.compactMap { range -> Range<Int>? in
+        let inside = heard.filter { $0.overlaps(range) }
+        guard let first = inside.first, let last = inside.last else { return nil }
+        return range.clamped(to: (first.lowerBound - margin)..<(last.upperBound + margin))
+    }
+    let missed = heard.filter { h in !loud.contains { $0.overlaps(h) } }
+    return (kept + missed).sorted { $0.lowerBound < $1.lowerBound }
+}
+
 /// "<|zh|>" -> "zh"; nil / empty -> "".
 public func normTag(_ tag: String?) -> String {
     (tag ?? "")
@@ -63,6 +77,8 @@ public struct SegmentCounts: Codable, Sendable, Equatable {
     /// Speech that stayed dropped for its language because it is too long to be a misjudged piece.
     public var foreignSeconds = 0.0
     public var droppedSeconds = 0.0
+    /// How much louder the recording was made before recognition (N26); nil when it was never recognised.
+    public var gainDb: Double?
 
     public init() {}
 }

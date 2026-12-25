@@ -89,12 +89,13 @@ private final class VoiceActivityDetector {
     func accept(_ samples: [Float]) { SherpaOnnxVoiceActivityDetectorAcceptWaveform(handle, samples, Int32(samples.count)) }
     func flush() { SherpaOnnxVoiceActivityDetectorFlush(handle) }
 
-    /// Every finished speech segment, oldest first.
-    func drain() -> [[Float]] {
-        var out: [[Float]] = []
+    /// Where every finished speech segment lies in the audio, oldest first.
+    func drain() -> [Range<Int>] {
+        var out: [Range<Int>] = []
         while SherpaOnnxVoiceActivityDetectorEmpty(handle) == 0 {
             if let segment = SherpaOnnxVoiceActivityDetectorFront(handle) {
-                out.append(Array(UnsafeBufferPointer(start: segment.pointee.samples, count: Int(segment.pointee.n))))
+                let start = Int(segment.pointee.start)
+                out.append(start..<(start + Int(segment.pointee.n)))
                 SherpaOnnxDestroySpeechSegment(segment)
             }
             SherpaOnnxVoiceActivityDetectorPop(handle)
@@ -172,24 +173,28 @@ public actor SenseVoiceTranscriber: Transcriber {
     public func transcribe(_ audio: [Float], sampleRate: Int) throws -> TranscriptionResult {
         try load()
         let empty = TranscriptionResult(text: "", segments: [], keptCount: 0, counts: SegmentCounts())
-        let a = resample(audio, from: sampleRate, to: speechSampleRate)
-        if a.count < speechSampleRate / 10 { return empty }  // < 0.1 s
-        if peak(a) < 1e-3 { return empty }  // near-digital silence: the model hallucinates filler words
+        let raw = resample(audio, from: sampleRate, to: speechSampleRate)
+        if raw.count < speechSampleRate / 10 { return empty }  // < 0.1 s
+        if peak(raw) < 1e-3 { return empty }  // near-digital silence: the model hallucinates filler words
+        let (a, gainDb) = preparedForRecognition(raw, sampleRate: speechSampleRate)
 
         let haveVad = config.vadModel.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         let chunks: [[Float]]
         if haveVad && (config.vadAlways || Double(a.count) > vadThresholdSeconds * Double(speechSampleRate)) {
-            chunks = try vadSegments(a).filter { $0.count >= speechSampleRate / 10 }
+            chunks = try speechRanges(loud: vadSegments(a), heard: vadSegments(raw), margin: speechSampleRate)
+                .map { Array(a[$0.clamped(to: 0..<a.count)]) }
+                .filter { $0.count >= speechSampleRate / 10 }
             if chunks.isEmpty { return empty }
         } else {
             chunks = [a]
         }
         let decoded = decode(chunks)
-        let (kept, counts) = filterSegments(
+        var (kept, counts) = filterSegments(
             decoded, language: config.language, dropBgm: config.dropBgm, allowedLanguages: config.allowedLanguages,
             minRelativeLevelDb: config.minRelativeLevelDb, asChinese: { decodeAsChinese(chunks, at: $0) })
+        counts.gainDb = (gainDb * 10).rounded() / 10
         log.info(
-            "segments \(counts.total): kept \(kept.count), rescued \(counts.rescued), dropped language \(counts.droppedLanguage) quiet \(counts.droppedQuiet) bgm \(counts.droppedBgm), \(counts.droppedSeconds, format: .fixed(precision: 1)) s"
+            "segments \(counts.total): kept \(kept.count), rescued \(counts.rescued), dropped language \(counts.droppedLanguage) quiet \(counts.droppedQuiet) bgm \(counts.droppedBgm), \(counts.droppedSeconds, format: .fixed(precision: 1)) s, made \(gainDb, format: .fixed(precision: 1)) dB louder"
         )
         return TranscriptionResult(text: joinSegments(kept.map(\.text)), segments: decoded, keptCount: kept.count, counts: counts)
     }
@@ -221,14 +226,14 @@ public actor SenseVoiceTranscriber: Transcriber {
         }
     }
 
-    private func vadSegments(_ audio: [Float]) throws -> [[Float]] {
+    private func vadSegments(_ audio: [Float]) throws -> [Range<Int>] {
         let silero = sherpaOnnxSileroVadModelConfig(
             model: config.vadModel?.path ?? "", threshold: 0.5, minSilenceDuration: 0.4,
             minSpeechDuration: 0.15, windowSize: 512, maxSpeechDuration: 15.0)
         var cfg = sherpaOnnxVadModelConfig(
             sileroVad: silero, sampleRate: Int32(speechSampleRate), numThreads: 1)
         let vad = try VoiceActivityDetector(config: &cfg, bufferSeconds: 60)
-        var out: [[Float]] = []
+        var out: [Range<Int>] = []
         let win = 512
         var i = 0
         while i < audio.count {

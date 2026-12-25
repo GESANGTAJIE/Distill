@@ -8,7 +8,14 @@ public struct SilenceDetector: Sendable, Equatable {
     public static let leadingLimit: TimeInterval = 3
     public static let afterSpeechLimit: TimeInterval = 10
 
+    /// At or above this (about -38 dBFS) a voice is loud enough to be recognised well.
+    public static let clearLevel: Float = 0.1
+
     public private(set) var isSilent = false
+    /// Something is heard, but nearly all of it is too quiet (N27).
+    public private(set) var isFaint = false
+    private var heardCount = 0
+    private var clearCount = 0
     private var origin: TimeInterval
     private var quietSince: TimeInterval?
     private var hasSpoken = false
@@ -30,6 +37,10 @@ public struct SilenceDetector: Sendable, Equatable {
             hasSpoken = true
             quietSince = nil
             isSilent = false
+            // Judged after 3 seconds of sound (one update every 0.1 s).
+            heardCount += 1
+            if level >= Self.clearLevel { clearCount += 1 }
+            isFaint = heardCount >= 30 && clearCount * 10 < heardCount
             return false
         }
         // Before any speech the quiet stretch has lasted since the head ended, whenever we first look.

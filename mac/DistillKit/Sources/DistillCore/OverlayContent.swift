@@ -45,6 +45,7 @@ public struct OverlayInput: Sendable, Equatable {
     public var notice: Notice?
     public var hint: String?
     public var isSilent: Bool
+    public var isFaint: Bool
     public var isReopening: Bool
     public var showsMicrophoneName: Bool
     public var phaseStartedAt: TimeInterval
@@ -60,8 +61,8 @@ public struct OverlayInput: Sendable, Equatable {
 
     public init(
         phase: DictationPhase, target: AppInfo? = nil, notice: Notice? = nil, hint: String? = nil, isSilent: Bool = false,
-        isReopening: Bool = false, showsMicrophoneName: Bool = false, phaseStartedAt: TimeInterval = 0, now: TimeInterval = 0,
-        elapsed: TimeInterval = 0, deviceName: String = "", maxSeconds: Double = 300, triggerLabel: String = "右⌥",
+        isFaint: Bool = false, isReopening: Bool = false, showsMicrophoneName: Bool = false, phaseStartedAt: TimeInterval = 0,
+        now: TimeInterval = 0, elapsed: TimeInterval = 0, deviceName: String = "", maxSeconds: Double = 300, triggerLabel: String = "右⌥",
         isHovering: Bool = false, llmHealth: LLMHealth = .unknown
     ) {
         self.phase = phase
@@ -69,6 +70,7 @@ public struct OverlayInput: Sendable, Equatable {
         self.notice = notice
         self.hint = hint
         self.isSilent = isSilent
+        self.isFaint = isFaint
         self.isReopening = isReopening
         self.showsMicrophoneName = showsMicrophoneName
         self.phaseStartedAt = phaseStartedAt
@@ -88,7 +90,7 @@ public struct OverlayInput: Sendable, Equatable {
     ) {
         self.init(
             phase: dictation.phase, target: dictation.target, notice: dictation.notice, hint: dictation.hint,
-            isSilent: dictation.isSilent, isReopening: dictation.isReopening,
+            isSilent: dictation.isSilent, isFaint: dictation.isFaint, isReopening: dictation.isReopening,
             showsMicrophoneName: dictation.showsMicrophoneName,
             phaseStartedAt: dictation.phaseStartedAt, now: now, elapsed: elapsed, deviceName: deviceName,
             maxSeconds: maxSeconds, triggerLabel: triggerLabel, isHovering: isHovering,
@@ -169,6 +171,9 @@ extension OverlayContent {
             content.action = ActionButton(kind: .switchMicrophone, title: "换麦克风")
         } else if remaining <= countdownSeconds {
             content.text = "还能说 \(max(0, Int(remaining.rounded(.up)))) 秒"
+        } else if input.isFaint {
+            content.text = "声音偏小，靠近一点说 · \(input.deviceName)"
+            content.action = ActionButton(kind: .switchMicrophone, title: "换麦克风")
         } else {
             let base: String =
                 switch input.llmHealth {
