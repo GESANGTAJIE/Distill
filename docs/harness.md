@@ -147,5 +147,5 @@
 ## 12. CI（`.github/workflows/ci.yml`）
 
 - `linux`（每次 push 和 PR）：`uv sync --locked` → `scripts/check.sh`
-- `macos`（Apple Silicon `macos-14`；PR、推送到 main、手动触发）：`uv sync --locked` → `pytest -m "not integration"` → `scripts/macos_smoke.py`（用真实 pyobjc 导入所有 macOS 模块并解析每个用到的符号）。
+- `macos`（Apple Silicon `macos-15`；PR、推送到 main、手动触发）：`uv sync --locked` → `pytest -m "not integration"` → `scripts/macos_smoke.py`（用真实 pyobjc 导入所有 macOS 模块并解析每个用到的符号）。
 - 若 GitHub App 没有 workflows 权限导致推送被拒，把文件暂存到 `docs/ci/ci.yml`，并在 progress.md 里提示用户手动启用。
