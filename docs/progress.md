@@ -16,7 +16,8 @@
 - 完成：查了两个分支的全部 105 个提交、提交者信息、图片元数据和最近一次 CI 日志，并把本机历史逐条和公开内容比对。没有密钥、邮箱、录音、历史库、签名编号。评测样例 `ask_how_question` 换成编写的句子；`docs/harness.md` §9 加了「原话不入库」的规则。
 - 验证：`scripts/check.sh` 全部通过（pytest 395 通过、1 跳过，10 个需要本地模型的集成测试没有跑）；新样例用 qwen3:8b 跑 3 次，都保留了提问。没有改 `mac/`，没有跑 Mac 闸门。
 - 补充：同日重写 README，只介绍 Mac App；加项目图（`docs/images/banner.svg`）和界面图；旧说明移到 `docs/python-prototype.md`；GitHub 默认分支改为 `claude/mac-app`。照着新步骤用全新副本实测，发现并修了 B-025。
-- 用户决定：要一个免费的安装包（计划 0015）；删掉 GitHub 上旧的 Python 分支；`claude/mac-app` 改名为 `main`；以后的提交用 GitHub 匿名邮箱；不改写历史。源代码里的 Python 原型保留：提示词和测试数据的检查还在用它。
+- 发布了 Distill 0.0.1 安装包（计划 0015，GitHub Releases `v0.0.1`）。CI 的 macOS 检查在 macos-15 上通过。
+- 用户决定：要一个免费的安装包；删掉 GitHub 上旧的 Python 分支；`claude/mac-app` 改名为 `main`；以后的提交用 GitHub 匿名邮箱；不改写历史。源代码里的 Python 原型保留：提示词和测试数据的检查还在用它。
 - 下一步：用户测 M-135、M-136。B-026：「整理模式」页换成真实输出。
 - 风险/备注：GitHub 不再提供 macos-14 的机器，CI 改用 macos-15。安装包没有公证，第一次打开要手动放行，更新后要重新授权。
 
