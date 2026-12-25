@@ -390,6 +390,86 @@
       "status": "verified",
       "plan": "docs/plans/0010-mac-main-window.md",
       "notes": "用户 2026-12-16 在 M-76 发现。根因：SwiftUI 的承载视图直接当窗口内容时，第一次布局会把窗口的最小尺寸改成 0，已用独立小程序复现。已修：外面套一层普通视图，存下来的过小尺寸打开时补到最小值；生命周期自查新增三项，旧代码失败、新代码通过。真机 M-76 重测通过（用户 2026-12-16 确认）"
+    },
+    {
+      "id": "B-012",
+      "type": "bug",
+      "title": "短片段被误判成别的语言后直接丢掉，没有任何提示",
+      "area": "stt",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "133 段真实录音里 37 段丢过，共 70 个片段。已修：不超过 2 秒的按中文再认一次，丢弃的个数写进诊断，救不回来的超过 2 秒就通知（N20）。改前改后对比：救回 22 个，其余是语气词，没有误判的录音文字和耗时不变。真机 M-126"
+    },
+    {
+      "id": "B-013",
+      "type": "bug",
+      "title": "录音还没转出文字就过期，启动时先被清理",
+      "area": "history",
+      "priority": "P0",
+      "status": "done",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "已修：没有文字的录音不自动清理（N21），自动测试覆盖。升级后的历史在 M-127 里顺带看"
+    },
+    {
+      "id": "B-014",
+      "type": "bug",
+      "title": "清理模型输出时误删正文：标题、成对引号、__init__ 这类名字",
+      "area": "llm",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "规则本身太宽（docs/prompt.md §7.1）。已修：规则收窄，并对照用户的原话。Python 原型冻结，不同步。真机 M-127"
+    },
+    {
+      "id": "B-015",
+      "type": "bug",
+      "title": "选的麦克风在录音中断开，不会换到系统默认，后面的话录不到",
+      "area": "audio",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "已修：设备不在了，或重开后仍没有数据，就换到系统默认并说明（N22）。真机 M-128"
+    },
+    {
+      "id": "B-016",
+      "type": "bug",
+      "title": "粘贴后切换窗口，回车会按到别的窗口里",
+      "area": "output",
+      "priority": "P0",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "已修：⌘V 和发送键之前都再看一次窗口、焦点和是否离开，变了就不按并说明（N23）。同一个 App 里换聊天窗口看不出来。真机 M-129"
+    },
+    {
+      "id": "B-017",
+      "type": "bug",
+      "title": "运行中关掉辅助功能权限，快捷键失灵而没有提示",
+      "area": "hotkey",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "已修：每 5 秒核对，提示、通知、自动重试；没有权限时只复制（N24）。真机 M-130"
+    },
+    {
+      "id": "B-018",
+      "type": "bug",
+      "title": "漏掉一次松键，下一次按键没反应；按住说话时会一直录",
+      "area": "hotkey",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "已修：别的按键表明它没按着就当作松开，醒来和解锁后重置（N24）。真机 M-131"
+    },
+    {
+      "id": "B-019",
+      "type": "bug",
+      "title": "边界上的失败说错或不说：设置问题不显示、整理中途断线说成没开、导入接受 0、查焦点最多卡约 2 秒、Python 版后启动时不提示",
+      "area": "ui",
+      "priority": "P2",
+      "status": "done",
+      "plan": "docs/plans/0013-mac-silent-failures.md",
+      "notes": "已修，见计划 0013 第 8 条。查焦点的总时限只测了时间计算，没有用卡死的 App 实测"
     }
   ]
 }
