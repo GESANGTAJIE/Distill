@@ -397,9 +397,9 @@
       "title": "短片段被误判成别的语言后直接丢掉，没有任何提示",
       "area": "stt",
       "priority": "P0",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0013-mac-silent-failures.md",
-      "notes": "133 段真实录音里 37 段丢过，共 70 个片段。已修：不超过 2 秒的按中文再认一次，丢弃的个数写进诊断，救不回来的超过 2 秒就通知（N20）。改前改后对比：救回 22 个，其余是语气词，没有误判的录音文字和耗时不变。真机 M-126"
+      "notes": "133 段真实录音里 37 段丢过，共 70 个片段。已修：不超过 2 秒的按中文再认一次，丢弃的个数写进诊断，救不回来的超过 2 秒就通知（N20）。改前改后对比：救回 22 个，其余是语气词，没有误判的录音文字和耗时不变。真机 M-126。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-013",
@@ -417,9 +417,9 @@
       "title": "清理模型输出时误删正文：标题、成对引号、__init__ 这类名字",
       "area": "llm",
       "priority": "P1",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0013-mac-silent-failures.md",
-      "notes": "规则本身太宽（docs/prompt.md §7.1）。已修：规则收窄，并对照用户的原话。Python 原型冻结，不同步。真机 M-127"
+      "notes": "规则本身太宽（docs/prompt.md §7.1）。已修：规则收窄，并对照用户的原话。Python 原型冻结，不同步。真机 M-127。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-015",
@@ -427,9 +427,9 @@
       "title": "选的麦克风在录音中断开，不会换到系统默认，后面的话录不到",
       "area": "audio",
       "priority": "P1",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0013-mac-silent-failures.md",
-      "notes": "已修：设备不在了，或重开后仍没有数据，就换到系统默认并说明（N22）。真机 M-128"
+      "notes": "已修：设备不在了，或重开后仍没有数据，就换到系统默认并说明（N22）。真机 M-128。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-016",
@@ -437,9 +437,9 @@
       "title": "粘贴后切换窗口，回车会按到别的窗口里",
       "area": "output",
       "priority": "P0",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0013-mac-silent-failures.md",
-      "notes": "已修：⌘V 和发送键之前都再看一次窗口、焦点和是否离开，变了就不按并说明（N23）。同一个 App 里换聊天窗口看不出来。真机 M-129"
+      "notes": "已修：⌘V 和发送键之前都再看一次窗口、焦点和是否离开，变了就不按并说明（N23）。同一个 App 里换聊天窗口看不出来。真机 M-129。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-017",
@@ -447,9 +447,9 @@
       "title": "运行中关掉辅助功能权限，快捷键失灵而没有提示",
       "area": "hotkey",
       "priority": "P1",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0013-mac-silent-failures.md",
-      "notes": "已修：每 5 秒核对，提示、通知、自动重试；没有权限时只复制（N24）。真机 M-130"
+      "notes": "已修：每 5 秒核对，提示、通知、自动重试；没有权限时只复制（N24）。真机 M-130。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-018",
@@ -457,9 +457,9 @@
       "title": "漏掉一次松键，下一次按键没反应；按住说话时会一直录",
       "area": "hotkey",
       "priority": "P1",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0013-mac-silent-failures.md",
-      "notes": "已修：别的按键表明它没按着就当作松开，醒来和解锁后重置（N24）。真机 M-131"
+      "notes": "已修：别的按键表明它没按着就当作松开，醒来和解锁后重置（N24）。真机 M-131。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-019",
@@ -487,9 +487,9 @@
       "title": "小声说话时浮层声波几乎不动，看不出有没有在录",
       "area": "ui",
       "priority": "P1",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0014-mac-quiet-voice.md",
-      "notes": "真机测试 0.0.1（2）时用户发现。改为按分贝显示，设置和引导里的音量条一起改，见 N25。待真机 M-132"
+      "notes": "真机测试 0.0.1（2）时用户发现。改为按分贝显示，设置和引导里的音量条一起改，见 N25。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-022",
@@ -497,9 +497,9 @@
       "title": "声音小的录音错字多，也没有提示",
       "area": "stt",
       "priority": "P1",
-      "status": "needs_mac_verify",
+      "status": "verified",
       "plan": "docs/plans/0014-mac-quiet-voice.md",
-      "notes": "真机 M-129 发现。错在识别，不在整理。识别前放大，偏小时当场提示，见 N26、N27 和计划 0014 的对比表。放大不能保证没有错字。待真机 M-133"
+      "notes": "真机 M-129 发现。错在识别，不在整理。识别前放大，偏小时当场提示，见 N26、N27 和计划 0014 的对比表。放大不能保证没有错字。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
     },
     {
       "id": "B-023",
@@ -507,9 +507,19 @@
       "title": "设置里选的麦克风没接上时不告诉用户",
       "area": "audio",
       "priority": "P1",
+      "status": "verified",
+      "plan": "docs/plans/0014-mac-quiet-voice.md",
+      "notes": "原来只写日志。一开始录音就写明，见 N28。用户 2026-12-25 说都测过，没有问题（没有逐项说明）"
+    },
+    {
+      "id": "B-024",
+      "type": "bug",
+      "title": "正常说话也一直提示「声音偏小」",
+      "area": "ui",
+      "priority": "P1",
       "status": "needs_mac_verify",
       "plan": "docs/plans/0014-mac-quiet-voice.md",
-      "notes": "原来只写日志。一开始录音就写明，见 N28。待真机 M-134"
+      "notes": "用户测 0.0.1（3）时发现。线定在 −38 dBFS，没有算上识别前的放大。按放大后的识别效果改为 −46 dBFS，依据见计划 0014。待真机 M-135"
     }
   ]
 }
