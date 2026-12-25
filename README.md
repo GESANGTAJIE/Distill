@@ -21,22 +21,22 @@
 
 说话时，屏幕底部有一条浮层，告诉你有没有听到、文字会发到哪里：
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overlay-dark.png">
   <img src="docs/images/overlay-light.png" alt="录音浮层的三个状态：说话时、整理中、已发送">
-</picture>
+</picture></p>
 
 主窗口里可以切换整理模式，也能找回说过的每一段话（图中是演示内容）：
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
   <img src="docs/images/home-light.png" alt="首页：按右 Option 开始说，下面是最近的记录">
-</picture>
+</picture></p>
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png">
   <img src="docs/images/history-light.png" alt="历史：左边是记录列表，右边是整理后的文字、原文和录音">
-</picture>
+</picture></p>
 
 ## 功能
 
