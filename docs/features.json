@@ -470,6 +470,16 @@
       "status": "done",
       "plan": "docs/plans/0013-mac-silent-failures.md",
       "notes": "已修，见计划 0013 第 8 条。查焦点的总时限只测了时间计算，没有用卡死的 App 实测"
+    },
+    {
+      "id": "B-020",
+      "type": "bug",
+      "title": "第三方库 onnxruntime 的安装包里有一个指向自己的链接，深度签名校验不过",
+      "area": "install",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": "2026-12-25 安装后核对时发现：onnxruntime.framework/Versions/A/A -> A，下载下来就是这样，12 月 14 日的编译也有。本机使用不受影响：App 自己的签名校验通过，主程序已静态链接，不加载这个框架。以后要公证、发给别人用之前必须处理，例如不把这个用不到的框架打进 App"
     }
   ]
 }
