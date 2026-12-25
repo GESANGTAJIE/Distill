@@ -1,6 +1,6 @@
 # Mac 真机验证清单
 
-只能在用户的 Mac（M1，16 GB）上验证的用例。执行人：用户。流程：从 README「明早上手」装好并授权后，逐项操作，把「结果」列填上（通过 / 失败 + 现象），然后把整张表（和 `uv run distill doctor` 的输出）贴回会话。台账状态：全部通过后，对应功能才可从 `needs_mac_verify` 改为 `verified`（见 `docs/harness.md`）。
+只能在用户的 Mac（M1，16 GB）上验证的用例。执行人：用户。流程：从 `docs/python-prototype.md`「安装和上手」装好并授权后，逐项操作，把「结果」列填上（通过 / 失败 + 现象），然后把整张表（和 `uv run distill doctor` 的输出）贴回会话。台账状态：全部通过后，对应功能才可从 `needs_mac_verify` 改为 `verified`（见 `docs/harness.md`）。
 
 准备：终端已授予「辅助功能」「输入监控」并重启过；`uv run distill` 已启动，菜单栏有 🎙；测试 App：备忘录、微信（或任意聊天框）、Claude 网页（浏览器）、终端本身。
 

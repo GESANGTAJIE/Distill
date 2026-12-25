@@ -520,6 +520,26 @@
       "status": "needs_mac_verify",
       "plan": "docs/plans/0014-mac-quiet-voice.md",
       "notes": "用户测 0.0.1（3）时发现。线定在 −38 dBFS，没有算上识别前的放大。按放大后的识别效果改为 −46 dBFS，依据见计划 0014。待真机 M-135"
+    },
+    {
+      "id": "B-025",
+      "type": "bug",
+      "title": "没有开发者证书的人运行安装脚本会直接报错，装不上",
+      "area": "install",
+      "priority": "P1",
+      "status": "done",
+      "plan": null,
+      "notes": "写新 README 时，用全新下载的副本照着步骤做才发现。临时签名的那一行前面有「#」，脚本没认出来。已修；在临时目录里装过一次、再装一次，结果都和 README 写的一致"
+    },
+    {
+      "id": "C-001",
+      "type": "chore",
+      "title": "GitHub 首页改为介绍 Mac App，加项目图和界面图",
+      "area": "docs",
+      "priority": "P1",
+      "status": "done",
+      "plan": null,
+      "notes": "原来的 README 是 Python 原型的命令行指南，移到 docs/python-prototype.md。效果示例是 qwen3:8b 的真实输出；界面图来自演示模式"
     }
   ]
 }

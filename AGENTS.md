@@ -30,6 +30,8 @@ Distill：macOS 本地语音输入工具。按键说话 → SenseVoice 本地识
 | `docs/harness.md` | Harness 完整规则：分工、台账状态机、闸门、CI、Mac 验证协议 |
 | `docs/mac-checklist.md` | 只能在用户 Mac 上验证的手工用例与结果 |
 | `docs/competitive-analysis.md` | 竞品 Typeless 调研 |
+| `docs/python-prototype.md` | Python 原型的安装和用法（README 只介绍 Mac App） |
+| `docs/images/` | README 用的图。`banner.svg` 改完后用 `rsvg-convert -w 2560` 导出 PNG；界面图来自演示模式，不用真实记录截图 |
 | `src/distill/interfaces.py` | 模块间契约，改动前必须先改设计 |
 | `mac/` | Mac App 代码：`mac/App`（界面）、`mac/DistillKit`（核心、语音、系统模块和 Swift 测试）、`mac/Distill.xcodeproj`（工程） |
 | `src/distill/` | Python 原型代码：`llm/` `stt/` `audio/` `macos/` 与核心模块 |

@@ -148,5 +148,5 @@ def run_setup(cfg: Config, github_proxy: str | None = None, yes: bool = False) -
         print('  1. 测整理：uv run distill polish "嗯那个我觉得这个方案可以然后明天我们开会讨论一下"')
         print("  2. 测录音：uv run distill record --seconds 8")
         print("  3. 自检：uv run distill doctor")
-        print("  4. 授权后启动：uv run distill（授权步骤见 README.md）")
+        print("  4. 授权后启动：uv run distill（授权步骤见 docs/python-prototype.md）")
     return 0 if stt_ok else 1

@@ -1,8 +1,7 @@
-# Distill
+# Distill Python 原型（已停止更新）
 
-按住一个键说话，**本地**语音识别 + **本地**大模型把口语按「金字塔原理」整理成结论先行的文字，自动粘贴到当前输入框并发送。全部在你的 Mac 上完成，不联网、不收费。
-
-> v0.1：Python 菜单栏原型（从终端启动）。最终形态是原生 Mac App。
+> 这是最早的命令行版本，已经停止更新，也不再修问题。正式产品是 Mac App，见 [README](../README.md)。
+> 代码在 `src/distill/`。它和 Mac App 不要同时运行，否则一次按键会录两遍。
 
 ## 特性
 
@@ -24,13 +23,13 @@
 | 历史记录 | 在本机，可搜索、可导出 | 本机历史 |
 | 平台 | macOS（v0.1） | Mac / Windows / 手机 |
 
-详见 [docs/competitive-analysis.md](docs/competitive-analysis.md)。
+详见 [docs/competitive-analysis.md](competitive-analysis.md)。
 
 ---
 
-## 🌅 明早上手
+## 安装和上手
 
-> 约 20 分钟。每步都写了命令和预期结果；某一步不对，直接跳到第 8 步把信息发给 Claude。
+> 约 20 分钟。每步都写了命令和预期结果；某一步不对，直接跳到第 8 步查看诊断信息。
 
 **0. 确认本地模型。** 在终端运行：
 
@@ -43,7 +42,7 @@ ollama list
 **1. 获取代码。**
 
 ```bash
-git clone -b claude/pensive-pasteur-m7p7tg https://github.com/GESANGTAJIE/Distill.git && cd Distill
+git clone https://github.com/GESANGTAJIE/Distill.git && cd Distill
 ```
 
 预期：进入 `Distill` 目录。
@@ -88,7 +87,7 @@ cd Distill && uv run distill
 
 预期：菜单栏出现 🎙，屏幕上提示「Distill 已就绪」。
 
-**7. 实测。** 先在「备忘录」里试（按一下右 ⌥，说一句话，再按一下，文字会出现在光标处），再去微信 / Claude 网页等地方试。完整的逐项用例和记录表见 [docs/mac-checklist.md](docs/mac-checklist.md)。
+**7. 实测。** 先在「备忘录」里试（按一下右 ⌥，说一句话，再按一下，文字会出现在光标处），再去微信 / Claude 网页等地方试。完整的逐项用例和记录表见 [docs/mac-checklist.md](mac-checklist.md)。
 
 **8. 出问题时：**
 
@@ -97,7 +96,7 @@ uv run distill doctor > ~/Desktop/distill-report.txt 2>&1
 tail -n 80 ~/Library/Application\ Support/Distill/logs/distill.log >> ~/Desktop/distill-report.txt
 ```
 
-把桌面上的 `distill-report.txt` 内容发给 Claude。`doctor` 会逐项检查系统、依赖、配置、权限、麦克风、语音模型和大模型，并给出具体的修复提示（`uv run distill doctor --mic` 会额外录 1 秒检测麦克风）。
+诊断信息在桌面的 `distill-report.txt` 里。`doctor` 会逐项检查系统、依赖、配置、权限、麦克风、语音模型和大模型，并给出具体的修复提示（`uv run distill doctor --mic` 会额外录 1 秒检测麦克风）。
 
 ---
 
@@ -250,8 +249,8 @@ mlx_lm.server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8080
 
 ## 项目结构与开发
 
-- [CLAUDE.md](CLAUDE.md)：项目驾驶手册（每个会话先读）
-- [docs/](docs/)：`design.md` 架构设计、`prompt.md` 提示词、`harness.md` 工程规则、`plans/` 执行计划、`progress.md` 进度、`features.json` 功能台账、`mac-checklist.md` Mac 真机验证清单
+- [CLAUDE.md](../CLAUDE.md)：项目驾驶手册（每个会话先读）
+- [docs/](.)：`design.md` 架构设计、`prompt.md` 提示词、`harness.md` 工程规则、`plans/` 执行计划、`progress.md` 进度、`features.json` 功能台账、`mac-checklist.md` Mac 真机验证清单
 - `src/distill/`：核心逻辑（`llm/` `stt/` `audio/` 与流水线、配置、历史）；`src/distill/macos/`：只能在 Mac 上运行的系统层
 - `scripts/check.sh`：质量闸门（`--full` 另加集成测试），改了 `mac/` 再跑 `scripts/check-mac.sh`；`scripts/install.sh`：一键安装
 - 开发：`uv sync && scripts/check.sh`。项目按「分工代理」协作：Opus 设计与评审，Sonnet 实现，Haiku 做机械任务（见 `.claude/agents/`）。
@@ -263,12 +262,6 @@ mlx_lm.server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8080
 - 权限挂在终端上（辅助功能、输入监控、麦克风），换终端 App 要重新授权；v0.2 打包成 App 后解决。
 - 「终端不自动回车」按 App 识别：VS Code、Cursor 等编辑器的内置终端会被当作编辑器，照常自动回车。需要时单独设置，例如 `[apps."com.microsoft.VSCode"]` 下写 `auto_send = false`。
 
-## 路线图
-
-- **v0.1（当前）**：菜单栏原型，本文档里的全部功能。
-- **v0.2**：说话改写选中的文字、翻译模式、按 App 的风格提示、基于历史的词典学习、设置窗口、打包成 `Distill.app`（权限归属到 App 而不是终端）、开机自启。
-- **v1.0**：原生 Swift Mac App，签名公证，开源发布。
-
 ## 许可证
 
-MIT，见 [LICENSE](LICENSE)。
+MIT，见 [LICENSE](../LICENSE)。

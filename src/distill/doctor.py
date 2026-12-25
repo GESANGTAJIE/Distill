@@ -265,7 +265,7 @@ def check_stt_models(r: Report, cfg: Config, quick: bool) -> None:
             missing = True
             r.fail(
                 f"{spec.description}：未安装",
-                "运行 uv run distill setup（国内网络见 README 的 --github-proxy / DISTILL_GITHUB_PROXY）",
+                "运行 uv run distill setup（国内网络见 docs/python-prototype.md 的「下载失败」）",
             )
     if missing or quick:
         if quick and not missing:
@@ -389,5 +389,5 @@ def run_doctor(cfg: Config, quick: bool = False, mic: bool = False) -> int:
             '  下一步：uv run distill polish "…" 测大脑，uv run distill record --seconds 8 测耳朵，',
             flush=True,
         )
-        print("  然后 uv run distill 启动。完整步骤见 README.md。", flush=True)
+        print("  然后 uv run distill 启动。完整步骤见 docs/python-prototype.md。", flush=True)
     return 1 if r.fail_n else 0
