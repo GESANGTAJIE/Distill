@@ -237,6 +237,8 @@ public final class Dictation {
     @ObservationIgnored private var noticeUntil: TimeInterval?
     @ObservationIgnored private var hintUntil: TimeInterval?
     @ObservationIgnored private var nameUntil: TimeInterval?
+    /// The microphone this recording uses, to notice when the watchdog changed it (N22). nil while the user changes it.
+    @ObservationIgnored private var microphoneName: String?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
     /// Starts the `error` column of a record whose polishing failed and fell back to the original words.
@@ -525,6 +527,8 @@ public final class Dictation {
     public func switchMicrophone(to deviceID: String) async {
         guard phase == .recording else { return }
         let id = recordingID
+        microphoneName = nil
+        defer { if id == recordingID { microphoneName = recorder.deviceName } }
         do {
             try await recorder.switchInput(to: deviceID)
             guard id == recordingID, phase == .recording else { return }
@@ -561,6 +565,10 @@ public final class Dictation {
             let elapsed = recorder.elapsed
             let health = recorder.health
             assign(\.isReopening, health == .reopening)
+            if let name = microphoneName, name != recorder.deviceName {
+                microphoneName = recorder.deviceName
+                setHint("麦克风已换成 \(recorder.deviceName)")
+            }
             if health == .stopped {
                 if !isLocked { ignoreNextUp = true }
                 return finishRecording(endedBy: .microphoneStopped)
@@ -652,6 +660,7 @@ public final class Dictation {
             return
         }
         setPhase(.recording)
+        microphoneName = recorder.deviceName
         if let journal, let trace, settings().history.enabled {
             trace.draft = journal.begin(DraftInfo(record: trace.record, appName: target?.name))
             trace.lastAppend = now()
@@ -831,17 +840,21 @@ public final class Dictation {
         record?.rawText = transcript.raw
         record?.sttMs = transcript.milliseconds
         trace?.record.sttMs = transcript.milliseconds
+        trace?.record.segments = transcript.segments
         record?.audioSeconds = round2(transcript.audioSeconds)
         let words = await store(record)
         record = words.record
         if words.stored { settleDraft() }
         guard isCurrent(job) else { return await markCancelled() }
 
+        if let foreign = transcript.segments?.foreignSeconds, foreign > foreignSecondsWorthTelling {
+            let saved = words.stored && record?.audioPath != nil
+            feedback.notify(
+                title: "有 \(Int(foreign.rounded())) 秒的话没有写进去", body: "识别成了别的语言。" + (saved ? "录音在历史里" : ""))
+        }
         if transcript.kind != .text {
             record?.status = "empty"
-            record?.error =
-                transcript.kind == .lowDensity
-                ? Self.lowDensityMessage : (transcript.raw.isEmpty ? "没有识别到语音内容" : "没有识别到有效内容")
+            record?.error = transcript.emptyReason
             record = await write(record)
             endTrace(trace, transcript.kind == .lowDensity ? .backgroundNoise : .noText)
             if isCurrent(job) {

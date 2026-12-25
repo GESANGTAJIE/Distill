@@ -165,12 +165,9 @@ public struct Recovery: Sendable {
         case .text:
             done.status = "error"
             done.error = HistoryStore.recoveredMessage
-        case .noText:
+        case .noText, .lowDensity:
             done.status = "empty"
-            done.error = transcript.raw.isEmpty ? "没有识别到语音内容" : "没有识别到有效内容"
-        case .lowDensity:
-            done.status = "empty"
-            done.error = Dictation.lowDensityMessage
+            done.error = transcript.emptyReason
         }
         // The row is written first; the file goes only once the words are safe in the history.
         var obsolete: String?
@@ -194,7 +191,7 @@ public struct Recovery: Sendable {
             summary.failed += 1
             return
         }
-        diagnose(.interrupted, for: done, base: base, samples: samples)
+        diagnose(.interrupted, for: done, base: base, samples: samples, segments: transcript.segments)
         if transcript.kind == .text { summary.recovered.append(Double(samples.count) / Double(Pipeline.sampleRate)) }
     }
 
@@ -212,12 +209,13 @@ public struct Recovery: Sendable {
     }
 
     /// One line per interrupted recording. Never any text.
-    private func diagnose(_ outcome: DiagnosticOutcome, for row: HistoryRecord, base: DiagnosticRecord? = nil, samples: [Float]? = nil) {
+    private func diagnose(_ outcome: DiagnosticOutcome, for row: HistoryRecord, base: DiagnosticRecord? = nil, samples: [Float]? = nil, segments: SegmentCounts? = nil) {
         var line =
             base
             ?? DiagnosticRecord(time: row.createdAt, targetBundleID: row.appBundleID, mode: row.mode, outcome: outcome)
         line.outcome = outcome
         line.sttMs = row.sttMs
+        line.segments = segments
         if let samples {
             line.recordedSeconds = (Double(samples.count) / Double(Pipeline.sampleRate) * 100).rounded() / 100
             line.peakDbfs = Levels.dbfs(Double(peak(samples)))

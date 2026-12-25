@@ -1,15 +1,36 @@
 import Foundation
 
 // Post-processing of model output and the checks that decide whether it can be trusted
-// (docs/prompt.md sections 7 and 8). Scalar-based for the same reason as TextRules.swift.
+// (docs/prompt.md sections 7.1 and 8). Scalar-based for the same reason as TextRules.swift.
 
 private let thinkOpen = "<think>".scalarArray
 private let thinkClose = "</think>".scalarArray
 private let noThink = "/no_think".scalarArray
 private let fence = "```".scalarArray
-private let labels = ["【原文】", "【整理后】", "整理后：", "润色后：", "输出："].map(\.scalarArray)
-private let preambleWords = ["以下", "整理", "润色", "Here", "here"].map(\.scalarArray)
+private let bracketLabels = ["【原文】", "【整理后】"]
+/// Also ordinary words ("输出：1080p"), so they only go when the user did not say them.
+private let wordLabels = ["整理后：", "润色后：", "输出："]
 private let quotePairs: [(Unicode.Scalar, Unicode.Scalar)] = [("“", "”"), ("\"", "\""), ("「", "」"), ("'", "'")]
+
+/// The model introducing its own output, without the colon: only words that can belong to such a line, so a title
+/// like "整理流程如下" does not match.
+private let chinesePreamble =
+    "^(?:(?:好的?|没问题|当然(?:可以)?)[，,。！!、\\s]*)?(?:以下|下面|这是|(?:整理|润色)(?=后|过|好|完|如下|结果))"
+    + "(?:您|你|为|给|经过|整理|润色|优化|修改|处理|过|后|好|完|的|之|版本|文本|文字|文稿|内容|结果|输出|如下|是)*$"
+private let englishPreamble =
+    "^(?:(?:sure|certainly|of course|ok|okay)[,.!\\s]*)?here(?:['’]s| is| are)?"
+    + "(?:\\s.{0,40}\\b(?:result|text|version|content|transcript|output|cleaned|organized|polished|revised|edited|rewritten)\\b.{0,20})?\\s*$"
+
+private func matches(_ text: String, _ pattern: String) -> Bool {
+    text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+}
+
+/// Letters and digits only, so punctuation and case do not hide that the user said the same thing.
+private func said(_ words: Scalars, in source: String) -> Bool {
+    func bare(_ s: Scalars) -> Scalars { String(scalars: s.filter(isPyAlnum)).lowercased().scalarArray }
+    let wanted = bare(words)
+    return !wanted.isEmpty && bare(source.scalarArray).find(wanted) != nil
+}
 
 private func strippingThink(_ input: Scalars) -> Scalars {
     var s = Scalars()
@@ -37,22 +58,60 @@ private func fencedContent(_ s: Scalars) -> Scalars? {
     return body
 }
 
-/// (?m)^[ \t]*#+[ \t]*  ->  ""  for one line.
+/// Drops `mark` around text within one line. A mark without a partner, or next to a blank, is the user's own ("2 ** 3").
+private func unwrapping(_ s: Scalars, _ mark: Scalars, keep: (ArraySlice<Unicode.Scalar>) -> Bool = { _ in false }) -> Scalars {
+    var out = Scalars()
+    var i = 0
+    while let open = s.find(mark, from: i) {
+        let start = open + mark.count
+        guard let close = s.find(mark, from: start) else { break }
+        let inner = s[start..<close]
+        let end = close + mark.count
+        guard let first = inner.first, let last = inner.last, !isPySpace(first), !isPySpace(last), !inner.contains("\n") else {
+            out += s[i..<start]
+            i = start
+            continue
+        }
+        out += s[i..<open]
+        out += keep(inner) ? s[open..<end] : inner
+        i = end
+    }
+    return out + s[i...]
+}
+
+/// The first and the last scalar are one pair around everything, not the ends of two ("“苹果”和“香蕉”").
+private func isOnePair(_ s: Scalars, _ left: Unicode.Scalar, _ right: Unicode.Scalar) -> Bool {
+    guard s.count >= 2, s.first == left, s.last == right else { return false }
+    let inside = s[1..<(s.count - 1)]
+    if left == right { return !inside.contains(left) }
+    var depth = 1
+    for c in inside {
+        if c == left { depth += 1 } else if c == right { depth -= 1 }
+        if depth == 0 { return false }
+    }
+    return true
+}
+
+/// The `#` of a heading, for one line. "#设计" is a tag, not a heading.
 private func strippingHeadingMarker(_ line: ArraySlice<Unicode.Scalar>) -> ArraySlice<Unicode.Scalar> {
     var i = line.startIndex
     func skipBlanks() { while i < line.endIndex, line[i] == " " || line[i] == "\t" { i += 1 } }
     skipBlanks()
     guard i < line.endIndex, line[i] == "#" else { return line }
+    let start = i
     while i < line.endIndex, line[i] == "#" { i += 1 }
+    guard i - start > 1 || i == line.endIndex || isPySpace(line[i]) else { return line }
     skipBlanks()
     return line[i...]
 }
 
 /// Removes thinking blocks, code fences, labels, preambles, quotes and (for plain text) Markdown marks.
-public func cleanOutput(_ text: String, format: OutputFormat = .plain) -> String {
+/// `source` is what the model was given: words that are in it are the user's, not the model's.
+public func cleanOutput(_ text: String, format: OutputFormat, source: String) -> String {
     var s = strippingThink(text.scalarArray).replacingAll(noThink, with: []).stripped()
     if let body = fencedContent(s) { s = body.stripped() }
 
+    let labels = (bracketLabels + wordLabels.filter { !said($0.scalarArray, in: source) }).map(\.scalarArray)
     var changed = true
     while changed {
         changed = false
@@ -65,18 +124,24 @@ public func cleanOutput(_ text: String, format: OutputFormat = .plain) -> String
     if let nl = s.firstIndex(of: "\n") {
         let first = Array(s[..<nl])
         let trimmed = first.stripped(leading: false)
-        if let last = trimmed.last, last == "：" || last == ":", preambleWords.contains(where: { first.find($0) != nil }) {
-            s = Array(s[(nl + 1)...]).stripped()
+        if let last = trimmed.last, last == "：" || last == ":" {
+            let words = Array(trimmed.dropLast()).stripped()
+            let line = String(scalars: words)
+            if matches(line, chinesePreamble) || matches(line, englishPreamble), !said(words, in: source) {
+                s = Array(s[(nl + 1)...]).stripped()
+            }
         }
     }
 
-    for (left, right) in quotePairs where s.count >= 2 && s.first == left && s.last == right {
+    for (left, right) in quotePairs where isOnePair(s, left, right) {
         s = Array(s[1..<(s.count - 1)]).stripped()
         break
     }
 
     if format == .plain {
-        s = s.replacingAll(Array("**".unicodeScalars), with: []).replacingAll(Array("__".unicodeScalars), with: [])
+        s = unwrapping(s, "**".scalarArray)
+        // "__init__" is a name, not bold.
+        s = unwrapping(s, "__".scalarArray, keep: { $0.allSatisfy { $0 == "_" || ($0.isASCII && isPyAlnum($0)) } })
     }
     var joined = Scalars()
     for (index, line) in s.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {

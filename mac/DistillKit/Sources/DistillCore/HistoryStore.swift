@@ -399,6 +399,8 @@ public final class HistoryStore: Sendable {
 
     /// Deletes `.wav` files in `audio/` older than `days` (0 keeps everything), including ones no record
     /// points to, then clears `audio_path` of every record whose file is gone. Returns the number of files deleted.
+    /// A recording whose words are not in the history yet is kept, however old (N21): it is the only copy of what was
+    /// said. When the history cannot be read nothing is deleted.
     @discardableResult
     public func pruneAudio(olderThanDays days: Int, now: Date = Date()) async throws -> Int {
         if days <= 0 { return 0 }
@@ -408,9 +410,16 @@ public final class HistoryStore: Sendable {
             let cutoff = now.addingTimeInterval(-Double(days) * 86400)
             let manager = FileManager.default
             var removed = 0
+            // By name: every file here lies directly in `audio/`, and the stored path may spell the folder differently.
+            let wordless = try pool.read { db in
+                try String.fetchSet(
+                    db,
+                    sql: "SELECT audio_path FROM records WHERE audio_path IS NOT NULL AND raw_text = '' AND status IN ('processing', 'error')")
+            }
+            let keep = Set(wordless.map { URL(fileURLWithPath: $0).lastPathComponent })
             let files = (try? manager.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-            for file in files where file.pathExtension == "wav" {
+            for file in files where file.pathExtension == "wav" && !keep.contains(file.lastPathComponent) {
                 let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
                 guard let modified, modified < cutoff else { continue }
                 do {

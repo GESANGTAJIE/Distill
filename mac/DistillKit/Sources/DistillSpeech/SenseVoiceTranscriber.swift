@@ -4,6 +4,9 @@ import SherpaOnnx
 import SherpaOnnxC
 import os
 
+private let log = Logger(subsystem: "app.distill", category: "speech")
+import os
+
 public let speechSampleRate = 16000
 
 public struct SpeechConfig: Sendable {
@@ -28,6 +31,7 @@ public struct TranscriptionResult: Sendable {
     /// Every decoded segment before filtering.
     public var segments: [Segment]
     public var keptCount: Int
+    public var counts: SegmentCounts
 }
 
 public enum SpeechError: Error, LocalizedError, CustomStringConvertible {
@@ -119,6 +123,11 @@ public actor SenseVoiceTranscriber: Transcriber {
     public func load() throws {
         if recognizer != nil, loadedWith?.language == config.language, loadedWith?.numThreads == config.numThreads { return }
         recognizer = nil
+        recognizer = try makeRecognizer(language: config.language)
+        loadedWith = (config.language, config.numThreads)
+    }
+
+    private func makeRecognizer(language: String) throws -> Recognizer {
         let fm = FileManager.default
         var model = config.modelDir.appendingPathComponent("model.int8.onnx")
         if !fm.fileExists(atPath: model.path) { model = config.modelDir.appendingPathComponent("model.onnx") }
@@ -128,7 +137,7 @@ public actor SenseVoiceTranscriber: Transcriber {
         }
         let senseVoice = sherpaOnnxOfflineSenseVoiceModelConfig(
             model: model.path,
-            language: config.language == "auto" ? "" : config.language,
+            language: language == "auto" ? "" : language,
             useInverseTextNormalization: true
         )
         let modelConfig = sherpaOnnxOfflineModelConfig(
@@ -136,8 +145,7 @@ public actor SenseVoiceTranscriber: Transcriber {
         var recognizerConfig = sherpaOnnxOfflineRecognizerConfig(
             featConfig: sherpaOnnxFeatureConfig(sampleRate: speechSampleRate, featureDim: 80),
             modelConfig: modelConfig)
-        recognizer = try Recognizer(config: &recognizerConfig)
-        loadedWith = (config.language, config.numThreads)
+        return try Recognizer(config: &recognizerConfig)
     }
 
     /// Drops the loaded recogniser and loads again from the files as they are now. The app calls this after new model
@@ -150,20 +158,21 @@ public actor SenseVoiceTranscriber: Transcriber {
 
     /// Transcriber: `samples` are 16 kHz mono. The filter settings apply to this call; a changed language or thread
     /// count reloads the model first.
-    public func transcribe(_ samples: [Float], settings: SpeechSettings) throws -> String {
+    public func transcribe(_ samples: [Float], settings: SpeechSettings) throws -> RecognizedSpeech {
         config.language = settings.language.rawValue
         config.numThreads = settings.numThreads
         config.vadAlways = settings.vadAlways
         config.dropBgm = settings.dropBgm
         config.allowedLanguages = settings.allowedLanguages
         config.minRelativeLevelDb = settings.minRelativeLevelDb
-        return try transcribe(samples, sampleRate: speechSampleRate).text
+        let result = try transcribe(samples, sampleRate: speechSampleRate)
+        return RecognizedSpeech(text: result.text, segments: result.counts)
     }
 
     /// `audio` is mono Float in [-1, 1] at `sampleRate`.
     public func transcribe(_ audio: [Float], sampleRate: Int) throws -> TranscriptionResult {
         try load()
-        let empty = TranscriptionResult(text: "", segments: [], keptCount: 0)
+        let empty = TranscriptionResult(text: "", segments: [], keptCount: 0, counts: SegmentCounts())
         let a = resample(audio, from: sampleRate, to: speechSampleRate)
         if a.count < speechSampleRate / 10 { return empty }  // < 0.1 s
         if peak(a) < 1e-3 { return empty }  // near-digital silence: the model hallucinates filler words
@@ -177,11 +186,29 @@ public actor SenseVoiceTranscriber: Transcriber {
             chunks = [a]
         }
         let decoded = decode(chunks)
-        let sel = selectSegments(
-            decoded, language: config.language, dropBgm: config.dropBgm,
-            allowedLanguages: config.allowedLanguages, minRelativeLevelDb: config.minRelativeLevelDb)
-        return TranscriptionResult(
-            text: joinSegments(sel.kept.map(\.text)), segments: decoded, keptCount: sel.kept.count)
+        let (kept, counts) = filterSegments(
+            decoded, language: config.language, dropBgm: config.dropBgm, allowedLanguages: config.allowedLanguages,
+            minRelativeLevelDb: config.minRelativeLevelDb, asChinese: { decodeAsChinese(chunks, at: $0) })
+        log.info(
+            "segments \(counts.total): kept \(kept.count), rescued \(counts.rescued), dropped language \(counts.droppedLanguage) quiet \(counts.droppedQuiet) bgm \(counts.droppedBgm), \(counts.droppedSeconds, format: .fixed(precision: 1)) s"
+        )
+        return TranscriptionResult(text: joinSegments(kept.map(\.text)), segments: decoded, keptCount: kept.count, counts: counts)
+    }
+
+    /// Recognises some pieces again with the language fixed to Chinese (N20). The recogniser for it is loaded here and
+    /// freed at the end: about 0.6 s and 145 MB, only for recordings that need it. Never switch the main one with
+    /// SherpaOnnxOfflineRecognizerSetConfig instead: that also resets the feature settings the library derived from the
+    /// model, and everything recognised afterwards gets worse.
+    private func decodeAsChinese(_ chunks: [[Float]], at indices: [Int]) -> [Int: String]? {
+        do {
+            let chinese = try makeRecognizer(language: "zh")
+            var out: [Int: String] = [:]
+            for i in indices { out[i] = chinese.decode(chunks[i])?.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+            return out
+        } catch {
+            log.error("could not load the model for a second look: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     private func decode(_ chunks: [[Float]]) -> [Segment] {

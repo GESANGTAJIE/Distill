@@ -26,35 +26,93 @@ public func normTag(_ tag: String?) -> String {
         .lowercased()
 }
 
-/// Port of `select_segments` in stt/sensevoice.py: quiet -> bgm -> language, first hit drops.
-public func selectSegments(
+public enum SegmentDropReason: String, Sendable { case quiet, bgm, language }
+
+/// Port of `select_segments` in stt/sensevoice.py: quiet -> bgm -> language, first hit drops. One entry per segment;
+/// nil keeps it.
+public func dropReasons(
     _ segs: [Segment],
     language: String = "auto",
     dropBgm: Bool = false,
     allowedLanguages: [String] = [],
     minRelativeLevelDb: Double = 0
-) -> (kept: [Segment], dropped: [(segment: Segment, reason: String)]) {
+) -> [SegmentDropReason?] {
     let allowed = Set(allowedLanguages.map(normTag).filter { !$0.isEmpty })
     let loudest = segs.map(\.rms).max() ?? 0
     let checkQuiet = minRelativeLevelDb < 0 && segs.count >= 2 && loudest > 0
-    var kept: [Segment] = []
-    var dropped: [(Segment, String)] = []
-    for g in segs {
-        var reason = ""
-        if checkQuiet && 20.0 * log10(max(g.rms, 1e-9) / loudest) < minRelativeLevelDb {
-            reason = "quiet"
-        } else if dropBgm && g.event == "bgm" {
-            reason = "bgm"
-        } else if language == "auto" && !allowed.isEmpty && !g.lang.isEmpty
-            && g.lang != "unknown" && g.lang != "nospeech"
+    return segs.map { g in
+        if checkQuiet && 20.0 * log10(max(g.rms, 1e-9) / loudest) < minRelativeLevelDb { return .quiet }
+        if dropBgm && g.event == "bgm" { return .bgm }
+        if language == "auto" && !allowed.isEmpty && !g.lang.isEmpty && g.lang != "unknown" && g.lang != "nospeech",
+            !g.lang.split(separator: "/").contains(where: { allowed.contains(String($0)) })
         {
-            if !g.lang.split(separator: "/").contains(where: { allowed.contains(String($0)) }) {
-                reason = "language"
-            }
+            return .language
         }
-        if reason.isEmpty { kept.append(g) } else { dropped.append((g, reason)) }
+        return nil
     }
-    return (kept, dropped)
+}
+
+/// What the filter did to one recording. Numbers only: this goes into the diagnostics.
+public struct SegmentCounts: Codable, Sendable, Equatable {
+    public var total = 0
+    /// Dropped for their language at first, then kept after a second look as Chinese (N20).
+    public var rescued = 0
+    public var droppedLanguage = 0
+    public var droppedQuiet = 0
+    public var droppedBgm = 0
+    /// Speech that stayed dropped for its language because it is too long to be a misjudged piece.
+    public var foreignSeconds = 0.0
+    public var droppedSeconds = 0.0
+
+    public init() {}
+}
+
+/// A language is only misjudged on short pieces: the longest of 70 real cases was 1.8 s.
+public let misjudgedLanguageSeconds = 2.0
+/// More foreign speech than this is worth telling the user about.
+public let foreignSecondsWorthTelling = 2.0
+
+/// Only punctuation and hesitation sounds. Breathing is often recognised as one of these.
+func isOnlyFiller(_ text: String) -> Bool {
+    let words = text.unicodeScalars.filter(isPyAlnum)
+    return words.allSatisfy { allFillers.contains($0) || $0 == "哦" || $0 == "噢" }
+}
+
+/// Filters the pieces, then lets `asChinese` look again at the short ones dropped for their language (N20). It gets
+/// their indices and returns the text it heard, or nil when it could not try. Order is kept.
+public func filterSegments(
+    _ segs: [Segment], language: String, dropBgm: Bool, allowedLanguages: [String], minRelativeLevelDb: Double,
+    asChinese: ([Int]) -> [Int: String]?
+) -> (kept: [Segment], counts: SegmentCounts) {
+    var segs = segs
+    var reasons = dropReasons(
+        segs, language: language, dropBgm: dropBgm, allowedLanguages: allowedLanguages, minRelativeLevelDb: minRelativeLevelDb)
+    var counts = SegmentCounts()
+    counts.total = segs.count
+    let short = segs.indices.filter { reasons[$0] == .language && segs[$0].seconds <= misjudgedLanguageSeconds }
+    if !short.isEmpty, allowedLanguages.map(normTag).contains("zh"), let heard = asChinese(short) {
+        for i in short {
+            guard let text = heard[i], !isOnlyFiller(text) else { continue }
+            segs[i].text = text
+            segs[i].lang = "zh"
+            reasons[i] = nil
+            counts.rescued += 1
+        }
+    }
+    for (g, reason) in zip(segs, reasons) {
+        guard let reason else { continue }
+        counts.droppedSeconds += g.seconds
+        switch reason {
+        case .quiet: counts.droppedQuiet += 1
+        case .bgm: counts.droppedBgm += 1
+        case .language:
+            counts.droppedLanguage += 1
+            if g.seconds > misjudgedLanguageSeconds { counts.foreignSeconds += g.seconds }
+        }
+    }
+    counts.droppedSeconds = (counts.droppedSeconds * 100).rounded() / 100
+    counts.foreignSeconds = (counts.foreignSeconds * 100).rounded() / 100
+    return (zip(segs, reasons).filter { $1 == nil }.map(\.0), counts)
 }
 
 private func isLatinOrDigit(_ c: Character) -> Bool {

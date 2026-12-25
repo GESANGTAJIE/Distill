@@ -76,7 +76,7 @@ extension Array where Element == Unicode.Scalar {
 
 private let punctuation: Set<Unicode.Scalar> = ["，", "。", "！", "？", "、", "；", "：", ",", ".", "!", "?", ";", ":"]
 private let leadingFillers: Set<Unicode.Scalar> = ["嗯", "呃"]
-private let allFillers: Set<Unicode.Scalar> = ["嗯", "呃", "额", "啊", "唔"]
+let allFillers: Set<Unicode.Scalar> = ["嗯", "呃", "额", "啊", "唔"]
 private let midFillers: Set<Unicode.Scalar> = ["嗯", "呃", "额"]
 private let separators: Set<Unicode.Scalar> = ["，", ",", "、"]
 

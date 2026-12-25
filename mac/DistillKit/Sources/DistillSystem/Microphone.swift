@@ -225,7 +225,7 @@ private struct Segment {
 // MARK: - Microphone
 
 /// Records from the microphone into memory. Lives as long as the app (owned by `AppModel`).
-/// While recording, a watchdog reopens the same device when it delivers nothing (docs/mac-app/failure-modes.md 2.4).
+/// While recording, a watchdog reopens the device when it delivers nothing (docs/mac-app/failure-modes.md 2.4).
 @MainActor
 public final class Microphone: MicRecorder {
     private let factory: any AudioInputFactory
@@ -488,12 +488,23 @@ public final class Microphone: MicRecorder {
         }
     }
 
-    /// Opens the same device again; what was recorded so far is kept (the switch machinery cuts it at the new input's first sound).
+    /// Opens the same device again, or the system default when that one is gone; what was recorded so far is kept (the switch machinery cuts it at the new input's first sound).
     private func reopen(_ reason: String) {
         guard let old = current, reopenTask == nil, health != .stopped else { return }
         // Following the default device: it may be another one by now.
         var route = old.route
-        if route.deviceID == nil, let id = defaultInputID(), let device = devices().first(where: { $0.id == id }) {
+        if let id = route.deviceID {
+            // A chosen device that is gone, or gave nothing after a reopen, will not come back by trying again (N22). By
+            // name first: a microphone that was plugged in again has a new id.
+            let found = devices()
+            if failedReopens > 0 || !found.contains(where: { $0.id == id }) {
+                let choice = chooseDevice(from: found, setting: failedReopens > 0 ? "" : route.name, systemDefault: defaultInputID())
+                route = self.route(for: choice.device, followDefault: true)
+                log.notice("选的麦克风不能用了，换到系统默认输入")
+            }
+        } else if 
+            let id = defaultInputID(), let device = devices().first(where: { $0.id == id })
+        {
             route = self.route(for: device, followDefault: true)
         }
         health = .reopening

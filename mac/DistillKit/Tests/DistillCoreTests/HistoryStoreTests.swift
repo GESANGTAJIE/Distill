@@ -155,6 +155,39 @@ private func sample(_ n: Int = 1, status: String = "sent") -> HistoryRecord {
         #expect(try await store.record(id: b.id!)?.audioPath == fresh.path)
     }
 
+    /// N21: a recording that has no words yet is the only copy of what was said.
+    @Test func pruneKeepsRecordingsWhoseWordsAreNotInTheHistoryYet() async throws {
+        let dir = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = try HistoryStore(directory: dir)
+        try FileManager.default.createDirectory(at: store.audioDirectory, withIntermediateDirectories: true)
+        let cases: [(name: String, status: String, words: String, kept: Bool)] = [
+            ("interrupted", "processing", "", true), ("failed", "error", "", true), ("recovered", "error", "找回的话", false),
+            ("organizing", "processing", "说过的话", false), ("empty", "empty", "", false), ("cancelled", "cancelled", "", false),
+            ("sent", "sent", "发出的话", false),
+        ]
+        var ids: [String: Int64] = [:]
+        for c in cases {
+            let url = store.audioDirectory.appendingPathComponent("\(c.name).wav")
+            try Data("x".utf8).write(to: url)
+            try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-30 * 86400)], ofItemAtPath: url.path)
+            var record = sample(1)
+            (record.status, record.rawText, record.audioPath) = (c.status, c.words, url.path)
+            ids[c.name] = try await store.insert(record)
+        }
+        #expect(try await store.pruneAudio(olderThanDays: 7) == cases.filter { !$0.kept }.count)
+        for c in cases {
+            let file = store.audioDirectory.appendingPathComponent("\(c.name).wav")
+            #expect(FileManager.default.fileExists(atPath: file.path) == c.kept, "\(c.name)")
+            #expect(try await store.record(id: ids[c.name]!)?.audioPath == (c.kept ? file.path : nil), "\(c.name)")
+        }
+        // Once the words are there it is an ordinary recording again.
+        var done = try #require(try await store.record(id: ids["interrupted"]!))
+        (done.status, done.rawText) = ("error", "找回的话")
+        try await store.update(done)
+        #expect(try await store.pruneAudio(olderThanDays: 7) == 1)
+    }
+
     @Test func concurrentInsertsAllLand() async throws {
         let dir = try makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }

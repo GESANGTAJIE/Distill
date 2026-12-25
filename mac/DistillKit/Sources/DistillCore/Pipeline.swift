@@ -6,7 +6,18 @@ private let log = Logger(subsystem: "app.distill", category: "pipeline")
 /// Speech recognition for 16 kHz mono samples.
 public protocol Transcriber: Sendable {
     var name: String { get }
-    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> String
+    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> RecognizedSpeech
+}
+
+public struct RecognizedSpeech: Sendable, Equatable {
+    public var text: String
+    /// nil when the recogniser does not work in pieces.
+    public var segments: SegmentCounts?
+
+    public init(text: String, segments: SegmentCounts? = nil) {
+        self.text = text
+        self.segments = segments
+    }
 }
 
 public struct Transcript: Sendable, Equatable {
@@ -24,6 +35,14 @@ public struct Transcript: Sendable, Equatable {
     public var raw: String
     public var audioSeconds: Double
     public var milliseconds: Int
+    public var segments: SegmentCounts? = nil
+
+    /// Why the history row holds no words.
+    var emptyReason: String {
+        if kind == .lowDensity { return Dictation.lowDensityMessage }
+        if raw.isEmpty, (segments?.foreignSeconds ?? 0) > 0 { return "识别成了别的语言，没有保留文字" }
+        return raw.isEmpty ? "没有识别到语音内容" : "没有识别到有效内容"
+    }
 }
 
 public struct Organized: Sendable, Equatable {
@@ -65,19 +84,19 @@ public struct Pipeline: Sendable {
     /// "Too short" and "no signal" are decided by the caller when recording stops.
     public func transcribe(_ samples: [Float], settings: AppSettings) async throws -> Transcript {
         let start = ContinuousClock.now
-        let text: String
+        let speech: RecognizedSpeech
         do {
-            text = try await transcriber.transcribe(samples, settings: settings.stt)
+            speech = try await transcriber.transcribe(samples, settings: settings.stt)
         } catch {
             throw Task.isCancelled ? CancellationError() : error
         }
-        let raw = String(scalars: text.scalarArray.stripped())
+        let raw = String(scalars: speech.text.scalarArray.stripped())
         let seconds = Double(samples.count) / Double(Self.sampleRate)
         let milliseconds = start.millisecondsUntilNow()
         log.info("recognised \(visibleLength(raw)) characters from \(seconds, format: .fixed(precision: 1)) s in \(milliseconds) ms")
 
         func result(_ kind: Transcript.Kind) -> Transcript {
-            Transcript(kind: kind, raw: raw, audioSeconds: seconds, milliseconds: milliseconds)
+            Transcript(kind: kind, raw: raw, audioSeconds: seconds, milliseconds: milliseconds, segments: speech.segments)
         }
         if !hasWordChars(raw) { return result(.noText) }
         let stt = settings.stt

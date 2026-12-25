@@ -15,13 +15,14 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
     let setting = MicrophoneTests.SettingBox()
 
     let defaultID = OSAllocatedUnfairLock<UInt32?>(initialState: 1)
+    let present = OSAllocatedUnfairLock<[AudioDeviceInfo]>(initialState: [builtIn, usb])
 
     private func makeMic(transport: String? = nil) -> Microphone {
         let box = setting
-        let defaultID = defaultID
+        let (defaultID, present) = (defaultID, present)
         return Microphone(
             factory: factory,
-            devices: { [builtIn, usb] }, defaultInputID: { defaultID.withLock { $0 } },
+            devices: { present.withLock { $0 } }, defaultInputID: { defaultID.withLock { $0 } },
             transportOf: { transport ?? ($0 == 2 ? "usb" : "builtIn") },
             deviceSetting: { box.device },
             requestPermission: { true },
@@ -118,6 +119,53 @@ private let usb = AudioDeviceInfo(id: 2, name: "Blue Yeti USB")
         mic.checkHealth()
         #expect(factory.inputs.count == 3)  // it does not try again
         #expect(mic.stop().samples.isEmpty)
+    }
+
+    // MARK: The chosen device goes away (N22)
+
+    @Test func aChosenMicrophoneThatIsGoneIsReplacedByTheSystemDefault() async throws {
+        let mic = makeMic()
+        setting.device = "yeti"
+        try await mic.start()
+        #expect(mic.deviceName == usb.name)
+        let first = factory.inputs[0]
+        first.emit(0.1, count: 100)
+        present.withLock { $0 = [builtIn] }  // unplugged
+        factory.fail(device: 2)
+        first.reportStopped()
+        #expect(await eventually { factory.inputs.count == 2 })
+        factory.inputs[1].emit(0.2, count: 50)
+        #expect(await eventually { mic.health == .receiving })
+        #expect(factory.requested == [2, nil])
+        #expect(mic.deviceName == builtIn.name && mic.stats.isSystemDefault)
+        #expect(mic.stop().samples == [Float](repeating: 0.1, count: 100) + [Float](repeating: 0.2, count: 50))
+    }
+
+    @Test func aChosenMicrophoneThatIsThereButDeadIsTriedOnceMoreBeforeTheDefault() async throws {
+        let mic = makeMic()
+        setting.device = "yeti"
+        try await mic.start()
+        factory.inputs[0].emit(0.1, count: 10)
+        factory.fail(device: 2)
+        mic.checkHealth()  // sees the data
+        clock.advance(1.1)  // then none for longer than the stall limit, so a failed reopen counts
+        factory.inputs[0].reportStopped()
+        try #require(await eventually { factory.inputs.count == 2 })
+        factory.inputs[1].emit(0.2, count: 10)
+        #expect(await eventually { mic.health == .receiving })
+        #expect(factory.requested == [2, 2, nil])
+        #expect(mic.deviceName == builtIn.name)
+    }
+
+    @Test func aMicrophonePluggedInAgainIsFoundByItsName() async throws {
+        let mic = makeMic()
+        setting.device = "yeti"
+        try await mic.start()
+        factory.inputs[0].emit(0.1, count: 10)
+        present.withLock { $0 = [builtIn, AudioDeviceInfo(id: 7, name: usb.name)] }
+        factory.inputs[0].reportStopped()
+        #expect(await eventually { factory.inputs.count == 2 })
+        #expect(factory.requested == [2, 7])
     }
 
     @Test func aReopenThatFailsToOpenCountsAsAFailure() async throws {

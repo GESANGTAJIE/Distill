@@ -9,7 +9,7 @@ private struct FixedTranscriber: Transcriber {
     let name = "fake"
     let text: String
 
-    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> String { text }
+    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> RecognizedSpeech { RecognizedSpeech(text: text) }
 }
 
 private actor ScriptedPolisher: Polisher {

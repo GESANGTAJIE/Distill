@@ -16,6 +16,7 @@ struct FileOut: Encodable {
     var audioSeconds: Double
     var segments: [SegmentOut]
     var keptSegments: Int
+    var rescuedSegments: Int
     var recognizeSeconds: [Double]
     var stableAcrossRuns: Bool
     var error: String?
@@ -76,12 +77,12 @@ func run() async {
                 FileOut(
                     text: r.text, audioSeconds: Double(samples.count) / Double(rate),
                     segments: r.segments.map { SegmentOut(lang: $0.lang, event: $0.event, seconds: $0.seconds) },
-                    keptSegments: r.keptCount, recognizeSeconds: times,
+                    keptSegments: r.keptCount, rescuedSegments: r.counts.rescued, recognizeSeconds: times,
                     stableAcrossRuns: Set(texts).count == 1, error: nil))
         } catch {
             results.append(
                 FileOut(
-                    text: "", audioSeconds: 0, segments: [], keptSegments: 0, recognizeSeconds: [],
+                    text: "", audioSeconds: 0, segments: [], keptSegments: 0, rescuedSegments: 0, recognizeSeconds: [],
                     stableAcrossRuns: true, error: "\(error)"))
         }
     }

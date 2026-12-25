@@ -184,8 +184,9 @@ public actor LLMPolisher: Polisher {
             let messages = try Prompts.messages(text: text, mode: mode, terms: settings.dictionary.terms, modelName: name)
             let result = try await client.chat(messages, maxTokens: maxTokens(for: text))
             if !result.complete { throw LLMError("大模型的输出不完整") }
-            let output = cleanOutput(result.text, format: settings.output.format)
-            if let reason = suspiciousReason(source: text, output: output) { throw LLMError(reason) }
+            let output = cleanOutput(result.text, format: settings.output.format, source: text)
+            // Marks without a single word are as good as nothing.
+            if let reason = suspiciousReason(source: text, output: hasWordChars(output) ? output : "") { throw LLMError(reason) }
             return PolishedText(text: output, model: name)
         } catch {
             if error is CancellationError || Task.isCancelled { throw CancellationError() }

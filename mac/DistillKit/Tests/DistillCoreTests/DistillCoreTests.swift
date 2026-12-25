@@ -22,29 +22,23 @@ import Testing
     let zh = Segment(text: "你好", lang: "zh", event: "speech", rms: 0.1, seconds: 1)
 
     @Test func keepsEverythingByDefault() {
-        let r = selectSegments([zh, Segment(text: "x", lang: "ja", event: "bgm", rms: 0.001)])
-        #expect(r.kept.count == 2 && r.dropped.isEmpty)
+        #expect(dropReasons([zh, Segment(text: "x", lang: "ja", event: "bgm", rms: 0.001)]) == [nil, nil])
     }
 
     @Test func dropsBgmWhenEnabled() {
         let bgm = Segment(text: "la", lang: "zh", event: "bgm", rms: 0.1)
-        let r = selectSegments([zh, bgm], dropBgm: true)
-        #expect(r.kept == [zh])
-        #expect(r.dropped.first?.reason == "bgm")
+        #expect(dropReasons([zh, bgm], dropBgm: true) == [nil, .bgm])
     }
 
     @Test func dropsDisallowedLanguage() {
         let ja = Segment(text: "こんにちは", lang: "ja", rms: 0.1)
-        let r = selectSegments([zh, ja], allowedLanguages: ["zh", "en", "yue"])
-        #expect(r.kept == [zh])
-        #expect(r.dropped.first?.reason == "language")
+        #expect(dropReasons([zh, ja], allowedLanguages: ["zh", "en", "yue"]) == [nil, .language])
     }
 
     @Test func quietCheckNeedsTwoSegments() {
         let quiet = Segment(text: "x", lang: "zh", rms: 0.001)
-        #expect(selectSegments([quiet], minRelativeLevelDb: -20).kept.count == 1)
-        let r = selectSegments([zh, quiet], minRelativeLevelDb: -20)
-        #expect(r.dropped.first?.reason == "quiet")
+        #expect(dropReasons([quiet], minRelativeLevelDb: -20) == [nil])
+        #expect(dropReasons([zh, quiet], minRelativeLevelDb: -20) == [nil, .quiet])
     }
 
     @Test func normTagStripsMarkers() {

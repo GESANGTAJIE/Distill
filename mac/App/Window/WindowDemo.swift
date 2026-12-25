@@ -19,7 +19,7 @@ private final class DemoPlayer: RecordingPlayer {
 
 private struct DemoTranscriber: Transcriber {
     let name = "demo"
-    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> String { "" }
+    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> RecognizedSpeech { RecognizedSpeech(text: "") }
 }
 
 /// A model service that never answers (organising stays "in progress") or always fails with a given reason.

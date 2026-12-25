@@ -213,6 +213,7 @@ final class FakeTranscriber: Transcriber {
         var gate: Gate?
         var throwWhenCancelled = false
         var received: [Int] = []
+        var segments: SegmentCounts?
     }
 
     let name = "fake-stt"
@@ -221,12 +222,12 @@ final class FakeTranscriber: Transcriber {
     func set(_ change: (inout State) -> Void) { state.withLockUnchecked { change(&$0) } }
     var received: [Int] { state.withLock { $0.received } }
 
-    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> String {
+    func transcribe(_ samples: [Float], settings: SpeechSettings) async throws -> RecognizedSpeech {
         state.withLock { $0.received.append(samples.count) }
         if let gate = state.withLock({ $0.gate }) { await gate.pass() }
         if state.withLock({ $0.throwWhenCancelled }), Task.isCancelled { throw CancellationError() }
         if let error = state.withLock({ $0.error }) { throw error }
-        return state.withLock { $0.text }
+        return state.withLock { RecognizedSpeech(text: $0.text, segments: $0.segments) }
     }
 }
 

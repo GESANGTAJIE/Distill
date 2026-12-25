@@ -63,13 +63,16 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
     public var prepareMs: Int?
     /// `AwayReason` raw value when the user left between the end of the recording and delivery (N19).
     public var away: String?
+    /// What the segment filter kept, rescued and dropped (N20).
+    public var segments: SegmentCounts?
 
     public init(
         time: String, targetBundleID: String?, mode: String, outcome: DiagnosticOutcome, input: InputStats? = nil,
         recordedSeconds: Double = 0, peakDbfs: Double? = nil, averageDbfs: Double? = nil, sttMs: Int? = nil,
         organizeMs: Int? = nil, deliveryMs: Int? = nil, llmHealth: String = "unknown", usedFallback: Bool = false,
         fallbackReason: String? = nil, delivery: String? = nil,
-        endedBy: DiagnosticEndedBy? = nil, prepareMs: Int? = nil, away: String? = nil
+        endedBy: DiagnosticEndedBy? = nil, prepareMs: Int? = nil, away: String? = nil,
+        segments: SegmentCounts? = nil
     ) {
         self.time = time
         self.targetBundleID = targetBundleID
@@ -89,6 +92,7 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
         self.endedBy = endedBy
         self.prepareMs = prepareMs
         self.away = away
+        self.segments = segments
     }
 
     /// One line of JSON with a fixed key order.
@@ -112,6 +116,11 @@ public struct DiagnosticRecord: Codable, Sendable, Equatable {
             parts.append(
                 "麦克风 \(input.deviceName)（\(input.transport)\(input.isSystemDefault ? "，系统默认" : "")，\(input.sampleRate) Hz，"
                     + "首块 \(first)，\(input.bufferCount) 块，重开 \(input.reopenCount)，引擎重启 \(input.engineRestarts)）")
+        }
+        if let segments {
+            parts.append(
+                "片段 \(segments.total)（救回 \(segments.rescued)，丢弃：语言 \(segments.droppedLanguage)、音量 \(segments.droppedQuiet)、"
+                    + "音乐 \(segments.droppedBgm)，共 \(String(format: "%.1f", segments.droppedSeconds)) 秒）")
         }
         if usedFallback { parts.append("退回原文：\(fallbackReason ?? "原因未知")") }
         if let delivery { parts.append("送达方式 \(delivery)") }
