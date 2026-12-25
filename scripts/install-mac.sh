@@ -24,7 +24,8 @@ trap cleanup EXIT
 
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist"; }
 # The designated requirement is what the permissions (microphone, accessibility) are tied to.
-requirement() { codesign -d -r- "$1" 2>&1 | grep '^designated =>' || true; }
+# Without a certificate codesign prints it as a comment: "# designated => cdhash ...".
+requirement() { codesign -d -r- "$1" 2>&1 | grep -E '^(# )?designated =>' || true; }
 
 # 1. A running Release Distill must be quit first. Match the executable path: the Debug build has the same process name.
 if ps -axo comm= | grep -Fx -e "$DEST/Contents/MacOS/Distill" -e "$BUILT/Contents/MacOS/Distill" >/dev/null; then

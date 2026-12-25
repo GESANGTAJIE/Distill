@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import tomllib
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -138,3 +141,13 @@ def test_codex_agents_match_claude_agents():
         actual["developer_instructions"] = actual.get("developer_instructions", "").strip()
         errors.extend(f"{codex[name].name}: {k} 与 {p.name} 不同步" for k, v in expected.items() if actual.get(k) != v)
     assert not errors, "\n".join(errors)
+
+
+@pytest.mark.parametrize("printed", ['designated => identifier "app.distill.Distill"', '# designated => cdhash H"00"'])
+def test_install_mac_reads_the_signature_with_and_without_a_certificate(printed):
+    """Without a certificate codesign prints the line as a comment; missing it stopped every new user (B-025)."""
+    script = (ROOT / "scripts/install-mac.sh").read_text(encoding="utf-8")
+    function = next(line for line in script.splitlines() if line.startswith("requirement()"))
+    fake = f"codesign() {{ printf '%s\\n' 'Executable=x' '{printed}'; }}"
+    result = subprocess.run(["bash", "-c", f"{fake}\n{function}\nrequirement x"], capture_output=True, text=True)
+    assert result.stdout.strip() == printed
