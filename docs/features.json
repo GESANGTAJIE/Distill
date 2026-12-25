@@ -480,6 +480,36 @@
       "status": "planned",
       "plan": null,
       "notes": "2026-12-25 安装后核对时发现：onnxruntime.framework/Versions/A/A -> A，下载下来就是这样，12 月 14 日的编译也有。本机使用不受影响：App 自己的签名校验通过，主程序已静态链接，不加载这个框架。以后要公证、发给别人用之前必须处理，例如不把这个用不到的框架打进 App"
+    },
+    {
+      "id": "B-021",
+      "type": "bug",
+      "title": "小声说话时浮层声波几乎不动，看不出有没有在录",
+      "area": "ui",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0014-mac-quiet-voice.md",
+      "notes": "真机测试 0.0.1（2）时用户发现。改为按分贝显示，设置和引导里的音量条一起改，见 N25。待真机 M-132"
+    },
+    {
+      "id": "B-022",
+      "type": "bug",
+      "title": "声音小的录音错字多，也没有提示",
+      "area": "stt",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0014-mac-quiet-voice.md",
+      "notes": "真机 M-129 发现。错在识别，不在整理。识别前放大，偏小时当场提示，见 N26、N27 和计划 0014 的对比表。放大不能保证没有错字。待真机 M-133"
+    },
+    {
+      "id": "B-023",
+      "type": "bug",
+      "title": "设置里选的麦克风没接上时不告诉用户",
+      "area": "audio",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0014-mac-quiet-voice.md",
+      "notes": "原来只写日志。一开始录音就写明，见 N28。待真机 M-134"
     }
   ]
 }
