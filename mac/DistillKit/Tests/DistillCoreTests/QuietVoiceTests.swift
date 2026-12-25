@@ -76,23 +76,30 @@ import Testing
 
     @Test func aFaintVoiceIsNoticedAfterThreeSecondsOfSound() {
         var d = SilenceDetector()
-        feed(&d, 0.05, from: 0.6, seconds: 2.9)
+        feed(&d, 0.03, from: 0.6, seconds: 2.9)
         #expect(!d.isFaint)
         feed(&d, 0, from: 3.5, seconds: 5)
         #expect(!d.isFaint, "pauses do not count as sound")
-        feed(&d, 0.05, from: 8.5, seconds: 0.1)
+        feed(&d, 0.03, from: 8.5, seconds: 0.1)
         #expect(d.isFaint && !d.isSilent)
+    }
+
+    /// A normal voice into the built-in microphone with a low system input volume: about -43 dBFS, still recognised well.
+    @Test func aSoftVoiceThatIsRecognisedWellIsNotPointedOut() {
+        var d = SilenceDetector()
+        feed(&d, Float(8 * pow(10, -43.0 / 20)), from: 0.6, seconds: 20)
+        #expect(!d.isFaint)
     }
 
     @Test func speakingUpClearsItAndANormalVoiceNeverSetsIt() {
         var d = SilenceDetector()
-        feed(&d, 0.05, from: 0.6, seconds: 4)
+        feed(&d, 0.03, from: 0.6, seconds: 4)
         #expect(d.isFaint)
         feed(&d, 0.3, from: 4.6, seconds: 0.5)
         #expect(!d.isFaint)
         // Mostly soft sounds with some clear ones is how normal speech looks.
         var normal = SilenceDetector()
-        for i in 0..<100 { normal.update(level: i % 5 == 0 ? 0.3 : 0.05, at: 0.6 + Double(i) / 10); #expect(!normal.isFaint) }
+        for i in 0..<100 { normal.update(level: i % 5 == 0 ? 0.3 : 0.03, at: 0.6 + Double(i) / 10); #expect(!normal.isFaint) }
         d.restart(at: 10)
         #expect(!d.isFaint)
     }
@@ -100,7 +107,7 @@ import Testing
 
 @MainActor @Suite struct QuietVoiceDictationTests {
     private func speakFaintly(_ e: Env, from start: Double = 0.6) {
-        e.recorder.level = 0.05
+        e.recorder.level = 0.03
         for i in 0..<40 {
             e.recorder.elapsed = start + Double(i) / 10
             e.dictation.tick()

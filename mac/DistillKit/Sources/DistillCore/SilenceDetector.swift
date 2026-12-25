@@ -8,8 +8,9 @@ public struct SilenceDetector: Sendable, Equatable {
     public static let leadingLimit: TimeInterval = 3
     public static let afterSpeechLimit: TimeInterval = 10
 
-    /// At or above this (about -38 dBFS) a voice is loud enough to be recognised well.
-    public static let clearLevel: Float = 0.1
+    /// At or above this (about -46 dBFS) a voice is loud enough: quiet recordings are made louder before recognition
+    /// (N26), and only below it do the mistakes grow (docs/plans/0014).
+    public static let clearLevel: Float = 0.04
 
     public private(set) var isSilent = false
     /// Something is heard, but nearly all of it is too quiet (N27).
