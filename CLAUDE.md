@@ -78,6 +78,7 @@ scripts/check.sh             # 闸门：ruff + 编译检查 + 单元/架构/harn
 scripts/check.sh --full      # 另加集成测试（需要已下载的模型）和 pyobjc 符号核对
 scripts/check-mac.sh         # Mac 闸门：Swift 测试 + 编译 + 图标检查（需要 Xcode）
 scripts/install-mac.sh       # 编译正式版并装进「应用程序」（先退出正在运行的正式版）
+scripts/package-mac.sh       # 生成给别人下载的安装包 mac/build/Distill-版本号.dmg（先提交代码）
 uv run distill polish "…"    # 只测整理
 uv run distill bench         # 提示词评测（需要本地大模型）
 uv run distill doctor        # 环境自检

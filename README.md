@@ -6,7 +6,7 @@
 
 需要 macOS 14 或更新的系统、Apple 芯片。免费，MIT 许可。
 
-> 现在是早期版本（0.0.1），还没有可以直接下载的安装包，要用 Xcode 编译一次。步骤见[安装](#安装)。
+**[下载 Distill](https://github.com/GESANGTAJIE/Distill/releases/latest)**，然后按[安装](#安装)里的三步做。现在是早期版本（0.0.1）。
 
 ## 效果
 
@@ -50,27 +50,16 @@
 
 ## 安装
 
-需要先从 App Store 装好 Xcode 16 或更新的版本，并打开一次。建议 16 GB 内存。
+**1. 下载并放进「应用程序」。** 在[下载页](https://github.com/GESANGTAJIE/Distill/releases/latest)下载 `Distill-0.0.1.dmg`，打开后把 Distill 拖到「应用程序」。
 
-**1. 装整理用的大模型。** 安装 [Ollama](https://ollama.com/download)，打开它，然后在终端里运行（大约下载 5 GB）：
+**2. 第一次打开时允许它运行。** 双击 Distill，macOS 会提示无法验证它，点「完成」。然后打开「系统设置 → 隐私与安全性」，滚到下面的「安全性」，在 Distill 那一行点「仍要打开」。只需要做一次。Distill 没有加入 Apple 的付费开发者计划，所以 macOS 认不出它的作者。
 
-```bash
-ollama pull qwen3:8b
-```
+**3. 跟着引导走完四步**：允许使用麦克风，打开「辅助功能」权限，准备两个模型，试说一段。
 
-先不装也能用，只是说完会粘贴原话，不整理也不发送。
+- **语音模型**：约 240 MB，点一下按钮就会下载。
+- **整理用的大模型**：先安装 [Ollama](https://ollama.com/download) 并打开它，再在终端里运行 `ollama pull qwen3:8b`，大约 5 GB。建议 16 GB 内存。先不装也能用，只是说完会粘贴原话，不整理也不发送。
 
-**2. 编译并安装 Distill。** 装好后它会出现在「应用程序」里：
-
-```bash
-git clone https://github.com/GESANGTAJIE/Distill.git
-cd Distill
-bash scripts/install-mac.sh
-```
-
-**3. 打开 Distill，跟着引导走完四步**：允许使用麦克风，打开「辅助功能」权限，下载语音模型（约 240 MB），试说一段。
-
-更新时先退出 Distill，在 `Distill` 文件夹里运行 `git pull`，再运行一次安装脚本。没有开发者证书时，macOS 会把每次编译都当成新的 App，脚本会让你先删掉旧的，权限也要重新打开。想避免这一点，按 [mac/Signing.xcconfig](mac/Signing.xcconfig) 里的说明用自己的证书签名。
+更新时下载新的安装包，退出 Distill，拖进去替换。macOS 会把新版本当成另一个 App，所以要在「系统设置 → 隐私与安全性 → 辅助功能」里删掉旧的 Distill，再打开新版重新授权。历史、词典和设置都会保留。
 
 ## 怎么用
 
@@ -96,9 +85,16 @@ bash scripts/install-mac.sh
 
 Swift 6、SwiftUI。界面在 `mac/App`，核心、语音和系统模块在 `mac/DistillKit`。
 
+自己编译需要 Xcode 16 或更新的版本：
+
 ```bash
-scripts/check-mac.sh   # Swift 测试、编译和图标检查
+git clone https://github.com/GESANGTAJIE/Distill.git
+cd Distill
+bash scripts/install-mac.sh   # 编译并装进「应用程序」
+scripts/check-mac.sh          # Swift 测试、编译和图标检查
 ```
+
+没有开发者证书时，每次重新编译都要重新授权。想避免这一点，按 [mac/Signing.xcconfig](mac/Signing.xcconfig) 里的说明用自己的证书签名。
 
 - [架构设计](docs/design.md)、[界面规格](docs/mac-app/design.md)、[失败模式总表](docs/mac-app/failure-modes.md)、[提示词](docs/prompt.md)
 - [进度日志](docs/progress.md)、[协作规则](CLAUDE.md)

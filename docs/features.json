@@ -477,9 +477,9 @@
       "title": "第三方库 onnxruntime 的安装包里有一个指向自己的链接，深度签名校验不过",
       "area": "install",
       "priority": "P2",
-      "status": "planned",
-      "plan": null,
-      "notes": "2026-12-25 安装后核对时发现：onnxruntime.framework/Versions/A/A -> A，下载下来就是这样，12 月 14 日的编译也有。本机使用不受影响：App 自己的签名校验通过，主程序已静态链接，不加载这个框架。以后要公证、发给别人用之前必须处理，例如不把这个用不到的框架打进 App"
+      "status": "done",
+      "plan": "docs/plans/0015-mac-installer.md",
+      "notes": "2026-12-25 安装后核对时发现：onnxruntime.framework/Versions/A/A -> A，下载下来就是这样，12 月 14 日的编译也有。本机使用不受影响：App 自己的签名校验通过，主程序已静态链接，不加载这个框架。以后要公证、发给别人用之前必须处理，例如不把这个用不到的框架打进 App。已处理：给别人下载的安装包去掉这两个用不到的框架再签名，深度校验通过；本机安装的那份不变"
     },
     {
       "id": "B-021",
@@ -532,6 +532,16 @@
       "notes": "写新 README 时，用全新下载的副本照着步骤做才发现。临时签名的那一行前面有「#」，脚本没认出来。已修；在临时目录里装过一次、再装一次，结果都和 README 写的一致"
     },
     {
+      "id": "B-026",
+      "type": "bug",
+      "title": "「整理模式」页的示例比真实输出工整：同一段话实测没有分点",
+      "area": "ui",
+      "priority": "P2",
+      "status": "planned",
+      "plan": null,
+      "notes": "示例文字是编写的（ModeSamples.swift，和原型 prototype-data.js 一致）。qwen3:8b 跑两次都是一整段。改成真实输出，换一段每次都稳定的话"
+    },
+    {
       "id": "C-001",
       "type": "chore",
       "title": "GitHub 首页改为介绍 Mac App，加项目图和界面图",
@@ -540,6 +550,16 @@
       "status": "done",
       "plan": null,
       "notes": "原来的 README 是 Python 原型的命令行指南，移到 docs/python-prototype.md。效果示例是 qwen3:8b 的真实输出；界面图来自演示模式"
+    },
+    {
+      "id": "C-002",
+      "type": "chore",
+      "title": "免费安装包：下载、拖进「应用程序」、打开，不用 Xcode",
+      "area": "install",
+      "priority": "P1",
+      "status": "needs_mac_verify",
+      "plan": "docs/plans/0015-mac-installer.md",
+      "notes": "scripts/package-mac.sh 生成 DMG，发布在 GitHub Releases。没有公证，第一次打开要手动放行。真机 M-136"
     }
   ]
 }
