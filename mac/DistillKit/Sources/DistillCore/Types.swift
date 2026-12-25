@@ -15,8 +15,13 @@ public enum SendKey: String, Codable, Sendable, CaseIterable {
 public enum DeliveryStatus: String, Codable, Sendable {
     case sent
     case pasted
+    /// Pasted, but the send key was held back because the window or the user was no longer there (N23).
+    case pastedNotSent
     case copied
     case failed
+
+    /// The word in the history, which knows only where the text ended up.
+    var historyStatus: String { self == .pastedNotSent ? Self.pasted.rawValue : rawValue }
 }
 
 /// The app that was in front when recording started, i.e. where the text should end up.

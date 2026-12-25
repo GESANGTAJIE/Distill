@@ -306,8 +306,10 @@ public struct LLMClient: Sendable {
         let session = makeSession()
         // Also closes the connection when we stop early; the server then sees the disconnect.
         defer { session.invalidateAndCancel() }
+        var answering = false
         do {
             let (bytes, response) = try await session.bytes(for: request)
+            answering = true
             if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
                 var body = Data()
                 for try await byte in bytes {
@@ -339,12 +341,13 @@ public struct LLMClient: Sendable {
         } catch let failure as HTTPFailure {
             throw failure
         } catch {
-            throw translate(error, timeoutIsConnect: false)
+            throw translate(error, timeoutIsConnect: false, answering: answering)
         }
     }
 
-    /// Cancellation always stays cancellation, whatever shape the system gave it.
-    private func translate(_ error: Error, timeoutIsConnect: Bool) -> Error {
+    /// Cancellation always stays cancellation, whatever shape the system gave it. `answering`: the service had begun to
+    /// answer, so it was there and "start it first" would be wrong.
+    private func translate(_ error: Error, timeoutIsConnect: Bool, answering: Bool = false) -> Error {
         if error is CancellationError || Task.isCancelled { return CancellationError() }
         if let urlError = error as? URLError {
             switch urlError.code {
@@ -352,7 +355,7 @@ public struct LLMClient: Sendable {
             case .timedOut where !timeoutIsConnect: return LLMError("大模型超时", kind: .timeout)
             // Same text as a refused connection, but the kind says the service was slow, not absent.
             case .timedOut: return LLMError(connectError.message, kind: .timeout)
-            default: return connectError
+            default: return answering ? LLMError("和大模型的连接中途断了") : connectError
             }
         }
         return error

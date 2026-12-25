@@ -79,15 +79,15 @@ public struct ProblemInputs: Sendable, Equatable {
     public var baseURL: String
     public var ollama: OllamaInstall
     public var historyProblem: String?
-    /// Part of the stored settings could not be read (N13).
-    public var settingsUnreadable: Bool
+    /// Settings that could not be read (N13), imported or saved.
+    public var settingsProblem: String?
     public var notificationsDenied: Bool
 
     public init(
         accessibilityGranted: Bool = true, microphoneDenied: Bool = false, speechModel: SpeechModelStatus = .ready,
         speechModelDownloading: Bool = false, appFilesBroken: Bool = false, pythonRunning: Bool = false, llm: LLMHealth = .available, backend: LLMBackend = .ollama,
         baseURL: String = "http://127.0.0.1:11434", ollama: OllamaInstall = .none, historyProblem: String? = nil,
-        settingsUnreadable: Bool = false, notificationsDenied: Bool = false
+        settingsProblem: String? = nil, notificationsDenied: Bool = false
     ) {
         self.accessibilityGranted = accessibilityGranted
         self.microphoneDenied = microphoneDenied
@@ -100,7 +100,7 @@ public struct ProblemInputs: Sendable, Equatable {
         self.baseURL = baseURL
         self.ollama = ollama
         self.historyProblem = historyProblem
-        self.settingsUnreadable = settingsUnreadable
+        self.settingsProblem = settingsProblem
         self.notificationsDenied = notificationsDenied
     }
 }
@@ -143,8 +143,8 @@ public func menuProblems(_ input: ProblemInputs) -> [Problem] {
     if let problem = input.historyProblem {
         add(.history, problem)
     }
-    if input.settingsUnreadable {
-        add(.settings, UnreadableSettings.problemMessage, hint: "点此查看设置", button: "查看设置", .openSettingsPage)
+    if let problem = input.settingsProblem {
+        add(.settings, problem, hint: "点此查看设置", button: "查看设置", .openSettingsPage)
     }
     if input.notificationsDenied {
         add(.notifications, "没有通知权限，整理失败时不会提醒你", hint: "点此打开设置", button: "打开设置", .openNotificationSettings)

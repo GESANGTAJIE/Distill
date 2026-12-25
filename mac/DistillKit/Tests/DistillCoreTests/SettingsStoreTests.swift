@@ -91,6 +91,32 @@ private final class Sandbox {
         #expect(store.warnings.isEmpty)
     }
 
+    // MARK: The user hears about it (plan 0013)
+
+    @Test func aFailedSaveIsReportedUntilASaveWorksAgain() throws {
+        let box = try Sandbox()
+        defer { box.cleanUp() }
+        let store = SettingsStore(defaults: box.defaults, configURL: nil)
+        #expect(store.problemMessage == nil && store.pageMessage == nil)
+        store.update { $0.llm.temperature = .nan }  // JSON has no such number
+        #expect(store.problemMessage == "设置没有保存，重新打开后会变回原来的")
+        #expect(store.pageMessage == store.problemMessage)
+        store.update { $0.llm.temperature = 0.3 }
+        #expect(store.problemMessage == nil && store.pageMessage == nil)
+    }
+
+    @Test func whatCouldNotBeImportedIsNamedOnTheSettingsPage() throws {
+        let box = try Sandbox()
+        defer { box.cleanUp() }
+        try "[audio]\nmax_seconds = 0\n[llm]\nmodel = \"kept\"\n".write(to: box.configURL, atomically: true, encoding: .utf8)
+        let store = SettingsStore(defaults: box.defaults, configURL: box.configURL)
+        #expect(store.settings.llm.model == "kept" && store.settings.audio.maxSeconds == 300)
+        #expect(store.problemMessage == "旧配置有几项没导入，用了默认值")
+        #expect(store.pageMessage == "导入旧配置时有问题：配置项 audio.max_seconds 非法（必须大于 0），已使用默认值")
+        // Imported once: the next start has nothing to report.
+        #expect(SettingsStore(defaults: box.defaults, configURL: box.configURL).problemMessage == nil)
+    }
+
     @Test func corruptStoredDataFallsBackToDefaultsWithAWarning() throws {
         let box = try Sandbox()
         defer { box.cleanUp() }

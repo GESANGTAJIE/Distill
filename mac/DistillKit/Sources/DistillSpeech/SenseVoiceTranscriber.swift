@@ -5,7 +5,6 @@ import SherpaOnnxC
 import os
 
 private let log = Logger(subsystem: "app.distill", category: "speech")
-import os
 
 public let speechSampleRate = 16000
 

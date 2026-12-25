@@ -63,6 +63,7 @@ final class AppModel {
     let speechDownloader: SpeechModelDownloader
     private(set) var historyProblem: String?
     private(set) var pythonRunning = false
+    @ObservationIgnored private var watchingPython = false
     private(set) var microphoneDenied = false
     private(set) var notificationsDenied = false
     private(set) var ollama = OllamaInstall.none
@@ -76,7 +77,7 @@ final class AppModel {
             ProblemInputs(
                 accessibilityGranted: accessibilityGranted, microphoneDenied: microphoneDenied, speechModel: speechModel,
                 speechModelDownloading: speechDownloader.state.isInProgress, appFilesBroken: appFilesBroken, pythonRunning: pythonRunning, llm: dictation.llmHealth, backend: llm.backend, baseURL: llm.baseUrl,
-                ollama: ollama, historyProblem: historyProblem, settingsUnreadable: !settings.unreadableSections.isEmpty,
+                ollama: ollama, historyProblem: historyProblem, settingsProblem: settings.problemMessage,
                 notificationsDenied: notificationsDenied))
     }
 
@@ -165,7 +166,8 @@ final class AppModel {
         self.microphone = microphone
         let delivery = Delivery(
             pasteboard: SystemPasteboard(), keys: SystemKeyPoster(), frontmost: { Focus.frontmostApp() },
-            focus: { Focus.snapshot() }, settings: { settings.settings.output })
+            focus: { Focus.snapshot() }, settings: { settings.settings.output },
+            canPressKeys: { SystemChecks.isAccessibilityTrusted() })
         let polisher = LLMPolisher()
         let diagnostics = DiagnosticsFile(dataDirectory: directory)
         self.diagnostics = diagnostics
@@ -228,10 +230,7 @@ final class AppModel {
             if launchGuideStep == nil { _ = SystemChecks.isAccessibilityTrusted(prompt: true) }
             hotkey.startWhenPermitted()
         }
-        Task {
-            while !hotkey.isRunning { try? await Task.sleep(for: .seconds(1)) }
-            accessibilityGranted = true
-        }
+        watchAccessibility()
         Task {
             await Feedback.requestNotificationPermission()
             await refreshNotificationStatus()
@@ -240,7 +239,6 @@ final class AppModel {
         checkSpeechModel(reload: false)
         watchDownload()
         pruner?.launch()
-        watchPython()
         watchPhase()
         watchSettings()
         refreshMenuData()
@@ -385,10 +383,34 @@ final class AppModel {
         }
     }
 
-    /// `isPythonVersionRunning` blocks, so it runs off the main thread. While the other version is running, look
-    /// again now and then so the warning goes away once it is closed.
-    private func watchPython() {
+    /// The permission can be taken away while the app runs, and the listener then goes quiet without a word (N24). Looks
+    /// every second until it works, every 5 seconds after that. Once gone, the listener is taken down and tried again.
+    private func watchAccessibility() {
         Task {
+            while !Task.isCancelled {
+                let works = hotkey.isRunning && SystemChecks.isAccessibilityTrusted()
+                if works, !accessibilityGranted {
+                    accessibilityGranted = true
+                } else if !works, accessibilityGranted {
+                    log.error("辅助功能权限被关掉了，快捷键停用")
+                    accessibilityGranted = false
+                    hotkey.stop()
+                    hotkey.startWhenPermitted()
+                    feedback.notify(title: "辅助功能权限被关掉了，快捷键不能用", body: "在系统设置里重新打开 Distill，会自动恢复")
+                }
+                try? await Task.sleep(for: .seconds(works ? 5 : 1), tolerance: .seconds(works ? 2 : 0.5))
+            }
+        }
+    }
+
+    /// `isPythonVersionRunning` blocks, so it runs off the main thread. While the other version is running, look
+    /// again now and then so the warning goes away once it is closed. Called at launch and whenever the menu opens or
+    /// the window comes to the front: the other version may have been started later.
+    private func watchPython() {
+        guard !watchingPython else { return }
+        watchingPython = true
+        Task {
+            defer { watchingPython = false }
             var running = await Task.detached { SystemChecks.isPythonVersionRunning() }.value
             pythonRunning = running
             guard running else { return }
@@ -475,6 +497,7 @@ final class AppModel {
         microphoneDenied = microphone == .denied || microphone == .restricted
         ollama = OllamaInstall.detect()
         dictation.refreshLLMHealth()
+        watchPython()
         Task { await refreshNotificationStatus() }
     }
 

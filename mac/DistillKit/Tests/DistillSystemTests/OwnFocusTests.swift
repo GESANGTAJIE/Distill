@@ -37,4 +37,11 @@ private final class SecureField: NSSecureTextField, NSTextViewDelegate {}
         #expect(Focus.ownSnapshot(firstResponder: NSView()).readError != 0)
         #expect(Focus.ownSnapshot(firstResponder: NSButton()).readError != 0)
     }
+
+    /// All questions of one look share the time; a used-up budget must never turn into 0, the system's own long default.
+    @Test func theQuestionsOfOneLookShareItsTime() throws {
+        #expect(try #require(Focus.timeLeft(until: 100.4, now: 100)) - 0.4 < 0.001)
+        #expect(try #require(Focus.timeLeft(until: 100.4, now: 100.3)) < 0.101)
+        #expect(Focus.timeLeft(until: 100.4, now: 100.4) == nil && Focus.timeLeft(until: 100.4, now: 101) == nil)
+    }
 }

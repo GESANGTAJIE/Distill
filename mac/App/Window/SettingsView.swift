@@ -12,7 +12,7 @@ struct SettingsView: View {
         let settings = model.settings.settings
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                unreadableNotice
+                problemNotice
                 PageHeader(title: "设置")
                 shortcuts(settings)
                 sound(settings)
@@ -28,9 +28,9 @@ struct SettingsView: View {
 
     // MARK: Parts
 
-    @ViewBuilder private var unreadableNotice: some View {
-        if !model.settings.unreadableSections.isEmpty {
-            NoticeBar(message: UnreadableSettings.pageMessage(model.settings.unreadableSections))
+    @ViewBuilder private var problemNotice: some View {
+        if let message = model.settings.pageMessage {
+            NoticeBar(message: message)
                 .padding(.bottom, Space.s5)
         }
     }

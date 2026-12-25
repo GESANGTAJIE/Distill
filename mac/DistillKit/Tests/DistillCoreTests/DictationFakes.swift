@@ -133,10 +133,16 @@ actor Gate {
 
     func frontmostApp() -> AppInfo? { app }
 
-    func deliver(_ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey) async -> DeliveryStatus {
+    /// What `stillHere` said once the gate had opened.
+    private(set) var stillHere: Bool?
+
+    func deliver(
+        _ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey, stillHere: @escaping @MainActor () -> Bool
+    ) async -> DeliveryStatus {
         log.add("deliver")
         calls.append(Call(text: text, target: target, autoSend: autoSend, sendKey: sendKey))
         if let gate { await gate.pass() }
+        self.stillHere = stillHere()
         return status
     }
 }

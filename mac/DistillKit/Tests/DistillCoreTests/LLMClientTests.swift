@@ -116,6 +116,22 @@ private let closedPort = "http://127.0.0.1:9"
         #expect(await outcome { _ = try await openAI(closedPort, timeout: 2).chat(hello, maxTokens: 5) }?.contains("连不上大模型服务") == true)
     }
 
+    /// The service was there and had begun to answer: "start it first" would send the user the wrong way.
+    @Test func aConnectionLostHalfWayIsNotCalledAServiceThatIsOff() async throws {
+        let server = try await FakeServer.llm { _ in
+            // Promises more than it sends, then closes.
+            Reply(steps: [
+                .send(Data("HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nContent-Length: 9999\r\n\r\n".utf8)),
+                .send(Data((#"{"message":{"role":"assistant","content":"你"},"done":false}"# + "\n").utf8)),
+                .wait(.milliseconds(50)),
+            ])
+        }
+        defer { server.stop() }
+        for client in [ollama(server.url), openAI(server.url)] {
+            await #expect(throws: LLMError("和大模型的连接中途断了")) { _ = try await client.chat(hello, maxTokens: 5) }
+        }
+    }
+
     @Test func httpErrorWithJSONBody() async throws {
         let server = try await FakeServer.llm { _ in .json(["error": "out of memory"], status: 500) }
         defer { server.stop() }

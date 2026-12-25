@@ -92,8 +92,11 @@ public protocol MicRecorder: AnyObject {
 public protocol TextDelivery: AnyObject {
     func frontmostApp() -> AppInfo?
     /// An implementation falls back to copying by itself; `.failed` means even the clipboard could not be written.
-    /// It must check for task cancellation before it presses the send key.
-    func deliver(_ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey) async -> DeliveryStatus
+    /// It must check for task cancellation before it presses the send key, and look at the window and at `stillHere`
+    /// again before every key it presses (N23).
+    func deliver(
+        _ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey, stillHere: @escaping @MainActor () -> Bool
+    ) async -> DeliveryStatus
     /// Only puts the text on the clipboard: no paste, no send. Used when the user has left (N19).
     func copy(_ text: String) -> DeliveryStatus
 }
@@ -913,20 +916,23 @@ public final class Dictation {
         let status: DeliveryStatus
         if let away {
             log.info("user left (\(away.rawValue, privacy: .public)), delivery is copy-only")
-            trace?.record.away = away.rawValue
             status = delivery.copy(organized.final)
         } else {
             status = await delivery.deliver(
-                organized.final, to: target, autoSend: eff.autoSend && !organized.fallback, sendKey: eff.sendKey)
+                organized.final, to: target, autoSend: eff.autoSend && !organized.fallback, sendKey: eff.sendKey,
+                stillHere: { [weak self] in self?.awayReason == nil })
         }
+        // Leaving in the middle of the delivery counts too: `deliver` looks before every key.
+        let left = awayReason
+        trace?.record.away = left?.rawValue
         trace?.record.deliveryMs = deliveryStarted.millisecondsUntilNow()
         trace?.record.delivery = status.rawValue
-        record?.status = status.rawValue
+        record?.status = status.historyStatus
         let written = await store(record)
         record = written.record
         switch status {
         case .sent: endTrace(trace, .sent)
-        case .pasted: endTrace(trace, .pasted)
+        case .pasted, .pastedNotSent: endTrace(trace, .pasted)
         case .copied: endTrace(trace, .copied)
         case .failed: endTrace(trace, .deliveryFailed)
         }
@@ -935,9 +941,9 @@ public final class Dictation {
         )
         guard isCurrent(job) else { return }
 
-        if let away, status == .copied {
+        if let left, status == .copied {
             let how = written.stored ? "按 ⌘V 粘贴，文字也在历史里" : "按 ⌘V 粘贴"
-            feedback.notify(title: away.notificationTitle, body: organized.fallback ? "整理失败，复制的是原文。" + how : how)
+            feedback.notify(title: left.notificationTitle, body: organized.fallback ? "整理失败，复制的是原文。" + how : how)
         }
         assign(\.lastText, organized.final)
         setPhase(.idle)
@@ -951,11 +957,12 @@ public final class Dictation {
             let off = organized.errorKind == .connection
             let failed = status == .copied ? (off ? Notice.llmOffCopied : .fallbackCopied) : (off ? .llmOffPasted : .fallbackPasted)
             fail(failed)
-            if away == nil { feedback.notify(title: failed.text, body: organized.error ?? "") }
+            if left == nil || status != .copied { feedback.notify(title: failed.text, body: organized.error ?? "") }
         } else {
             switch status {
             case .sent: show(.sent(to: target?.name, polished: polished))
             case .copied: show(.copied(polished: polished))
+            case .pastedNotSent: show(.pastedNotSent(polished: polished))
             default:
                 let terminalRule = !eff.autoSend && inTerminal && current.output.autoSend
                 show(terminalRule ? .pastedInTerminal(polished: polished) : .pasted(to: target?.name, polished: polished))

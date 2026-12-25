@@ -89,7 +89,8 @@ public struct SystemKeyPoster: KeyPoster {
 // MARK: - Delivery
 
 /// Gets the text to the target app: paste (and send) when it is safe, copy when it is not. design.md section 10 paste.py
-/// plus N4. Settings are read through `settings` at every delivery.
+/// plus N4. Settings are read through `settings` at every delivery. `canPressKeys`: without the Accessibility
+/// permission the system drops posted keys silently, so the text is copied instead (N24).
 @MainActor
 public final class Delivery: TextDelivery {
     private let pasteboard: any Pasteboard
@@ -97,6 +98,7 @@ public final class Delivery: TextDelivery {
     private let frontmost: @MainActor () -> AppInfo?
     private let focus: @MainActor () -> FocusSnapshot
     private let settings: @MainActor () -> OutputSettings
+    private let canPressKeys: @MainActor () -> Bool
     private let sleep: @Sendable (Int) async -> Void
     private let ownPID: Int32
     /// The clipboard restore of the last paste; tests wait on it.
@@ -105,7 +107,8 @@ public final class Delivery: TextDelivery {
     public init(
         pasteboard: any Pasteboard, keys: any KeyPoster,
         frontmost: @escaping @MainActor () -> AppInfo?, focus: @escaping @MainActor () -> FocusSnapshot,
-        settings: @escaping @MainActor () -> OutputSettings, ownPID: Int32 = ProcessInfo.processInfo.processIdentifier,
+        settings: @escaping @MainActor () -> OutputSettings, canPressKeys: @escaping @MainActor () -> Bool = { true },
+        ownPID: Int32 = ProcessInfo.processInfo.processIdentifier,
         sleep: @escaping @Sendable (Int) async -> Void = { ms in try? await Task.sleep(for: .milliseconds(ms)) }
     ) {
         self.pasteboard = pasteboard
@@ -113,28 +116,50 @@ public final class Delivery: TextDelivery {
         self.frontmost = frontmost
         self.focus = focus
         self.settings = settings
+        self.canPressKeys = canPressKeys
         self.ownPID = ownPID
         self.sleep = sleep
     }
 
     public func frontmostApp() -> AppInfo? { frontmost() }
 
-    public func deliver(_ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey) async -> DeliveryStatus {
-        let plan = planDelivery(target: target, frontmost: frontmost(), focus: focus(), ownPID: ownPID)
-        if plan == .copyOnly { return copy(text) }
+    public func deliver(
+        _ text: String, to target: AppInfo?, autoSend: Bool, sendKey: SendKey,
+        stillHere: @escaping @MainActor () -> Bool = { true }
+    ) async -> DeliveryStatus {
+        guard canPressKeys() else {
+            log.error("没有辅助功能权限，按键发不出去，改为复制")
+            return copy(text)
+        }
+        // Taken before the focus is read, which can take a while: every later look compares with this one.
+        let app = frontmost()
+        func sameApp() -> Bool { stillHere() && frontmost()?.pid == app?.pid }
+        func plan() -> DeliveryPlan { planDelivery(target: target, frontmost: app, focus: focus(), ownPID: ownPID) }
+        let first = plan()
+        if first == .copyOnly { return copy(text) }
         let output = settings()
         do {
             let saved = output.restoreClipboard ? pasteboard.snapshot() : nil
             let changeCount = try pasteboard.setText(text, transient: true)
             await sleep(30)
+            // Reading the focus and the wait take time; the keys go to whatever is in front now (N23).
+            guard sameApp() else {
+                log.notice("粘贴前窗口变了，改为复制")
+                return copy(text)
+            }
             try keys.press(keyCode: KeyCode.v, command: true)
             await sleep(output.pasteDelayMs)
             var status = DeliveryStatus.pasted
             // Cancelled while waiting: the text is in, but the send key must not follow.
             // In Distill's own window (N10) the words are only pasted, whatever the settings say.
-            if !Task.isCancelled, autoSend, plan == .paste {
-                try keys.press(keyCode: KeyCode.returnKey, command: sendKey == .cmdEnter)
-                status = .sent
+            if !Task.isCancelled, autoSend, first == .paste {
+                if plan() == .paste, sameApp() {
+                    try keys.press(keyCode: KeyCode.returnKey, command: sendKey == .cmdEnter)
+                    status = .sent
+                } else {
+                    log.notice("粘贴后窗口变了，没有按发送键")
+                    status = .pastedNotSent
+                }
             }
             if let saved { scheduleRestore(saved, ifChangeCountIs: changeCount, after: output.restoreDelayMs) }
             return status

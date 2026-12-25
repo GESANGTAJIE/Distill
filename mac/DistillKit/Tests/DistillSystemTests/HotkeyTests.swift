@@ -54,6 +54,50 @@ import Testing
         #expect(route(&r, optionUp, trigger: .f13) == HotkeyOutput())
     }
 
+    // MARK: A missed release (N24)
+
+    @Test func theNextKeyShowsThatTheTriggerWasLetGo() {
+        var r = HotkeyRouter(trigger: .rightOption)
+        _ = route(&r, optionDown)
+        // The release went to the lock screen; then the user types a letter with nothing held.
+        #expect(route(&r, (RawKeyEvent.keyDown, 0, 0x100)) == HotkeyOutput(events: [.triggerUp], swallow: false))
+        #expect(!r.isTriggerDown)
+        #expect(route(&r, optionDown).events == [.triggerDown])  // the next press works at once
+    }
+
+    @Test func anotherModifierShowsItToo() {
+        var r = HotkeyRouter(trigger: .rightOption)
+        _ = route(&r, optionDown)
+        #expect(route(&r, (RawKeyEvent.flagsChanged, 56, 0x2_0002)).events == [.triggerUp])
+    }
+
+    @Test func aHeldTriggerIsNeverTakenForLetGo() {
+        for (trigger, code, side, kind) in [
+            (HotkeyTrigger.rightOption, 61, UInt64(0x40), UInt64(0x8_0000)), (.rightCommand, 54, 0x10, 0x10_0000),
+            (.rightControl, 62, 0x2000, 0x4_0000), (.rightShift, 60, 0x04, 0x2_0000), (.fn, 63, 0x80_0000, 0x80_0000),
+        ] {
+            // Whether the other key carries both bits or only one of them, the trigger counts as held.
+            for flags in [side | kind, side, kind] {
+                var r = HotkeyRouter(trigger: trigger)
+                _ = route(&r, (RawKeyEvent.flagsChanged, code, side | kind), trigger: trigger)
+                #expect(route(&r, (RawKeyEvent.keyDown, 0, flags), trigger: trigger).events == [.otherKey], "\(trigger) \(flags)")
+                #expect(r.isTriggerDown)
+            }
+        }
+        // A function key leaves no trace in other events.
+        var r = HotkeyRouter(trigger: .f13)
+        _ = route(&r, (RawKeyEvent.keyDown, 105, 0), trigger: .f13)
+        #expect(route(&r, (RawKeyEvent.keyDown, 0, 0), trigger: .f13).events == [.otherKey])
+    }
+
+    @Test func escAfterAMissedReleaseOnlyCancels() {
+        var r = HotkeyRouter(trigger: .rightOption)
+        _ = route(&r, optionDown)
+        #expect(route(&r, esc, busy: true) == HotkeyOutput(events: [.escape], swallow: true))
+        #expect(!r.isTriggerDown)
+        #expect(route(&r, optionDown).events == [.triggerDown])
+    }
+
     @Test func resetReportsAReleaseOnlyWhenTheTriggerWasDown() {
         var r = HotkeyRouter(trigger: .rightOption)
         #expect(r.reset().isEmpty)

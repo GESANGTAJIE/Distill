@@ -97,6 +97,81 @@ private final class FakeKeys: KeyPoster {
             })
     }
 
+    // MARK: A second look before every key (N23, N24)
+
+    /// Runs `change` while the delivery sleeps for `ms`.
+    private func deliver(during ms: Int, _ change: () -> Void, stillHere: @escaping @MainActor () -> Bool = { true }) async -> DeliveryStatus {
+        let gate = Gate()
+        gates.byMs[ms] = gate
+        let d = makeDelivery()
+        let task = Task { await d.deliver("你好", to: chat, autoSend: true, sendKey: .enter, stillHere: stillHere) }
+        #expect(await eventually { log.all.contains("sleep \(ms)") })
+        change()
+        await gate.release()
+        let status = await task.value
+        await d.restoreTask?.value
+        return status
+    }
+
+    private var pressed: [String] { log.all.filter { $0.hasPrefix("key") } }
+
+    @Test func anAppSwitchAfterThePasteHoldsBackTheSendKey() async {
+        let status = await deliver(during: 250) { focusBox.frontmost = AppInfo(name: "备忘录", bundleID: "n", pid: 20) }
+        #expect(status == .pastedNotSent)
+        #expect(pressed == ["key 9 command=true"])
+        #expect(log.all.last == "restore")
+    }
+
+    @Test func aFocusThatNoLongerTakesTextHoldsBackTheSendKey() async {
+        for focus in [FocusSnapshot(role: "AXButton"), FocusSnapshot(role: "AXTextField", subrole: "AXSecureTextField"), FocusSnapshot(secureInput: true)] {
+            log.reset()
+            focusBox.focus = FocusSnapshot(role: "AXTextField")
+            #expect(await deliver(during: 250) { focusBox.focus = focus } == .pastedNotSent)
+            #expect(pressed == ["key 9 command=true"])
+        }
+    }
+
+    @Test func leavingAfterThePasteHoldsBackTheSendKey() async {
+        let here = Box()
+        #expect(await deliver(during: 250, { here.frontmost = nil }, stillHere: { here.frontmost != nil }) == .pastedNotSent)
+        #expect(pressed == ["key 9 command=true"])
+    }
+
+    @Test func anAppSwitchBeforeThePasteOnlyCopies() async {
+        let status = await deliver(during: 30) { focusBox.frontmost = AppInfo(name: "备忘录", bundleID: "n", pid: 20) }
+        #expect(status == .copied && pressed.isEmpty)
+        #expect(board.text == "你好" && !board.transient)
+        #expect(!log.all.contains("restore"))  // the words have to stay on the clipboard
+    }
+
+    @Test func leavingBeforeThePasteOnlyCopies() async {
+        let here = Box()
+        #expect(await deliver(during: 30, { here.frontmost = nil }, stillHere: { here.frontmost != nil }) == .copied)
+        #expect(pressed.isEmpty)
+    }
+
+    /// The window changes while the focus is being read: the look afterwards must compare with the window from before.
+    @Test func anAppSwitchWhileReadingTheFocusOnlyCopies() async {
+        let box = focusBox
+        let d = Delivery(
+            pasteboard: board, keys: keys, frontmost: { box.frontmost },
+            focus: {
+                box.frontmost = AppInfo(name: "备忘录", bundleID: "n", pid: 20)
+                return FocusSnapshot(role: "AXTextField")
+            }, settings: { OutputSettings() }, ownPID: 99999, sleep: { _ in })
+        #expect(await d.deliver("你好", to: chat, autoSend: true, sendKey: .enter) == .copied)
+        #expect(pressed.isEmpty)
+    }
+
+    @Test func withoutThePermissionTheWordsAreCopied() async {
+        let box = focusBox
+        let d = Delivery(
+            pasteboard: board, keys: keys, frontmost: { box.frontmost }, focus: { box.focus },
+            settings: { OutputSettings() }, canPressKeys: { false }, ownPID: 99999, sleep: { _ in })
+        #expect(await d.deliver("你好", to: chat, autoSend: true, sendKey: .enter) == .copied)
+        #expect(pressed.isEmpty && board.text == "你好" && !board.transient)
+    }
+
     @Test func pastesSendsAndRestoresInTheDocumentedOrder() async {
         let d = makeDelivery()
         let status = await d.deliver("你好", to: chat, autoSend: true, sendKey: .enter)

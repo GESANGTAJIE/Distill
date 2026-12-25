@@ -35,6 +35,11 @@ public struct Notice: Sendable, Equatable {
         Notice(icon: .success, text: prefix(polished) + "已粘贴，终端里不自动发送", action: nil, seconds: 3)
     }
 
+    /// The send key was held back (N23).
+    public static func pastedNotSent(polished: Bool) -> Notice {
+        Notice(icon: .warning, text: prefix(polished) + "已粘贴，窗口变了，没有发送", action: nil, seconds: 4)
+    }
+
     public static func copied(polished: Bool) -> Notice {
         Notice(icon: .copy, text: prefix(polished) + "已复制，按 ⌘V 粘贴", action: nil, seconds: 3)
     }

@@ -19,7 +19,7 @@ import Testing
         let rows = [
             "正在打开麦克风", "发到 聊天 · MacBook Pro 麦克风", "发到 聊天", "大模型没开，说完只粘贴原文", "找不到模型，说完只粘贴原文",
             "没听到声音 · MacBook Pro 麦克风", "麦克风没反应，正在重开 · MacBook Pro 麦克风", "还能说 28 秒", "识别中", "整理中",
-            "没换成，还在用 MacBook Pro 麦克风", "上一段还在整理", "", /* the quiet organizing row */
+            "没换成，还在用 MacBook Pro 麦克风", "麦克风已换成 MacBook Pro 麦克风", "上一段还在整理", "", /* the quiet organizing row */
         ]
         for row in rows { #expect(texts.contains(row), "row: \(row)") }
         let slugs = OverlayDemo.states.map(\.slug)
@@ -36,7 +36,7 @@ import Testing
         let shown = OverlayDemo.states.compactMap(\.input.notice)
         let all: [Notice] = [
             .sent(to: "聊天", polished: true), .sent(to: "聊天", polished: false), .pasted(to: "备忘录", polished: true),
-            .pastedInTerminal(polished: true), .copied(polished: true), .fallbackPasted, .fallbackCopied, .llmOffPasted,
+            .pastedInTerminal(polished: true), .pastedNotSent(polished: true), .copied(polished: true), .fallbackPasted, .fallbackCopied, .llmOffPasted,
             .llmOffCopied, .noSignal, .noText, .noTextAfterSilence, .recognitionFailed, .tooShort, .microphoneDenied, .microphoneFailed,
             .microphoneStopped, .speechModelMissing, .speechModelUnusable, .backgroundSound(recordID: 1), .clipboardFailed(recordID: 1), .cancelled(canRecover: false),
             .cancelled(canRecover: true),

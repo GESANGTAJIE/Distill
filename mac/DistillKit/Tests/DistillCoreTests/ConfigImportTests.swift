@@ -3,18 +3,22 @@ import Testing
 @testable import DistillCore
 
 @Suite struct ConfigImportTests {
-    @Test func importMatchesPython() throws {
+    /// The one difference from the frozen Python prototype: case "numbers" sets num_threads to 0, which the app refuses.
+    @Test func importMatchesPythonExceptForZeroThreads() throws {
         let fixture = try Fixtures.object("settings")
         let cases = fixture["import"] as! [[String: Any]]
         #expect(cases.count >= 20)
         for (n, c) in cases.enumerated() {
             let name = c["name"] as! String
             let toml = c["toml"] as! String
-            let expected = try AppSettings(overlay: c["settings"] as! [String: Any])
+            var expected = try AppSettings(overlay: c["settings"] as! [String: Any])
+            let refused = expected.stt.numThreads == 0
+            if refused { expected.stt.numThreads = AppSettings().stt.numThreads }
+            #expect(refused == (name == "numbers"))
             let got = ConfigImport.parse(toml)
             #expect(try sameScalars(got.settings, expected), "case \(n) [\(name)] settings differ\n got: \(got.settings)\n expected: \(expected)")
             #expect(
-                got.warnings.count == c["warnings"] as? Int,
+                got.warnings.count == (c["warnings"] as! Int) + (refused ? 1 : 0),
                 "case \(n) [\(name)] warnings: \(got.warnings)")
         }
     }
@@ -69,6 +73,16 @@ import Testing
         let result = ConfigImport.parse("[llm]\r\nmodel = \"a\"\r\nbroken\r\n")
         #expect(result.warnings.count == 1)
         #expect(result.warnings.first?.contains("第 3 行") == true)
+    }
+
+    /// Zero would mean no recording, no threads, no context or an instant timeout. The Python prototype accepts it.
+    @Test func zeroIsRefusedWhereNothingWouldWork() {
+        for (section, key) in [("audio", "max_seconds"), ("stt", "num_threads"), ("llm", "num_ctx"), ("llm", "timeout_seconds")] {
+            let result = ConfigImport.parse("[\(section)]\n\(key) = 0\n")
+            #expect(result.settings == AppSettings(), "\(key)")
+            #expect(result.warnings == ["配置项 \(section).\(key) 非法（必须大于 0），已使用默认值"])
+        }
+        #expect(ConfigImport.parse("[audio]\nmin_seconds = 0\n[llm]\nmin_chars = 0\n").warnings.isEmpty)
     }
 
     @Test func emptyInputGivesDefaultsWithoutWarnings() {

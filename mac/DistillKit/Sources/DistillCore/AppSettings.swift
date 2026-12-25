@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 // Raw values are the TOML values from docs/design.md section 5.
 
@@ -327,6 +328,8 @@ extension AppSettings {
 
 // MARK: - Store
 
+private let log = Logger(subsystem: "app.distill", category: "settings")
+
 /// Settings kept in UserDefaults as one JSON blob. The first time there is none, config.toml is imported once.
 @MainActor @Observable
 public final class SettingsStore {
@@ -337,8 +340,24 @@ public final class SettingsStore {
     public private(set) var settings = AppSettings()
     /// The parts that could not be read when the store was opened and were reset to their defaults (N13).
     public private(set) var unreadableSections: [SettingsSection] = []
-    /// Problems found while importing or saving; shown to the user, never fatal.
+    /// What was wrong when the store was opened (importing or reading); never fatal.
     public private(set) var warnings: [String] = []
+    /// The last change did not reach the disk. Cleared by the next save that works.
+    public private(set) var saveFailed = false
+
+    /// The line in the problem list, the most damaging first; nil when nothing is wrong.
+    public var problemMessage: String? {
+        if saveFailed { return "设置没有保存，重新打开后会变回原来的" }
+        if !unreadableSections.isEmpty { return UnreadableSettings.problemMessage }
+        return warnings.isEmpty ? nil : "旧配置有几项没导入，用了默认值"
+    }
+
+    /// The same at the top of the settings page, with the details.
+    public var pageMessage: String? {
+        if saveFailed { return problemMessage }
+        if !unreadableSections.isEmpty { return UnreadableSettings.pageMessage(unreadableSections) }
+        return warnings.isEmpty ? nil : "导入旧配置时有问题：" + warnings.joined(separator: "；")
+    }
 
     private let defaults: UserDefaults
 
@@ -386,8 +405,10 @@ public final class SettingsStore {
     private func persist() {
         do {
             defaults.set(try settings.jsonData(), forKey: Self.defaultsKey)
+            saveFailed = false
         } catch {
-            warnings.append("设置保存失败：\(error.localizedDescription)")
+            log.error("设置保存失败：\(error.localizedDescription)")
+            saveFailed = true
         }
     }
 }

@@ -356,7 +356,7 @@ final class WindowDemoExport {
             case .longText:
                 inputs.llm = .modelMissing("qwen2.5-coder-instruct-extra-long-model-name-for-layout-check:7b-q4_K_M")
             case .settingsUnreadable:
-                inputs.settingsUnreadable = true
+                inputs.settingsProblem = UnreadableSettings.problemMessage
             default:
                 break
             }
@@ -1401,7 +1401,7 @@ final class WindowDemoExport {
         let defaults = InMemoryDefaults()
         defaults.set(SettingsScene.unreadableBlob, forKey: SettingsStore.defaultsKey)
         let settings = SettingsStore(defaults: defaults, configURL: nil)
-        let problems = { menuProblems(ProblemInputs(settingsUnreadable: !settings.unreadableSections.isEmpty)) }
+        let problems = { menuProblems(ProblemInputs(settingsProblem: settings.problemMessage)) }
         let model = WindowModel(
             settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(), problems: problems,
             actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: DemoAudio().services())
@@ -1597,7 +1597,7 @@ final class WindowDemoExport {
         scene.configure(audio)
         let model = WindowModel(
             settings: settings, services: nil, historyFailure: nil, player: DemoPlayer(),
-            problems: { menuProblems(ProblemInputs(settingsUnreadable: !settings.unreadableSections.isEmpty)) },
+            problems: { menuProblems(ProblemInputs(settingsProblem: settings.problemMessage)) },
             actions: Self.noActions(settings), apps: Self.appLookup, ownBundleID: "app.distill", settingsServices: audio.services())
         model.go(.settings)
         let controller = MainWindowController(model: model, autosaveName: nil)

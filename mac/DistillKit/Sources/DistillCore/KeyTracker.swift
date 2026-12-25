@@ -22,6 +22,17 @@ public struct TriggerSpec: Sendable, Equatable {
     public var isModifier: Bool
     public var mask: UInt64
     public var label: String
+
+    /// The CGEventFlags bit that either side of the modifier sets.
+    var kindMask: UInt64 {
+        switch keycode {
+        case 61: 0x8_0000  // option
+        case 54: 0x10_0000  // command
+        case 62: 0x4_0000  // control
+        case 60: 0x2_0000  // shift
+        default: mask  // fn has one bit only
+        }
+    }
 }
 
 extension HotkeyTrigger {
@@ -63,6 +74,13 @@ public struct KeyTracker: Sendable {
     }
 
     public mutating func reset() { isDown = false }
+
+    /// Another key's event shows that the trigger is up although it counts as held: its release was missed (N24). Only
+    /// when neither the bit of this side nor that of the kind is set, so a missing side bit alone proves nothing.
+    /// A function key leaves no trace in other keys' flags.
+    public func missedRelease(keycode: Int, flags: UInt64) -> Bool {
+        isDown && spec.isModifier && keycode != spec.keycode && flags & (spec.mask | spec.kindMask) == 0
+    }
 
     public mutating func feed(type: Int, keycode: Int, flags: UInt64, autorepeat: Bool = false) -> KeyAction? {
         switch type {

@@ -303,13 +303,17 @@ private struct Field {
     let kind: Kind
     var allowed: [String]?
     var allowNegative = false
+    var allowZero = true
 
-    init(_ section: String, _ key: String, _ kind: Kind, allowed: [String]? = nil, allowNegative: Bool = false) {
+    init(
+        _ section: String, _ key: String, _ kind: Kind, allowed: [String]? = nil, allowNegative: Bool = false, allowZero: Bool = true
+    ) {
         self.section = section
         self.key = key
         self.kind = kind
         self.allowed = allowed
         self.allowNegative = allowNegative
+        self.allowZero = allowZero
     }
 }
 
@@ -324,10 +328,10 @@ private let fields: [Field] = [
     Field("hotkey", "mode", .string, allowed: names(HotkeyMode.self)),
     Field("hotkey", "tap_threshold_ms", .int),
     Field("audio", "input_device", .string),
-    Field("audio", "max_seconds", .int),
+    Field("audio", "max_seconds", .int, allowZero: false),
     Field("audio", "min_seconds", .float),
     Field("stt", "language", .string, allowed: names(SpeechLanguage.self)),
-    Field("stt", "num_threads", .int),
+    Field("stt", "num_threads", .int, allowZero: false),
     Field("stt", "vad_always", .bool),
     Field("stt", "drop_bgm", .bool),
     Field("stt", "allowed_languages", .stringList),
@@ -340,9 +344,9 @@ private let fields: [Field] = [
     Field("llm", "model", .string),
     Field("llm", "api_key", .string),
     Field("llm", "temperature", .float),
-    Field("llm", "num_ctx", .int),
+    Field("llm", "num_ctx", .int, allowZero: false),
     Field("llm", "keep_alive", .string),
-    Field("llm", "timeout_seconds", .int),
+    Field("llm", "timeout_seconds", .int, allowZero: false),
     Field("llm", "min_chars", .int),
     Field("output", "mode", .string, allowed: names(PolishMode.self)),
     Field("output", "auto_send", .bool),
@@ -392,6 +396,7 @@ private func validated(_ value: TOMLValue, as field: Field) -> (value: Any?, pro
         if let n = result as? Int, n < 0 { return (nil, "不能为负数") }
         if let d = result as? Double, d < 0 { return (nil, "不能为负数") }
     }
+    if !field.allowZero, result as? Int == 0 { return (nil, "必须大于 0") }
     return (result, nil)
 }
 

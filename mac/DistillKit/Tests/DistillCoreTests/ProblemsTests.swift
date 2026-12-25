@@ -88,7 +88,7 @@ import Testing
     }
 
     @Test func unreadableSettingsComeAfterHistoryAndBeforeNotificationsWithAButtonToTheSettingsPage() throws {
-        let all = problems { $0.notificationsDenied = true; $0.historyProblem = "历史库打不开"; $0.settingsUnreadable = true }
+        let all = problems { $0.notificationsDenied = true; $0.historyProblem = "历史库打不开"; $0.settingsProblem = UnreadableSettings.problemMessage }
         #expect(all.map(\.kind) == [.history, .settings, .notifications])
         let found = try #require(all.first { $0.kind == .settings })
         #expect(found.text == "有设置读不出来，已改回默认值：点此查看设置")

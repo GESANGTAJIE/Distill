@@ -32,6 +32,11 @@ public struct HotkeyRouter: Sendable {
             if tracker.isDown { out.events.append(.triggerUp) }
             tracker = KeyTracker(trigger: trigger)
         }
+        if tracker.missedRelease(keycode: keycode, flags: flags) {
+            tracker.reset()
+            // Esc cancels by itself; ending the recording first would turn the cancelling into processing.
+            if keycode != KeyCode.esc { out.events.append(.triggerUp) }
+        }
         switch tracker.feed(type: type, keycode: keycode, flags: flags, autorepeat: autorepeat) {
         case .triggerDown: out.events.append(.triggerDown)
         case .triggerUp: out.events.append(.triggerUp)
@@ -139,8 +144,10 @@ public final class Hotkey {
         }
     }
 
-    /// After wake or unlock: switch the tap back on if the system left it off, or start it if it is gone.
+    /// After wake or unlock: switch the tap back on if the system left it off, or start it if it is gone. Keys let go
+    /// in between were not seen, so nothing counts as held any more.
     public func ensureEnabled() {
+        forgetHeldKeys()
         guard let tap else { return startWhenPermitted() }
         if !CGEvent.tapIsEnabled(tap: tap) {
             log.error("快捷键监听醒来后是关的，重新启用")
@@ -155,7 +162,12 @@ public final class Hotkey {
         if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
         tap = nil
         source = nil
-        _ = router.reset()
+        forgetHeldKeys()
+    }
+
+    /// The state machine hears about the release; in hold mode it would go on recording otherwise.
+    private func forgetHeldKeys() {
+        for event in router.reset() { onEvent(event, ProcessInfo.processInfo.systemUptime) }
     }
 
     /// Returns true to swallow the event.
@@ -167,7 +179,7 @@ public final class Hotkey {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             log.error("快捷键监听被系统停用，重新启用")
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            for event in router.reset() { onEvent(event, now) }
+            forgetHeldKeys()
             return false
         }
         if userData == distillEventMarker { return false }
